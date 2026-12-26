@@ -1,0 +1,17 @@
+F05_COMB shared 512
+F05_COMB split 512
+F05_COMB clean 512
+D03_COMB shared 512
+D03_COMB split 512
+D03_COMB clean 512
+TRANSFER shared 512
+TRANSFER split 512
+TRANSFER clean 512
+F02 shared 512
+F02 split 512
+F02 clean 512
+F04 shared 512
+F04 split 512
+F04 clean 512
+7680 source worlds {'sealed': 40, 'active_b': 4263}
+MATCH verified.json

@@ -1,0 +1,172 @@
+{
+  "actual_seven_day": "NOT_RUN",
+  "basic_retention": true,
+  "panels": {
+    "D03_COMB/shared": {
+      "ask": {
+        "gain_vs_fixed_pp": 10.05859375,
+        "gain_vs_unroll_pp": 0.0,
+        "gates": {
+          "basic_noninferior": true,
+          "delayed": false,
+          "exact_unroll": false,
+          "midpoint": false,
+          "sensor_posterior": false,
+          "strict": false
+        }
+      },
+      "idle": {
+        "gain_vs_fixed_pp": 10.05859375,
+        "gain_vs_unroll_pp": 0.0,
+        "gates": {
+          "basic_noninferior": true,
+          "delayed": false,
+          "exact_unroll": false,
+          "midpoint": false,
+          "sensor_posterior": false,
+          "strict": false
+        }
+      }
+    },
+    "D03_COMB/split": {
+      "ask": {
+        "gain_vs_fixed_pp": 9.08203125,
+        "gain_vs_unroll_pp": 0.0,
+        "gates": {
+          "basic_noninferior": true,
+          "delayed": false,
+          "exact_unroll": false,
+          "midpoint": false,
+          "sensor_posterior": false,
+          "strict": false
+        }
+      },
+      "idle": {
+        "gain_vs_fixed_pp": 9.08203125,
+        "gain_vs_unroll_pp": 0.0,
+        "gates": {
+          "basic_noninferior": true,
+          "delayed": false,
+          "exact_unroll": false,
+          "midpoint": false,
+          "sensor_posterior": false,
+          "strict": false
+        }
+      }
+    },
+    "F05_COMB/shared": {
+      "ask": {
+        "gain_vs_fixed_pp": 8.544921875,
+        "gain_vs_unroll_pp": 0.0,
+        "gates": {
+          "basic_noninferior": true,
+          "delayed": false,
+          "exact_unroll": false,
+          "midpoint": false,
+          "sensor_posterior": false,
+          "strict": false
+        }
+      },
+      "idle": {
+        "gain_vs_fixed_pp": 8.544921875,
+        "gain_vs_unroll_pp": 0.0,
+        "gates": {
+          "basic_noninferior": true,
+          "delayed": false,
+          "exact_unroll": false,
+          "midpoint": false,
+          "sensor_posterior": false,
+          "strict": false
+        }
+      }
+    },
+    "F05_COMB/split": {
+      "ask": {
+        "gain_vs_fixed_pp": 9.47265625,
+        "gain_vs_unroll_pp": 0.0,
+        "gates": {
+          "basic_noninferior": true,
+          "delayed": false,
+          "exact_unroll": false,
+          "midpoint": false,
+          "sensor_posterior": false,
+          "strict": false
+        }
+      },
+      "idle": {
+        "gain_vs_fixed_pp": 9.47265625,
+        "gain_vs_unroll_pp": 0.0,
+        "gates": {
+          "basic_noninferior": true,
+          "delayed": false,
+          "exact_unroll": false,
+          "midpoint": false,
+          "sensor_posterior": false,
+          "strict": false
+        }
+      }
+    },
+    "TRANSFER/shared": {
+      "ask": {
+        "gain_vs_fixed_pp": 11.9873046875,
+        "gain_vs_unroll_pp": 0.0,
+        "gates": {
+          "basic_noninferior": true,
+          "delayed": false,
+          "exact_unroll": false,
+          "midpoint": false,
+          "sensor_posterior": false,
+          "strict": false
+        }
+      },
+      "idle": {
+        "gain_vs_fixed_pp": 11.9873046875,
+        "gain_vs_unroll_pp": 0.0,
+        "gates": {
+          "basic_noninferior": true,
+          "delayed": false,
+          "exact_unroll": false,
+          "midpoint": false,
+          "sensor_posterior": false,
+          "strict": false
+        }
+      }
+    },
+    "TRANSFER/split": {
+      "ask": {
+        "gain_vs_fixed_pp": 12.744140625,
+        "gain_vs_unroll_pp": 0.0,
+        "gates": {
+          "basic_noninferior": true,
+          "delayed": false,
+          "exact_unroll": false,
+          "midpoint": false,
+          "sensor_posterior": true,
+          "strict": false
+        }
+      },
+      "idle": {
+        "gain_vs_fixed_pp": 12.744140625,
+        "gain_vs_unroll_pp": 0.0,
+        "gates": {
+          "basic_noninferior": true,
+          "delayed": false,
+          "exact_unroll": false,
+          "midpoint": false,
+          "sensor_posterior": true,
+          "strict": false
+        }
+      }
+    }
+  },
+  "receipt_count": 475374,
+  "sealed": 40,
+  "stable_sha256": {
+    "expanded.npz": "ebe9b8dc72683383c04a036e3f7cd1c6a5e218d48fca17fc1ab3ca5d4c183e0d",
+    "forecasts.jsonl.gz": "bca9838a2f134b75c3d56b837c48e6cf134fb75d28064417f87bd5dc4161fc34",
+    "outcomes.jsonl.gz": "e3f57ea299d31ab4d41d5dadd4b217858f460df50ec1de8f7a2ce7125873e70b",
+    "resume.npz": "0b17f6ca5ff33085a64b2468033daed9fd512e4fc3be040c9405e8b49f14ded3",
+    "verified.json": "91b843063fbe27c15a964edbe1def87b695bb08d9c5067fc7c14cf778e6563a7"
+  },
+  "worlds": 7680
+}
