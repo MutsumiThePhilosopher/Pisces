@@ -117,7 +117,14 @@ class SustainedDesktop(AsyncCase):
                                                          focus_epoch=observed["focus_epoch"],
                                                          revision=observed["screen"]["revision"]))])
                         if turn == 3:
-                            tool_result.update(payload(calls))
+                            if self.body_recovery:
+                                terminals = [row for row in journal.items("action").values()
+                                             if row.data.get("capability") == KIND]
+                                # A fresh protocol segment can omit the warm tool message.
+                                last = max(terminals, key=lambda row: journal.events[row.ref]["seq"])
+                                tool_result["rc"] = last.data["rc"]
+                            else:
+                                tool_result.update(payload(calls))
                         return chat("The fixture returned an observation.")
 
                     wire = HTTP(respond)
@@ -172,6 +179,12 @@ class SustainedDesktop(AsyncCase):
                         status, _ = await asyncio.gather(Cognition(host, displayed=archive).run(), receive())
                     if wire.failure:
                         raise wire.failure
+                    if self.body_recovery:
+                        evidence["old_diagnostic"] = dict(
+                            phase=status["phase"], wire_calls=len(wire.calls),
+                            units=[dict(state=row.data["state"], accounting=row.data["accounting"],
+                                        reason=(row.data.get("receipt") or {}).get("reason"))
+                                   for row in journal.items("unit").values()])
                     self.assertEqual((status["phase"], status["ended"]), ("rounds", 3), status)
                     self.assertEqual(status["failures"], [])
                     self.assertEqual(tool_result["rc"], 125 if revoke else 0)
@@ -254,8 +267,6 @@ class SustainedDesktop(AsyncCase):
                                     return row.ref
 
                     new_body = {}
-                    read_only_observation = {}
-
                     async def read_existing(calls):
                         if len(calls) == 1:
                             if self.body_recovery:
@@ -263,8 +274,6 @@ class SustainedDesktop(AsyncCase):
                             next_signal.touch()
                             evidence["restart_screen"] = await until(fresh_screen)
                             return chat(tools=[call({"op": "observe"})])
-                        if self.body_recovery:
-                            read_only_observation.update(json.loads(payload(calls)["stdout"]))
                         return chat("Observed existing desktop.")
 
                     read_only = HTTP(read_existing)
@@ -286,10 +295,12 @@ class SustainedDesktop(AsyncCase):
                     self.assertEqual(receipts["target"].read_text() if receipts["target"].is_file() else "", actual)
                     evidence["restart"] = {"epoch": restarted.epoch, "observe": new_action.ref}
                     if self.body_recovery:
+                        actual_replacement = await asyncio.to_thread(next_device.observe)
+                        self.assertEqual(new_action.data["rc"], 0)
                         terminal = restarted.events[new_action.ref]
                         evidence.update(
                             new=dict(**new_body, root=restarted.control.root, grant=restarted.grant, epoch=restarted.epoch,
-                                     screen_ref=evidence["restart_screen"], observed_generation=read_only_observation["generation"],
+                                     screen_ref=evidence["restart_screen"], observed_generation=actual_replacement["generation"],
                                      receipt=new_action.ref, receipt_grant=terminal["grant"], receipt_epoch=terminal["epoch"],
                                      old_actions_preserved=all(latest[key]==value for key,value in before.items()),
                                      old_input_after_observe=receipts["target"].read_text() if receipts["target"].is_file() else "",
