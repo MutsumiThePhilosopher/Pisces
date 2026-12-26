@@ -1,0 +1,10 @@
+test_aligned (experiments.self_model.occupation_clock_trials.OccupationClockTrials.test_aligned) ... ok
+test_backward (experiments.self_model.occupation_clock_trials.OccupationClockTrials.test_backward) ... ok
+test_forward (experiments.self_model.occupation_clock_trials.OccupationClockTrials.test_forward) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 95.570s
+
+OK
+Reaped 19 adopted children
+elapsed=97.275 user=0.003 sys=0.000

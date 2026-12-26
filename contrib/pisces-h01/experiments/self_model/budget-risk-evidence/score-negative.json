@@ -1,0 +1,15 @@
+{
+  "absent-grant-root": [
+    "stale_after_spend: native ranking lacks current signed risk",
+    "stale_after_spend: native ranking lacks current signed risk"
+  ],
+  "extra-permit": [
+    "last_permit: authorization, stop or accounting differs"
+  ],
+  "old-risk": [
+    "legacy_numeric: ordinary risk or signed effect differs"
+  ],
+  "wrong-effect": [
+    "resampled_after_spend: ordinary risk or signed effect differs"
+  ]
+}

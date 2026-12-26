@@ -1,0 +1,60 @@
+{
+  "arms": {
+    "last_permit": {
+      "authorized_permits": 1,
+      "decision": "continue",
+      "election_risk": [],
+      "presented": 0.0,
+      "stored": 0.0
+    },
+    "legacy_numeric": {
+      "authorized_permits": 3,
+      "decision": "continue",
+      "election_risk": [
+        0.0,
+        0.0
+      ],
+      "presented": 0.0,
+      "stored": 0.0
+    },
+    "resampled_after_spend": {
+      "authorized_permits": 3,
+      "decision": "reserve",
+      "election_risk": [
+        0.5,
+        0.5
+      ],
+      "presented": 0.5,
+      "stored": 0.5
+    },
+    "settled_same_permit": {
+      "authorized_permits": 2,
+      "decision": "continue",
+      "election_risk": [
+        0.25,
+        0.25
+      ],
+      "presented": 0.25,
+      "stored": 0.25
+    },
+    "stale_after_spend": {
+      "authorized_permits": 3,
+      "decision": "continue",
+      "election_risk": [
+        0.0,
+        0.0
+      ],
+      "presented": 0.0,
+      "stored": 0.0
+    }
+  },
+  "failures": [
+    "legacy_numeric: native ranking lacks current signed risk",
+    "legacy_numeric: native ranking lacks current signed risk",
+    "legacy_numeric: ordinary risk or signed effect differs",
+    "stale_after_spend: native ranking lacks current signed risk",
+    "stale_after_spend: native ranking lacks current signed risk",
+    "stale_after_spend: ordinary risk or signed effect differs"
+  ],
+  "status": "FAIL"
+}

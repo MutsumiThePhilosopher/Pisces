@@ -1,0 +1,20 @@
+test_grounded_pair_exact_current_roots_and_revoke (test_h02_warm_view.H02WarmView.test_grounded_pair_exact_current_roots_and_revoke) ... ok
+test_objective_feedback_unknown_and_independent_workspace_ranking (test_h02_warm_view.H02WarmView.test_objective_feedback_unknown_and_independent_workspace_ranking) ... ok
+test_pair_interrupted_resume_once_and_no_duplicate_comparison (test_h02_warm_view.H02WarmView.test_pair_interrupted_resume_once_and_no_duplicate_comparison) ... ok
+test_persistent_codex_numeric_warm_then_workset_revision_cold (test_h02_warm_view.H02WarmView.test_persistent_codex_numeric_warm_then_workset_revision_cold) ... ok
+test_repeated_feedback_saturation_and_neutral_unknown (test_h02_warm_view.H02WarmView.test_repeated_feedback_saturation_and_neutral_unknown) ... ok
+test_warm_numeric_state_then_revoked_feedback_cold (test_h02_warm_view.H02WarmView.test_warm_numeric_state_then_revoked_feedback_cold) ... ok
+test_current_preview_new_epoch_not_duplicate_or_old_authority (test_h02_cold_preview.ColdPreview.test_current_preview_new_epoch_not_duplicate_or_old_authority) ... ok
+test_empty_and_two_nominees_single_actual_election (test_multi_reflections.CommonMultipleReflection.test_empty_and_two_nominees_single_actual_election) ... ok
+test_revised_source_invalidates_unactivated_nominees (test_multi_reflections.CommonMultipleReflection.test_revised_source_invalidates_unactivated_nominees) ... ok
+test_empty_and_two_nominees_single_actual_election (test_multi_reflections.MultipleReflection.test_empty_and_two_nominees_single_actual_election) ... ok
+test_revised_source_invalidates_unactivated_nominees (test_multi_reflections.MultipleReflection.test_revised_source_invalidates_unactivated_nominees) ... ok
+test_decisions_skip_payloads_and_rate_uses_only_the_current_grant (test_ledger_snapshot.LedgerSnapshot.test_decisions_skip_payloads_and_rate_uses_only_the_current_grant) ... ok
+test_old_unknowns_block_and_public_records_are_defensive_copies (test_ledger_snapshot.LedgerSnapshot.test_old_unknowns_block_and_public_records_are_defensive_copies) ... ok
+
+----------------------------------------------------------------------
+Ran 13 tests in 128.167s
+
+OK
+Reaped 0 adopted children
+elapsed=129.090 user=0.005 sys=0.000

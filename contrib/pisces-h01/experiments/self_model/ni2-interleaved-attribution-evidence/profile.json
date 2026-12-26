@@ -1,0 +1,22 @@
+{
+  "117": {
+    "readout": {
+      "cpu_median_us": 94.5605,
+      "peak_traced_b": 9853
+    },
+    "update": {
+      "cpu_median_us": 67.99,
+      "peak_traced_b": 6290
+    }
+  },
+  "literal": {
+    "readout": {
+      "cpu_median_us": 84.069,
+      "peak_traced_b": 9853
+    },
+    "update": {
+      "cpu_median_us": 87.4975,
+      "peak_traced_b": 6442
+    }
+  }
+}

@@ -1,0 +1,12 @@
+test_last_permit (experiments.self_model.budget_risk_trials.BudgetRiskTrials.test_last_permit) ... ok
+test_legacy_numeric (experiments.self_model.budget_risk_trials.BudgetRiskTrials.test_legacy_numeric) ... ok
+test_resampled_after_spend (experiments.self_model.budget_risk_trials.BudgetRiskTrials.test_resampled_after_spend) ... ok
+test_settled_same_permit (experiments.self_model.budget_risk_trials.BudgetRiskTrials.test_settled_same_permit) ... ok
+test_stale_after_spend (experiments.self_model.budget_risk_trials.BudgetRiskTrials.test_stale_after_spend) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 136.374s
+
+OK
+Reaped 33 adopted children
+elapsed=138.121 user=0.004 sys=0.000

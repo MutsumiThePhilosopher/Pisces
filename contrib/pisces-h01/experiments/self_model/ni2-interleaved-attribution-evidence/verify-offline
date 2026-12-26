@@ -1,0 +1,30 @@
+#!/bin/bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "$0")" && pwd)
+python=${PISCES_PYTHON:-$(command -v python3)}
+site=$1
+TIMEFORMAT='elapsed=%R user=%U sys=%S'
+{ time bwrap --unshare-all --die-with-parent --ro-bind / / --dev /dev --proc /proc \
+  --size 285212672 --tmpfs /tmp --bind "$root/rebuild" /mnt --chdir "$root/source" --clearenv \
+  --setenv PATH /usr/local/bin:/usr/bin:/bin --setenv LANG C.UTF-8 --setenv TMPDIR /tmp \
+  --setenv PYTHONHASHSEED 0 --setenv PYTHONPATH "$site" --setenv PYGAME_HIDE_SUPPORT_PROMPT 1 \
+  --setenv OPENBLAS_NUM_THREADS 1 --setenv OMP_NUM_THREADS 1 --setenv MKL_NUM_THREADS 1 \
+  -- /bin/bash -euo pipefail -c '
+    python=$1
+    sha256sum -c --quiet SHA256SUMS
+    "$python" -B -c "import numpy, gymnasium, minigrid; from importlib.metadata import version; assert (numpy.__version__, gymnasium.__version__, version(\"minigrid\"), version(\"pygame\")) == (\"2.5.5\", \"1.1.1\", \"3.0.0\", \"2.6.1\")"
+    out=/mnt/result
+    commit=$(sha256sum evidence/holdout.seed | cut -d" " -f1)
+    printf "freeze %s\n" "$(date -u +%FT%TZ)"
+    "$python" -B nc/ni/native_interleaved_attribution.py --phase freeze --parent archive-parent --commitment "$commit" "$out"
+    printf "forecast %s\n" "$(date -u +%FT%TZ)"
+    "$python" -B nc/ni/native_interleaved_attribution.py --phase forecast --seed-file evidence/holdout.seed "$out"
+    printf "settle %s\n" "$(date -u +%FT%TZ)"
+    "$python" -B nc/ni/native_interleaved_attribution.py --phase settle "$out"
+    "$python" -B nc/ni/verify_native_interleaved_attribution.py "$out"
+    "$python" -B nc/ni/audit_native_interleaved_attribution.py "$out"
+    "$python" -B compare.py "$out" evidence/stable-signature.json
+    cmp "$out/verified.json" evidence/verified.json
+    cmp "$out/independent-write-audit.json" evidence/independent-write-audit.json
+  ' _ "$python"; } > "$root/rebuild/cold.log" 2> "$root/rebuild/resources.txt"
+cat "$root/rebuild/cold.log" "$root/rebuild/resources.txt"

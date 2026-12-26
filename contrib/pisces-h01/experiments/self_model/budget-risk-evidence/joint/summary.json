@@ -1,0 +1,53 @@
+{
+  "cases": [
+    {
+      "authority": null,
+      "directions": [
+        "east"
+      ],
+      "probability": null,
+      "results": [
+        [
+          "verified",
+          "verified"
+        ]
+      ],
+      "shadow": false
+    },
+    {
+      "authority": null,
+      "directions": [
+        "east"
+      ],
+      "probability": 0.0732121542096138,
+      "results": [
+        [
+          "verified",
+          "verified"
+        ]
+      ],
+      "shadow": true
+    },
+    {
+      "authority": null,
+      "directions": [
+        "east",
+        "west"
+      ],
+      "probability": 0.0732121542096138,
+      "results": [
+        [
+          "verified",
+          "verified"
+        ],
+        [
+          "verified",
+          "contradicted"
+        ]
+      ],
+      "shadow": true
+    }
+  ],
+  "external_model_calls": 0,
+  "host_presentations": 4
+}

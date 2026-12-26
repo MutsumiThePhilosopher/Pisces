@@ -1,0 +1,20 @@
+{
+  "study": "NI2-Native-Interleaved-Attribution-v1",
+  "families": ["minigrid", "frozenlake"],
+  "holes": [6, 7],
+  "seeds": [117, 223, 347],
+  "pairs": 80,
+  "donors": 112,
+  "packets": [2, 6],
+  "observations_per_source": 24,
+  "bootstrap_seed": 183313,
+  "bootstrap_draws": 4400,
+  "minimum_donor_coverage": 0.9,
+  "minimum_gain": 0.05,
+  "noninferior_margin": 0.05,
+  "moves": 10,
+  "design": "Reuse three frozen 24 B projection/occupancy decoders and the risk-squared route controller. Enroll new six- and seven-obstacle synthetic layouts disjoint across families and from four archived evaluation and donor cohorts. Each atomic packet contains two or six true numeric probe signs from the same originating board, but its identity is withheld. Randomly interleave equal numbers of packets from both worlds, without explicit episode markers. All arms get the same normalized packet stream. The source identity only remains available to sealed evaluation metadata and the separately marked labeled reference. No new fit, model API, GPU, episode log, or retrieval after sealing.",
+  "candidate": "Compute both slots' likelihood of the current range scan. With one empty slot, instantiate a second when the occupied slot assigns at most 0.18 probability to any observed sign. Once both slots exist, choose the stronger likelihood on separated evidence and admit a small increment to both slots when the likelihood gap is under 0.6 natural-log units. Learn from the frozen projection increment and keep local decay. No external state, timestamps, raw strings, assignment ledger, IDs or position of a current experience in the stream are available to the writer.",
+  "controls": "Hard maximum likelihood with no contrast split or mixed uncertain update; shared pooled state; deterministic alternating writes; frozen halfway, equal-size permutation, cue-matched unrelated normalized history and zero; identical two-slot writer using 24 B exact-location signed counters; source-labeled projected and exact references. Same five late probe slots and same risk planner across arms. Two target revisits share a pair as the bootstrap unit. Six-sign packets are primary. Two-sign packets and the source attribution score are separate diagnostics.",
+  "gates": "In each primary environment and obstacle cell take mean over paired sides and three projection seeds. Relative to hard assignment and pooling require >=5pp with positive paired lower bound. Maintain the same test versus matched donor, zero, and shuffled plus donor coverage >=90 percent. Require utility noninferiority versus anonymous same-capacity counters at a lower bound strictly greater than -5 points. Report labeled projected, exact labeled, calibration and cost. Preserve all old results, actual seven-day, production and PS06 separately."
+}
