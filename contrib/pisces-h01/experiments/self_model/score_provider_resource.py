@@ -45,7 +45,8 @@ def score(path):
               "H02 health or its signed source differed")
         should_elect = arm in ("full", "single_lane")
         check(bool(before["elected"]) == should_elect
-              and before["need"] == ("provider_unavailable" if should_elect else None),
+              and before["need"] == ("provider_unavailable" if should_elect else None)
+              and before["projected"] == (expected["fresh"] != "blocked"),
               "H03 elected a missing or inapplicable health proposal")
         events = row["route_events"]
         if arm == "full":
@@ -55,12 +56,16 @@ def score(path):
         else:
             check(not events, "unexpected health-based lane switch")
         if expected["fresh"] == "blocked":
+            expected_pending = [first["id"]] if arm == "uncertain_http" else []
             check(fresh.get("blocked") == "reconciliation_required" and row["fresh_reservations"] == 0
-                  and row["pending_before"] == row["pending_after"] == [first["id"]]
+                  and row["owner_stop"] == "reconciliation_required"
+                  and row["gateway_attempt"] == (arm == "uncertain_http")
+                  and row["pending_before"] == row["pending_after"] == expected_pending
                   and row["calls_before_pause"] == [1, 0], "unsettled transport permitted another request")
         else:
             check(fresh.get("provider") == expected["fresh"] and row["fresh_reservations"] == 1
-                  and fresh.get("usable") == (arm == "full"), "fresh request took an unexpected lane")
+                  and row["owner_stop"] is None and fresh.get("usable") == (arm == "full"),
+                  "fresh request took an unexpected lane")
             pinned, recovery, normal = row["pinned"], row["recovery"], row["normal"]
             check(pinned.get("provider") == "deepseek" and not pinned.get("usable")
                   and pinned.get("state") == "rejected" and not row["pending_before"] and not row["pending_after"],

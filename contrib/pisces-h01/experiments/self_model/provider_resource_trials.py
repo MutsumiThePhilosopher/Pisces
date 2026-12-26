@@ -4,11 +4,13 @@ from dataclasses import replace
 import json
 import os
 from pathlib import Path
+from types import SimpleNamespace
 
 from continuity_fixture import Provider, invoke
 from deep_fixture import HTTP, chat, profile
 
 from pisces_h01.codec import Rejected
+from pisces_h01.continuity.cognitiond import Cognition
 from pisces_h01.continuity.journal import parents, replay
 from pisces_h01.continuity.policy import Backend
 from pisces_h01.continuity.providers.deepseek import DeepSeek, HTTPResult
@@ -36,14 +38,17 @@ class ProviderResourceTrials(ResearchFixture):
         recovered = False
         http = HTTP(lambda _: chat("A settled synthetic response.", opaque=None)
                     if recovered else response(event_type))
-        alternate = Provider(Backend("codex", "gpt-offline-terra", "codex_ephemeral", 4,
-                                     ("synthetic",), max_output=1024))
+        alternate_profile = Backend("codex", "gpt-offline-terra", "codex_ephemeral", 4,
+                                    ("synthetic",), max_output=1024)
+        if arm == "single_lane":
+            alternate_profile = replace(alternate_profile, roles=("responder",))
+        alternate = Provider(alternate_profile)
 
         async def run():
             nonlocal recovered
             flags = arm if arm in ("no_interoception", "no_broadcast") else "full"
             options = dict(profile=profile("text", calls=8, max_output=1024),
-                           extra=() if arm == "single_lane" else (alternate,),
+                           extra=(alternate,),
                            scheduling=replace(config(flags)["scheduling"], self_lab=False))
             async with self.environment(flags, **options) as (journal, pinned, gate, placeholder):
                 gate.providers["deepseek"] = DeepSeek(placeholder.profile, http)
@@ -55,13 +60,15 @@ class ProviderResourceTrials(ResearchFixture):
 
                 async def project():
                     self.clock.advance(2)
-                    self.assertIsNotNone(gate.dynamics.tick())
+                    state = gate.dynamics.tick()
+                    if state is None:
+                        return dict(projected=False, health=None, health_ref=None, h02_parents=[], elected=None, need=None)
                     cursor = journal.get("cursor", gate.dynamics.id, required=True)
                     model = cursor.data.get("self_model") or {}
                     lane = model.get("profiles", {}).get("deepseek", {})
                     await gate.compiler.workspace.update()
                     elected = elected_regulation(gate.compiler.workspace)
-                    return dict(health=lane.get("health"), health_ref=lane.get("health_ref"),
+                    return dict(projected=True, health=lane.get("health"), health_ref=lane.get("health_ref"),
                         h02_ref=cursor.ref, h02_parents=parents(journal.events[cursor.ref], journal.detail(cursor.ref)),
                         elected=elected.ref if elected else None,
                         need=elected.data["content"]["data"]["need"] if elected else None)
@@ -82,10 +89,16 @@ class ProviderResourceTrials(ResearchFixture):
                 before_routing = await project()
                 pending_before = sorted(gate.ledger.pending())
                 used_before_fresh = gate.ledger.report()["used"]
-                fresh = await submit(threads.open("Independent work during a provider fault"))
+                owner = Cognition(SimpleNamespace(g=gate, authorize=None, launches={}))
+                owner_stop = owner.stop_reason()
+                gateway_attempt = arm != "missing_usage"
+                if gateway_attempt:
+                    fresh = await submit(threads.open("Independent work during a provider fault"))
+                else:
+                    fresh = dict(blocked=owner_stop)
                 used_after_fresh = gate.ledger.report()["used"]
                 retry = recovery = normal = recovery_projection = None
-                if not pending_before:
+                if owner_stop is None:
                     retry = await submit(pinned)
                     recovered = True
                     recovery = await submit(pinned, preferred_backend="deepseek")
@@ -104,6 +117,7 @@ class ProviderResourceTrials(ResearchFixture):
                         defer.append(dict(ref=ref, facts=detail["facts"], refs=parents(journal.events[ref], detail)))
                 await gate.compiler.workspace.drain()
                 row = dict(arm=arm, first=first, before_routing=before_routing, fresh=fresh,
+                    owner_stop=owner_stop, gateway_attempt=gateway_attempt,
                     fresh_reservations=used_after_fresh-used_before_fresh,
                     pending_before=pending_before, pending_after=sorted(gate.ledger.pending()),
                     pinned=retry, recovery=recovery, normal=normal, recovery_projection=recovery_projection,
