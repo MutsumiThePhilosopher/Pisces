@@ -1,0 +1,10 @@
+test_failed_worker_keeps_live_file (experiments.self_model.file_publication_trials.FilePublicationTrials.test_failed_worker_keeps_live_file) ... ok
+test_publication_readbacks_and_scope (experiments.self_model.file_publication_trials.FilePublicationTrials.test_publication_readbacks_and_scope) ... ok
+test_M02_M05_C02_C05_C06_worker_overlap_and_stale_commit (test_managed_native.NativeRelay.test_M02_M05_C02_C05_C06_worker_overlap_and_stale_commit) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 35.326s
+
+OK
+Reaped 24 adopted children
+elapsed=35.699 user=23.971 sys=7.194

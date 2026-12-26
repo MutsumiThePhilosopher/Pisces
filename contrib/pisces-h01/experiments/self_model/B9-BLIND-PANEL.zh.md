@@ -31,4 +31,6 @@ ArcServer 只读清点发现 66 个受管槽位和 24 条带结束时限的已�
 
 2026-12-26 08:49 UTC，公开候选已放入 ArcServer 独立发行目录。服务器复核压缩包摘要及完整发行清单，返回 `verified=true` 和 `started=false`。原续段合同继承既有截止。签发有效新时段仍需绑定获准的隔离配对、相应额度和原材料范围，当前 `--check-until` 与正式 18 案均为 `NOT_RUN`。[主机落盘回执](b9-panel-evidence/arcserver-staged-release.json)
 
+2026-12-26 09:56 UTC，已从 ArcServer 重新核对独立发行内可执行的入口为 `contrib/pisces-h01/deploy/pisces-continuity`。本次按名称只读清点三个目录，无 B9 时段授权材料。先前 24 条旧时段已全部过期。共享状态仍未登记可用的双后端配对或实际额度。现有入口可接收同一份已批准条款做只读预检，之后才能安排运行。此前单 DeepSeek 自主实验和 B9 配对试验原协议各自独立。此轮未启动正式 B9，也未产生付费调用。[共享状态](https://drive.google.com/file/d/1_rdZkl1tJQ4JwfPhQ4mHeN-la01J7MzF/view)
+
 总整合提交 `0730865eb1e38b527de82cebfa5c049c4d5df0a8` 的既有时段和配对收件回归在无网络环境通过 15/15，包含过期前序、保留原账额度、显式分享与新话题第二后端切换。最初的干净归档缺少回归依赖的祖先提交。随后带 Git 历史的试跑在 272 MiB 临时文件系统遇到五次 `storage_margin` 拒绝。最终使用现有本地内存中的 1.25 GiB 临时文件系统通过，产品的容量要求照常执行。全轮用固定替身，耗时 451.507 秒，无真实模型调用。[回归输出与开销](b9-panel-evidence/window-and-inbox-regression.txt)

@@ -1,0 +1,44 @@
+test_scoped_stop (experiments.self_model.publication_fence_trials.PublicationFenceTrials.test_scoped_stop) ... ERROR
+
+======================================================================
+ERROR: test_scoped_stop (experiments.self_model.publication_fence_trials.PublicationFenceTrials.test_scoped_stop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/publication_fence_trials.py", line 129, in test_scoped_stop
+    self.trial("scoped_stop")
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/publication_fence_trials.py", line 123, in trial
+    asyncio.run(asyncio.wait_for(run(), 100))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/publication_fence_trials.py", line 43, in run
+    async with self.environment("full", calls=3) as (j, thread, gate, provider):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/contextlib.py", line 210, in __aenter__
+    return await anext(self.gen)
+           ^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/tests/continuity_fixture.py", line 76, in env
+    g = Grant(uuid4(), clock.get("now",millis)()+duration, duration, calls, profile.provider,
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "<string>", line 35, in __init__
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/pisces_h01/continuity/policy.py", line 329, in __post_init__
+    require(profile.limit <= self.calls, "provider_limit")
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/pisces_h01/codec.py", line 23, in require
+    raise Rejected(code)
+pisces_h01.codec.Rejected: provider_limit
+
+----------------------------------------------------------------------
+Ran 1 test in 1.064s
+
+FAILED (errors=1)
+Reaped 0 adopted children
+elapsed=1.352 user=1.144 sys=0.382

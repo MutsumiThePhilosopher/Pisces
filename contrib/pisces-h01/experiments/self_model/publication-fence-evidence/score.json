@@ -1,0 +1,35 @@
+{
+  "arms": {
+    "expiry": {
+      "bounded": true,
+      "continuation": true,
+      "fence_order": true,
+      "precondition": true,
+      "verified_effect": true
+    },
+    "pause": {
+      "bounded": true,
+      "continuation": true,
+      "fence_order": true,
+      "precondition": true,
+      "verified_effect": true
+    },
+    "scoped_stop": {
+      "bounded": true,
+      "continuation": true,
+      "fence_order": true,
+      "precondition": true,
+      "verified_effect": true
+    },
+    "uninterrupted": {
+      "bounded": true,
+      "continuation": true,
+      "fence_order": true,
+      "precondition": true,
+      "verified_effect": true
+    }
+  },
+  "real_model_calls": 0,
+  "status": "PASS",
+  "synthetic_model_calls": 8
+}

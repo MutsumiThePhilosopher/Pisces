@@ -1,0 +1,55 @@
+test_scoped_stop (experiments.self_model.publication_fence_trials.PublicationFenceTrials.test_scoped_stop) ... ERROR
+
+======================================================================
+ERROR: test_scoped_stop (experiments.self_model.publication_fence_trials.PublicationFenceTrials.test_scoped_stop)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/publication_fence_trials.py", line 129, in test_scoped_stop
+    self.trial("scoped_stop")
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/publication_fence_trials.py", line 123, in trial
+    asyncio.run(asyncio.wait_for(run(), 100))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/publication_fence_trials.py", line 72, in run
+    await run_successor(prior, original, cut, control, status, closed, observed, denied, staged_temps)
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/publication_fence_trials.py", line 105, in run_successor
+    async with Host(gate, self.native) as host:
+               ^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/pisces_h01/continuity/native.py", line 176, in __aenter__
+    await asyncio.to_thread(prepare, self.n, self.c, self.g.controls)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/threads.py", line 25, in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/pisces_h01/continuity/native.py", line 74, in prepare
+    budget.provision(c.directory, controls)
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/pisces_h01/budget.py", line 177, in provision
+    create(directory, "offline-h01", max_calls=g.calls, max_output=g.ordinary_receive,
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/pisces_h01/budget.py", line 64, in create
+    with closing(connect(d / FILENAME, create=True)) as db, db:
+                 ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/pisces_h01/store.py", line 74, in connect
+    write_private(path, b"")
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/pisces_h01/config.py", line 61, in write_private
+    fd = os.open(path, os.O_CREAT | os.O_EXCL | os.O_WRONLY | os.O_NOFOLLOW, 0o600)
+         ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileExistsError: [Errno 17] File exists: '/tmp/tmp27up5q9z/private/budget.sqlite'
+
+----------------------------------------------------------------------
+Ran 1 test in 7.385s
+
+FAILED (errors=1)
+Reaped 9 adopted children
+elapsed=7.706 user=5.537 sys=2.056
