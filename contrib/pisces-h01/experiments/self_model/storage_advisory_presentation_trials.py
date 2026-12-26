@@ -63,6 +63,8 @@ class AdvisoryFixture(ResearchFixture):
                 correction = None
                 refresh = None
                 stopped_before_response = False
+                refreshed = asyncio.Event()
+                release_response = asyncio.Event()
 
                 def elapsed_ms():
                     return int((j.monotonic() - j.zero) * 1000)
@@ -125,7 +127,7 @@ class AdvisoryFixture(ResearchFixture):
                     return ticket
 
                 async def respond(packet, _activity, wire):
-                    nonlocal refresh, recovery, stopped_before_response
+                    nonlocal refresh, recovery
                     shown = notice(wire)
                     carried.append(dict(request=packet.envelope["request"], notice=shown))
                     if len(carried) == 1 and arm == "superseded_after_present":
@@ -141,8 +143,8 @@ class AdvisoryFixture(ResearchFixture):
                                            selected_before=previous.data["selected"], selected_after=current.data["selected"],
                                            advisory_current=bool(elected_regulation(board)), scoped=scoped)
                             if reelection == "scoped_stop":
-                                await gate.control("stop", "monolith")
-                                stopped_before_response = bool(gate.controls.status("monolith"))
+                                refreshed.set()
+                                await release_response.wait()
                     value = quote(json.dumps({"seen": "low" if shown else "ordinary"}))
                     return bash(f"printf '%s' {value} > {path}\nFINAL='Recorded the check.'")
 
@@ -164,7 +166,18 @@ class AdvisoryFixture(ResearchFixture):
                     self.assertEqual(elected.data["content"]["data"]["sample"], lower["ref"])
                     provider.respond = respond
                     with patch.object(budget, "reserve_packet", mirrored):
-                        first = await host.step(thread)
+                        if reelection == "scoped_stop":
+                            task = asyncio.create_task(host.step(thread))
+                            try:
+                                await until(lambda: refreshed.is_set() or task.done(), seconds=10)
+                                self.assertTrue(refreshed.is_set())
+                                await gate.control("stop", "monolith")
+                                stopped_before_response = bool(gate.controls.status("monolith"))
+                            finally:
+                                release_response.set()
+                                first = await task
+                        else:
+                            first = await host.step(thread)
                         request = reserved[0]["request"]
                         if stopped_before_response:
                             # Native stop can return before the cancelled provider settles.
