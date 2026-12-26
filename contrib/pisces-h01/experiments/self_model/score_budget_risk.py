@@ -31,8 +31,12 @@ def score(path):
               and len(row['charges']) == plan['used'] and all(r['ref'] and r['usable'] and r['state'] == 'completed'
               and r['accounting'] == 'known' for r in row['charges']), 'signed budget and H02 control differs')
         values = []
-        check(len(row['ranked']) == 2 and len({r['thread'] for r in row['ranked']}) == 2
-              and row['chosen'] in {r['thread'] for r in row['ranked']}, 'two native nominees missing')
+        if arm == 'last_permit':
+            check(not row['ranked'] and row['elected'] is None, 'optional work bypassed protected permit')
+        else:
+            check(len(row['ranked']) == 2 and len({r['thread'] for r in row['ranked']}) == 2
+                  and row['elected'] == row['chosen'] and row['chosen'] in {r['thread'] for r in row['ranked']},
+                  'two native nominees missing')
         for entry in row['ranked']:
             estimate = entry['h02'] or {}
             risk = estimate.get('features', {}).get('risk')

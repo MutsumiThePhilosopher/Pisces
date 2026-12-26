@@ -50,7 +50,8 @@ class BudgetRiskTrials(ResearchFixture):
         receive = 1024
         alt = Provider(Backend('codex', 'gpt-offline-terra', 'codex_ephemeral', plan['pool'],
                                ('synthetic',), max_output=receive))
-        cfg = replace(config('no_broadcast')['scheduling'], self_lab=False, self_model=plan['self_view'])
+        cfg = replace(config('no_broadcast')['scheduling'], self_lab=False, self_model=plan['self_view'],
+                      self_no_broadcast=plan['self_view'])
         folder = self.native.work / self.control.cfg['probe_dir']
         folder.mkdir()
         path = folder / 'budget-risk.json'
@@ -83,7 +84,7 @@ class BudgetRiskTrials(ResearchFixture):
 
             wire = HTTP(metered_answer)
             g.providers['deepseek'] = DeepSeek(fixture.profile, wire)
-            if plan['capture'] == 'before':
+            if plan['capture'] in ('before', 'pending'):
                 capture()
             for _ in range(plan['used']):
                 outcome = await g.submit(invoke(sponsor, preferred_backend='deepseek'))
@@ -106,7 +107,13 @@ class BudgetRiskTrials(ResearchFixture):
                 if thread:
                     ranked.append(dict(thread=thread, score=row['score'], h02=row['inputs'].get('h02')))
             chosen = g.image_cognition.idle()
-            self.assertIn(chosen, (primary, peer), reflected)
+            elected = chosen
+            if arm == 'last_permit':
+                self.assertIsNone(chosen)
+                chosen = primary
+                threads.transition(chosen, threads.get(chosen)[0].version, 'runnable', 'explicit final request')
+            else:
+                self.assertIn(chosen, (primary, peer), reflected)
 
             async def respond(packet, _activity, native):
                 h02 = continuity(native)['h02_state']
@@ -144,7 +151,7 @@ class BudgetRiskTrials(ResearchFixture):
                        stored=saved.data['state']['budget_risk'], disk_risk=saved.data['state']['disk_risk'],
                        grant_ref=grant.ref if grant else None, grant_used=grant.data['used'] if grant else 0,
                        in_flight=in_flight, charges=charges, remaining=observed_total, ranked=ranked,
-                       board_parents=parents(j.events[election.ref], proof), chosen=chosen, shown=shown[0],
+                       board_parents=parents(j.events[election.ref], proof), chosen=chosen, elected=elected, shown=shown[0],
                        result=observer['payload']['detail'].get('value'), readback=effect, observer=observer['producer'],
                        actions=len(actions), publications=sum(bool(verified_publication(row.data)) for row in actions),
                        output_state=unit['state'], output_accounting=unit['accounting'], extra_denied=extra_denied,
