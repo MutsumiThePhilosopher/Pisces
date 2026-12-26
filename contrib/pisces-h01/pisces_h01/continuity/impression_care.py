@@ -148,6 +148,12 @@ def wake_key(thread, refs):
     return key("care-wake", thread, *refs)
 
 
+def wake_available(journal, attempt):
+    claim = journal.get("access", attempt)
+    return (claim is None or claim.data.get("retry_ready") is True
+            and journal.events[claim.ref]["kind"] == "thread.dormant")
+
+
 def nominations(board, scope, now):
     """Re-derive the exact candidate on every native admission check."""
     from .workspace import optional
@@ -187,7 +193,7 @@ def nominations(board, scope, now):
                 label, until, priority, carried = signal
                 sources = [items[f].ref for f in sorted(items)]
                 if (j.get("thread", scope.thread, required=True).data["state"] == "dormant"
-                        and j.get("access", wake_key(scope.thread, sources))):
+                        and not wake_available(j, wake_key(scope.thread, sources))):
                     continue
                 refs = sources + [auth]
                 proof = hashed([auth, refs, label, carried])

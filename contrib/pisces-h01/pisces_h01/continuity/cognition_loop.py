@@ -542,8 +542,15 @@ class CognitiveLoop:
                        recovery=label)
             refs=[row.ref,*seen[-8:]]
             if owns and not list(self.g.inbox.relevant(tid)):
+                rearm = None
+                if (prior is not None and not seen and w.ref == marker.get("workset")
+                        and not j.get("migration", tid) and not j.get("followup", tid)):
+                    from .care_wake import before_service_retry
+                    rearm = before_service_retry(self.g, row, active, marker)
+                if rearm:
+                    label = saved["recovery"] = "care_not_started"
                 Threads(j).transition(tid,t.version,"dormant","background_"+label,
-                                      refs=refs,image_cursor=(row,saved))
+                                      refs=refs,image_cursor=(row,saved),image_access=rearm)
             else:
                 j.emit("workspace.consumed",[change("cursor",key("image-dmn",j.control.root),row,saved)],
                        refs,facts=dict(cognition_image=True,source="background",outcome=label))
@@ -761,7 +768,9 @@ class CognitiveLoop:
         access = None
         if care:
             saved["activation"]["care_wake"] = list(care)
-            access = outcome.id, dict(thread=outcome.thread, ref=care[1])
+            before = j.get("access", outcome.id)
+            access = outcome.id, before, dict(thread=outcome.thread, ref=care[1],
+                                              retry_used=before is not None)
         refs=list(outcome.refs)
         if self.g.native_reflections:
             from .native_reading import previous

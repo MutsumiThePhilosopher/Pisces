@@ -568,10 +568,10 @@ class Threads:
             before,value_=image_cursor
             updates.append(change("cursor",k,before,value_))
         if image_access is not None:
-            ident, record = image_access
-            require(image_cursor is not None and status == "runnable" and not self.j.get("access", ident),
+            ident, before, record = image_access
+            require(image_cursor is not None and status in ("runnable", "dormant"),
                     "image_activation_access")
-            updates.append(change("access", ident, None, record))
+            updates.append(change("access", ident, before, record))
         if peer_access is not None:
             previous,value_ = peer_access
             updates.append(change("access","peer-relay."+tid,previous,value_))

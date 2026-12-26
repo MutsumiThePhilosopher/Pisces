@@ -1,7 +1,7 @@
 """Consume a selected synthetic Care card through the existing idle activation."""
 from .care_candidate import KIND, active
 from .cognition_motivation import Proposal
-from .impression_care import wake_key
+from .impression_care import wake_available, wake_key
 
 REASON = "review_elected_care"
 
@@ -37,7 +37,7 @@ def offer(board, ident, row, allowed):
             or t.data.get("eligible_at") and t.data["eligible_at"] > j.clock()
             or not set(t.domains + w.domains + row.domains) <= allowed
             or j.get("followup", thread) or j.get("migration", thread)
-            or j.get("access", attempt) or any(g.inbox.relevant(thread))
+            or not wake_available(j, attempt) or any(g.inbox.relevant(thread))
             or any(a.data["thread"] == thread and
                    a.data["state"] not in ("finished", "rejected", "cancelled", "failed")
                    for a in j.items("action").values())):
@@ -47,6 +47,22 @@ def offer(board, ident, row, allowed):
         return None
     return t, Proposal("wander", j._domain, thread, attempt, (w.ref, row.ref), cost=1,
                        reason=REASON)
+
+
+def before_service_retry(gate, cursor, proposal, marker):
+    """Build the single-use update after native recovery proves no work began."""
+    j = gate.j
+    candidate = marker.get("care_wake")
+    if not candidate or not active(gate) or not gate.care_review_epoch:
+        return None
+    claim = j.get("access", proposal["id"])
+    if (not claim or claim.ref != cursor.ref or claim.data.get("retry_used")
+            or claim.data.get("retry_ready")
+            or claim.data.get("thread") != proposal["thread"]
+            or claim.data.get("ref") != candidate[1]
+            or j.events[cursor.ref]["seq"] != marker.get("through")):
+        return None
+    return proposal["id"], claim, dict(claim.data, retry_ready=True)
 
 
 def current(board, cursor, proposal, marker, allowed):
