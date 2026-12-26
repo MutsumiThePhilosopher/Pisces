@@ -1,0 +1,13 @@
+test_expired_after_send (experiments.self_model.soma_view_trials.SomaViewTrials.test_expired_after_send) ... ok
+test_expired_before_compile (experiments.self_model.soma_view_trials.SomaViewTrials.test_expired_before_compile) ... ok
+test_expired_before_send (experiments.self_model.soma_view_trials.SomaViewTrials.test_expired_before_send) ... ok
+test_resampled_before_compile (experiments.self_model.soma_view_trials.SomaViewTrials.test_resampled_before_compile) ... ok
+test_steady (experiments.self_model.soma_view_trials.SomaViewTrials.test_steady) ... ok
+test_superseded_before_compile (experiments.self_model.soma_view_trials.SomaViewTrials.test_superseded_before_compile) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 80.973s
+
+OK
+Reaped 36 adopted children
+elapsed=81.867 user=0.000 sys=0.026

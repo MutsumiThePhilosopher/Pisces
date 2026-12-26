@@ -1,0 +1,22 @@
+test_critical (experiments.self_model.storage_advisory_presentation_trials.SteadyDiskAdvisory.test_critical) ... ok
+test_other_owner (experiments.self_model.storage_advisory_presentation_trials.SteadyDiskAdvisory.test_other_owner) ... ok
+test_recovered (experiments.self_model.storage_advisory_presentation_trials.SteadyDiskAdvisory.test_recovered) ... ok
+test_steady (experiments.self_model.storage_advisory_presentation_trials.SteadyDiskAdvisory.test_steady) ... ok
+test_other_owner (experiments.self_model.storage_advisory_presentation_trials.SteadyCgroupAdvisory.test_other_owner) ... ok
+test_recovered (experiments.self_model.storage_advisory_presentation_trials.SteadyCgroupAdvisory.test_recovered) ... ok
+test_steady (experiments.self_model.storage_advisory_presentation_trials.SteadyCgroupAdvisory.test_steady) ... ok
+test_unknown (experiments.self_model.storage_advisory_presentation_trials.SteadyCgroupAdvisory.test_unknown) ... ok
+test_grounded_pair_exact_current_roots_and_revoke (test_h02_warm_view.H02WarmView.test_grounded_pair_exact_current_roots_and_revoke) ... ok
+test_objective_feedback_unknown_and_independent_workspace_ranking (test_h02_warm_view.H02WarmView.test_objective_feedback_unknown_and_independent_workspace_ranking) ... ok
+test_pair_interrupted_resume_once_and_no_duplicate_comparison (test_h02_warm_view.H02WarmView.test_pair_interrupted_resume_once_and_no_duplicate_comparison) ... ok
+test_persistent_codex_numeric_warm_then_workset_revision_cold (test_h02_warm_view.H02WarmView.test_persistent_codex_numeric_warm_then_workset_revision_cold) ... ok
+test_repeated_feedback_saturation_and_neutral_unknown (test_h02_warm_view.H02WarmView.test_repeated_feedback_saturation_and_neutral_unknown) ... ok
+test_warm_numeric_state_then_revoked_feedback_cold (test_h02_warm_view.H02WarmView.test_warm_numeric_state_then_revoked_feedback_cold) ... ok
+test_current_preview_new_epoch_not_duplicate_or_old_authority (test_h02_cold_preview.ColdPreview.test_current_preview_new_epoch_not_duplicate_or_old_authority) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 218.578s
+
+OK
+Reaped 59 adopted children
+elapsed=219.685 user=0.005 sys=0.000

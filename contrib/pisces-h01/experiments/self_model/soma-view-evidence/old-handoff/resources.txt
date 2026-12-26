@@ -1,0 +1,11 @@
+test_full (experiments.self_model.resource_handoff_trials.ResourceHandoff.test_full) ... ok
+test_no_broadcast (experiments.self_model.resource_handoff_trials.ResourceHandoff.test_no_broadcast) ... ok
+test_no_interoception (experiments.self_model.resource_handoff_trials.ResourceHandoff.test_no_interoception) ... ok
+test_unknown_memory (experiments.self_model.resource_handoff_trials.ResourceHandoff.test_unknown_memory) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 154.364s
+
+OK
+Reaped 37 adopted children
+elapsed=155.021 user=0.004 sys=0.000

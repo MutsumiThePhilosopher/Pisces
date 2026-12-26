@@ -1,0 +1,14 @@
+{
+  "erase-withdrawal": [
+    "expired_before_send: expired reservation lacked zero-egress withdrawal"
+  ],
+  "rebind-h02-source": [
+    "superseded_before_compile: changed H02 source"
+  ],
+  "repeat-publication": [
+    "steady: tool effect, safety or accounting differs"
+  ],
+  "restore-disk": [
+    "expired_before_compile: expired sample retained values"
+  ]
+}

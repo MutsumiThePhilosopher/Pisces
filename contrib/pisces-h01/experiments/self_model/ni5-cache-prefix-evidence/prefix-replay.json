@@ -1,0 +1,599 @@
+{
+  "D0_D7": "NOT_RUN",
+  "PS06": "NOT_RUN",
+  "production": "NOT_RUN",
+  "scripts": {
+    "ni5_cache_prefix_replay.py": "44dbf801e456959f3d27363730f6d5d528096cb60fda08d5404f41957bf3901d"
+  },
+  "sources": {
+    "catalog.json": "2f539e610f9d1aac2abe4530fed1520b75226112579bb2daa996c271ba99a621",
+    "codec-sizes.json": "e839f47cc7210367961a6953972b9e02aeb94916b624accd736e9af00a20fd3b",
+    "executions.jsonl.gz": "80fff3d658b89a723ffc61db66da71ca07a0acf1aca6406c84c5f2a13e63d74e",
+    "forecasts.jsonl.gz": "ef8852187fdf5d81acaeef28f8bee2f358ea2aae8e657bdd1feed7d1fabb5c1a",
+    "inventory.json": "0d1d48613e244631fe803733e08d1d213494d8cc3ee380a330d9949ab9d48b7d",
+    "links.json": "8a8f7a62ef578b07f2258444c12ad3c5a8d50e4ac7be65351fc95e43f70aa835",
+    "settlement-lock.json": "b048ecc62fd2697c9ad3854b20115cb65f55e0437951863f595279ab4e066dc3"
+  },
+  "worlds": {
+    "packages": {
+      "baseline": [
+        182472228,
+        10110
+      ],
+      "budget": 32768,
+      "distinct_waves": 20,
+      "native_original_measured": true,
+      "new_physical_execution": "NOT_RUN",
+      "original_strict": "FAIL",
+      "records": 60,
+      "variants": {
+        "all": {
+          "catalog_charged_bytes": 421216,
+          "oracle": {
+            "combined": {
+              "byte_weight": 0.85,
+              "upper": 0.07417318954099943
+            },
+            "foreground": {
+              "byte_weight": 0.0,
+              "upper": -0.14718100890207717
+            }
+          },
+          "prefix_readability_upper_share": 0.7774322523322967,
+          "same_codec_zero_totals": [
+            158981034,
+            5343,
+            174437754,
+            8523
+          ],
+          "static_foreground_oracle": {
+            "byte_weight": 0.7,
+            "upper": 0.01845904775342804
+          }
+        },
+        "brotli9": {
+          "catalog_charged_bytes": 438272,
+          "oracle": {
+            "combined": {
+              "byte_weight": 0.875,
+              "upper": 0.07210360702545657
+            },
+            "foreground": {
+              "byte_weight": 0.0,
+              "upper": -0.14836795252225518
+            }
+          },
+          "prefix_readability_upper_share": 0.7774322523322967,
+          "same_codec_zero_totals": [
+            160066401,
+            5343,
+            174825501,
+            8523
+          ],
+          "static_foreground_oracle": {
+            "byte_weight": 0.725,
+            "upper": 0.0196253538935921
+          }
+        },
+        "bz2": {
+          "catalog_charged_bytes": 432224,
+          "oracle": {
+            "combined": {
+              "byte_weight": 0.85,
+              "upper": 0.07052044598202185
+            },
+            "foreground": {
+              "byte_weight": 0.0,
+              "upper": -0.13382789317507418
+            }
+          },
+          "prefix_readability_upper_share": 0.7774322523322967,
+          "same_codec_zero_totals": [
+            159078405,
+            5619,
+            174472305,
+            8619
+          ],
+          "static_foreground_oracle": {
+            "byte_weight": 0.675,
+            "upper": 0.012564997844404463
+          }
+        },
+        "lzma2": {
+          "catalog_charged_bytes": 439040,
+          "oracle": {
+            "combined": {
+              "byte_weight": 0.85,
+              "upper": 0.07146671333930625
+            },
+            "foreground": {
+              "byte_weight": 0.0,
+              "upper": -0.13827893175074185
+            }
+          },
+          "prefix_readability_upper_share": 0.7774322523322967,
+          "same_codec_zero_totals": [
+            159914010,
+            5520,
+            174768810,
+            8580
+          ],
+          "static_foreground_oracle": {
+            "byte_weight": 0.7,
+            "upper": 0.017324478366802155
+          }
+        },
+        "stdlib": {
+          "catalog_charged_bytes": 425664,
+          "counterfactual_deltas": {
+            "literal": [
+              0.0005389039256976683,
+              -0.0003956478733926805
+            ],
+            "shuffle": [
+              0.0028518038372392757,
+              0.00781404549950544
+            ],
+            "swap": [
+              0.003986518978657947,
+              0.006627101879327399
+            ],
+            "zero": [
+              0.0010903303049492003,
+              0.007220573689416419
+            ]
+          },
+          "neural_delta_vs_archived_correct": [
+            -0.05487401074535025,
+            -0.06795252225519288,
+            -0.0018314567847552122,
+            0.10722057368941643
+          ],
+          "neural_delta_vs_archived_zero": [
+            -0.033086530844573234,
+            -0.1533135509396637,
+            0.043638350269938064,
+            0.1552917903066271
+          ],
+          "neural_delta_vs_same_codec_zero": [
+            -0.04512385303915947,
+            -0.1533135509396637,
+            0.039371306410529494,
+            0.1552917903066271
+          ],
+          "oracle": {
+            "combined": {
+              "byte_weight": 0.85,
+              "upper": 0.07314469488647084
+            },
+            "foreground": {
+              "byte_weight": 0.0,
+              "upper": -0.14391691394658754
+            }
+          },
+          "prefix_means": [
+            167276075,
+            6986,
+            167276075,
+            6986
+          ],
+          "prefix_readability_upper_share": 0.7774322523322967,
+          "same_codec_zero_totals": [
+            159042225,
+            5436,
+            174460245,
+            8556
+          ],
+          "static_foreground_oracle": {
+            "byte_weight": 0.675,
+            "upper": 0.01679022620252228
+          }
+        },
+        "zlib6": {
+          "catalog_charged_bytes": 466528,
+          "counterfactual_deltas": {
+            "literal": [
+              -6.312193436910301e-05,
+              0.0004945598417408506
+            ],
+            "shuffle": [
+              0.0024360200172488713,
+              0.007220573689416419
+            ],
+            "swap": [
+              0.003880245272173692,
+              0.006528189910979229
+            ],
+            "zero": [
+              0.0036999822241442683,
+              0.0032640949554896144
+            ]
+          },
+          "neural_delta_vs_archived_correct": [
+            -0.06112843100704618,
+            -0.06478733926805143,
+            -0.008085877046451145,
+            0.11038575667655787
+          ],
+          "neural_delta_vs_archived_zero": [
+            -0.039340951106269166,
+            -0.15014836795252226,
+            0.03738393000824213,
+            0.15845697329376854
+          ],
+          "neural_delta_vs_same_codec_zero": [
+            -0.039340951106269166,
+            -0.15014836795252226,
+            0.03738393000824213,
+            0.15845697329376854
+          ],
+          "oracle": {
+            "combined": {
+              "byte_weight": 0.85,
+              "upper": 0.06841607009081281
+            },
+            "foreground": {
+              "byte_weight": 0.0,
+              "upper": -0.14451038575667655
+            }
+          },
+          "prefix_means": [
+            168417333,
+            6954,
+            168417333,
+            6954
+          ],
+          "prefix_readability_upper_share": 0.7774322523322967,
+          "same_codec_zero_totals": [
+            161238702,
+            5436,
+            175238862,
+            8556
+          ],
+          "static_foreground_oracle": {
+            "byte_weight": 0.725,
+            "upper": 0.017906539278855056
+          }
+        },
+        "zlib9": {
+          "catalog_charged_bytes": 463040,
+          "oracle": {
+            "combined": {
+              "byte_weight": 0.875,
+              "upper": 0.06899077640406248
+            },
+            "foreground": {
+              "byte_weight": 0.0,
+              "upper": -0.14391691394658754
+            }
+          },
+          "prefix_readability_upper_share": 0.7774322523322967,
+          "same_codec_zero_totals": [
+            161047029,
+            5436,
+            175170849,
+            8556
+          ],
+          "static_foreground_oracle": {
+            "byte_weight": 0.725,
+            "upper": 0.018013454442735437
+          }
+        },
+        "zstd17": {
+          "catalog_charged_bytes": 437600,
+          "oracle": {
+            "combined": {
+              "byte_weight": 0.85,
+              "upper": 0.07164500903555701
+            },
+            "foreground": {
+              "byte_weight": 0.0,
+              "upper": -0.14391691394658754
+            }
+          },
+          "prefix_readability_upper_share": 0.7774322523322967,
+          "same_codec_zero_totals": [
+            159687276,
+            5439,
+            174688356,
+            8559
+          ],
+          "static_foreground_oracle": {
+            "byte_weight": 0.7,
+            "upper": 0.01701246094178282
+          }
+        }
+      }
+    },
+    "stdlib": {
+      "baseline": [
+        53965815,
+        3237
+      ],
+      "budget": 32768,
+      "distinct_waves": 20,
+      "native_original_measured": true,
+      "new_physical_execution": "NOT_RUN",
+      "original_strict": "FAIL",
+      "records": 60,
+      "variants": {
+        "all": {
+          "catalog_charged_bytes": 142304,
+          "oracle": {
+            "combined": {
+              "byte_weight": 0.625,
+              "upper": 0.120930388936397
+            },
+            "foreground": {
+              "byte_weight": 0.0,
+              "upper": -0.2381835032437442
+            }
+          },
+          "prefix_readability_upper_share": 0.8125894134477826,
+          "same_codec_zero_totals": [
+            36918591,
+            1218,
+            46596531,
+            2478
+          ],
+          "static_foreground_oracle": {
+            "byte_weight": 0.425,
+            "upper": 0.039347256620653824
+          }
+        },
+        "brotli9": {
+          "catalog_charged_bytes": 147488,
+          "oracle": {
+            "combined": {
+              "byte_weight": 0.7,
+              "upper": 0.12434349772912143
+            },
+            "foreground": {
+              "byte_weight": 0.0,
+              "upper": -0.2446709916589435
+            }
+          },
+          "prefix_readability_upper_share": 0.8125894134477826,
+          "same_codec_zero_totals": [
+            38519907,
+            1218,
+            47519847,
+            2478
+          ],
+          "static_foreground_oracle": {
+            "byte_weight": 0.425,
+            "upper": 0.04763562157515029
+          }
+        },
+        "bz2": {
+          "catalog_charged_bytes": 145696,
+          "oracle": {
+            "combined": {
+              "byte_weight": 0.625,
+              "upper": 0.1222499405612418
+            },
+            "foreground": {
+              "byte_weight": 0.0,
+              "upper": -0.2159406858202039
+            }
+          },
+          "prefix_readability_upper_share": 0.8125894134477826,
+          "same_codec_zero_totals": [
+            37676652,
+            1308,
+            47143392,
+            2508
+          ],
+          "static_foreground_oracle": {
+            "byte_weight": 0.475,
+            "upper": 0.04190567859947712
+          }
+        },
+        "lzma2": {
+          "catalog_charged_bytes": 147968,
+          "oracle": {
+            "combined": {
+              "byte_weight": 0.675,
+              "upper": 0.11947140874586393
+            },
+            "foreground": {
+              "byte_weight": 0.0,
+              "upper": -0.221501390176089
+            }
+          },
+          "prefix_readability_upper_share": 0.8125894134477826,
+          "same_codec_zero_totals": [
+            38139933,
+            1308,
+            47298153,
+            2490
+          ],
+          "static_foreground_oracle": {
+            "byte_weight": 0.525,
+            "upper": 0.049460193973290156
+          }
+        },
+        "stdlib": {
+          "catalog_charged_bytes": 144032,
+          "counterfactual_deltas": {
+            "literal": [
+              0.012372517676236336,
+              0.009576768612913192
+            ],
+            "shuffle": [
+              0.028094767029831755,
+              0.02842137781896818
+            ],
+            "swap": [
+              0.01796301973758758,
+              0.03243744207599629
+            ],
+            "zero": [
+              0.018202782631930974,
+              0.016373185047883845
+            ]
+          },
+          "neural_delta_vs_archived_correct": [
+            -0.08251681180021093,
+            -0.17578004324992277,
+            0.04485906494694836,
+            0.1007105344454742
+          ],
+          "neural_delta_vs_archived_zero": [
+            -0.029557229887105383,
+            -0.22088353413654618,
+            0.11454844145316809,
+            0.14426938523324065
+          ],
+          "neural_delta_vs_same_codec_zero": [
+            -0.06643980082576349,
+            -0.22088353413654618,
+            0.10969058838451712,
+            0.14426938523324065
+          ],
+          "oracle": {
+            "combined": {
+              "byte_weight": 0.625,
+              "upper": 0.12390887746755139
+            },
+            "foreground": {
+              "byte_weight": 0.0,
+              "upper": -0.21501390176088972
+            }
+          },
+          "prefix_means": [
+            41202796,
+            2023,
+            41202796,
+            2023
+          ],
+          "prefix_readability_upper_share": 0.8125894134477826,
+          "same_codec_zero_totals": [
+            37617318,
+            1308,
+            47122338,
+            2490
+          ],
+          "static_foreground_oracle": {
+            "byte_weight": 0.45,
+            "upper": 0.05006556359375068
+          }
+        },
+        "zlib6": {
+          "catalog_charged_bytes": 155872,
+          "counterfactual_deltas": {
+            "literal": [
+              0.010203570538126774,
+              0.009576768612913192
+            ],
+            "shuffle": [
+              0.025260565415346735,
+              0.02625888168056843
+            ],
+            "swap": [
+              0.017511993472163815,
+              0.027494593759654
+            ],
+            "zero": [
+              0.015429786430539407,
+              0.01513747296879827
+            ]
+          },
+          "neural_delta_vs_archived_correct": [
+            -0.09590680692953493,
+            -0.18257645968489342,
+            0.03146906981762436,
+            0.09391411801050355
+          ],
+          "neural_delta_vs_archived_zero": [
+            -0.042947225016429384,
+            -0.22767995057151683,
+            0.10115844632384409,
+            0.13747296879827
+          ],
+          "neural_delta_vs_same_codec_zero": [
+            -0.042947225016429384,
+            -0.22767995057151683,
+            0.10115844632384409,
+            0.13747296879827
+          ],
+          "oracle": {
+            "combined": {
+              "byte_weight": 0.725,
+              "upper": 0.1122408826581538
+            },
+            "foreground": {
+              "byte_weight": 0.0,
+              "upper": -0.221501390176089
+            }
+          },
+          "prefix_means": [
+            41925398,
+            2045,
+            41925398,
+            2045
+          ],
+          "prefix_readability_upper_share": 0.8125894134477826,
+          "same_codec_zero_totals": [
+            39607716,
+            1308,
+            47384496,
+            2490
+          ],
+          "static_foreground_oracle": {
+            "byte_weight": 0.45,
+            "upper": 0.05400367435881964
+          }
+        },
+        "zlib9": {
+          "catalog_charged_bytes": 154976,
+          "oracle": {
+            "combined": {
+              "byte_weight": 0.725,
+              "upper": 0.1121921683971701
+            },
+            "foreground": {
+              "byte_weight": 0.0,
+              "upper": -0.221501390176089
+            }
+          },
+          "prefix_readability_upper_share": 0.8125894134477826,
+          "same_codec_zero_totals": [
+            39568734,
+            1308,
+            47324154,
+            2490
+          ],
+          "static_foreground_oracle": {
+            "byte_weight": 0.45,
+            "upper": 0.054561719087701355
+          }
+        },
+        "zstd17": {
+          "catalog_charged_bytes": 148736,
+          "oracle": {
+            "combined": {
+              "byte_weight": 0.675,
+              "upper": 0.12112703841099301
+            },
+            "foreground": {
+              "byte_weight": 0.0,
+              "upper": -0.22057460611677476
+            }
+          },
+          "prefix_readability_upper_share": 0.8125894134477826,
+          "same_codec_zero_totals": [
+            38338083,
+            1308,
+            47458743,
+            2490
+          ],
+          "static_foreground_oracle": {
+            "byte_weight": 0.525,
+            "upper": 0.051520642108508694
+          }
+        }
+      }
+    }
+  }
+}

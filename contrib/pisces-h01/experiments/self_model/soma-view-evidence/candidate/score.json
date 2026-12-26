@@ -1,0 +1,48 @@
+{
+  "arms": {
+    "expired_after_send": {
+      "booked": 1,
+      "compiled": "low",
+      "first": "known",
+      "presented": "low",
+      "readback": "low"
+    },
+    "expired_before_compile": {
+      "booked": 1,
+      "compiled": "unknown",
+      "first": "known",
+      "presented": "unknown",
+      "readback": "unknown"
+    },
+    "expired_before_send": {
+      "booked": 2,
+      "compiled": "low",
+      "first": "withdrawn",
+      "presented": "unknown",
+      "readback": "unknown"
+    },
+    "resampled_before_compile": {
+      "booked": 1,
+      "compiled": "roomy",
+      "first": "known",
+      "presented": "roomy",
+      "readback": "roomy"
+    },
+    "steady": {
+      "booked": 1,
+      "compiled": "low",
+      "first": "known",
+      "presented": "low",
+      "readback": "low"
+    },
+    "superseded_before_compile": {
+      "booked": 1,
+      "compiled": "unknown",
+      "first": "known",
+      "presented": "unknown",
+      "readback": "unknown"
+    }
+  },
+  "failures": [],
+  "status": "PASS"
+}

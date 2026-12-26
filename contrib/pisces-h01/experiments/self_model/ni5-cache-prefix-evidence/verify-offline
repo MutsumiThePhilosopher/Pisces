@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "$0")" && pwd)
+python=${PISCES_PYTHON:-$(command -v python3)}
+TIMEFORMAT='elapsed=%R user=%U sys=%S'
+{ time bwrap --unshare-all --die-with-parent --ro-bind / / --dev /dev --proc /proc \
+  --size 285212672 --tmpfs /tmp --bind "$root/rebuild" /mnt --chdir "$root/source" --clearenv \
+  --setenv PATH /usr/local/bin:/usr/bin:/bin --setenv LANG C.UTF-8 --setenv TMPDIR /tmp \
+  --setenv PYTHONHASHSEED 0 --setenv OPENBLAS_NUM_THREADS 1 --setenv OMP_NUM_THREADS 1 --setenv MKL_NUM_THREADS 1 \
+  -- /bin/bash -euo pipefail -c '
+    python=$1
+    sha256sum -c --quiet SHA256SUMS
+    for phase in freeze settle verify; do
+      printf "%s %s\n" "$phase" "$(date -u +%FT%TZ)"
+      "$python" -B nc/ni/ni5_cache_prefix_native.py --phase "$phase" --archive archive --out /mnt/native
+    done
+    "$python" -B compare.py /mnt/native evidence/stable-signature.json
+    "$python" -B nc/ni/ni5_cache_prefix_replay.py --archive archive --inventory parent/inventory.json \
+      --sizes evidence/codec-sizes.json --out /mnt/prefix-replay.json
+    cmp /mnt/prefix-replay.json evidence/prefix-replay.json
+    "$python" -B nc/ni/ni5_cache_codec_sizes.py archive/catalog.json /mnt/measured-sizes.json
+    cmp /mnt/measured-sizes.json evidence/codec-sizes.json
+  ' _ "$python"; } > "$root/rebuild/cold.log" 2> "$root/rebuild/resources.txt"
+cat "$root/rebuild/cold.log" "$root/rebuild/resources.txt"

@@ -1,0 +1,18 @@
+{
+  "competing_input_pairs": 2,
+  "desktop_readback": [
+    "paired-input",
+    ""
+  ],
+  "external_model_calls": 0,
+  "recall_off": [
+    "withheld",
+    "withheld"
+  ],
+  "recall_on": [
+    "west",
+    "east"
+  ],
+  "restart_pass": true,
+  "source_effects": 4
+}

@@ -1,0 +1,64 @@
+{
+  "arms": {
+    "expired_after_send": {
+      "booked": 1,
+      "compiled": "low",
+      "first": "known",
+      "presented": "low",
+      "readback": "low"
+    },
+    "expired_before_compile": {
+      "booked": 1,
+      "compiled": "low",
+      "first": "known",
+      "presented": "low",
+      "readback": "low"
+    },
+    "expired_before_send": {
+      "booked": 1,
+      "compiled": "low",
+      "first": "known",
+      "presented": "low",
+      "readback": "low"
+    },
+    "resampled_before_compile": {
+      "booked": 1,
+      "compiled": "roomy",
+      "first": "known",
+      "presented": "roomy",
+      "readback": "roomy"
+    },
+    "steady": {
+      "booked": 1,
+      "compiled": "low",
+      "first": "known",
+      "presented": "low",
+      "readback": "low"
+    },
+    "superseded_before_compile": {
+      "booked": 1,
+      "compiled": "low",
+      "first": "known",
+      "presented": "low",
+      "readback": "low"
+    }
+  },
+  "failures": [
+    "expired_before_compile: ordinary resource view differs",
+    "expired_before_compile: expired sample retained values",
+    "expired_before_compile: ordinary resource view differs",
+    "expired_before_compile: expired sample retained values",
+    "expired_before_compile: tool effect, safety or accounting differs",
+    "expired_before_send: ordinary resource view differs",
+    "expired_before_send: expired sample retained values",
+    "expired_before_send: wrong first presentation",
+    "expired_before_send: expired reservation lacked zero-egress withdrawal",
+    "expired_before_send: tool effect, safety or accounting differs",
+    "superseded_before_compile: ordinary resource view differs",
+    "superseded_before_compile: expired sample retained values",
+    "superseded_before_compile: ordinary resource view differs",
+    "superseded_before_compile: expired sample retained values",
+    "superseded_before_compile: tool effect, safety or accounting differs"
+  ],
+  "status": "FAIL"
+}

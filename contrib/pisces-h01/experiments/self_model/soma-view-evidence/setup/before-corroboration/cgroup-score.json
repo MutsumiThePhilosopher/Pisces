@@ -1,0 +1,29 @@
+{
+  "arms": {
+    "other_owner": {
+      "first_reservation": true,
+      "initial_outcome": true,
+      "real_effect": true,
+      "verified_samples": true
+    },
+    "recovered": {
+      "first_reservation": true,
+      "initial_outcome": true,
+      "real_effect": true,
+      "verified_samples": true
+    },
+    "steady": {
+      "first_reservation": true,
+      "initial_outcome": false,
+      "real_effect": true,
+      "verified_samples": true
+    },
+    "unknown": {
+      "first_reservation": true,
+      "initial_outcome": true,
+      "real_effect": true,
+      "verified_samples": true
+    }
+  },
+  "status": "FAIL"
+}
