@@ -1,0 +1,19 @@
+{
+  "arms": {
+    "revoked": {
+      "competition": true,
+      "costs": true,
+      "effects": true,
+      "initial": true,
+      "ownership": true
+    },
+    "unchanged": {
+      "competition": true,
+      "costs": true,
+      "effects": true,
+      "initial": true,
+      "ownership": true
+    }
+  },
+  "status": "PASS"
+}

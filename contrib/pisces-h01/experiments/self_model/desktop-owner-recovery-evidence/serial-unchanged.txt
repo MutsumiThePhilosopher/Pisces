@@ -1,0 +1,8 @@
+test_background_repaint_competing_input_effect_and_restart (experiments.three_line_integration.native_sustained_desktop.DesktopOwnerRecovery.test_background_repaint_competing_input_effect_and_restart) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 35.252s
+
+OK
+Reaped 16 adopted children
+elapsed=35.636 user=28.597 sys=8.565
