@@ -177,9 +177,9 @@ def live(g,part,thread,allowed,*,before_dispatch=False):
     except (ValueError,KeyError,TypeError):
         return False
     if include_self and before_dispatch:
-        from .self_model import desktop_capability, storage_publication_current, storage_refusal_current
-        if (proof := snapshot.get("storage_refusal")) and not storage_refusal_current(g.j, g.j.events[proof["receipt"]]):
-            raise SelfSnapshotChanged("storage_refusal_expired")
+        from .self_model import desktop_capability, storage_publication_current, storage_refusal_active
+        if (proof := snapshot.get("storage_refusal")) and not storage_refusal_active(g, thread, proof["receipt"]):
+            raise SelfSnapshotChanged("storage_refusal_changed")
         if (proof := snapshot.get("publication_storage")) and not storage_publication_current(g, thread, proof["receipt"]):
             raise SelfSnapshotChanged("storage_publication_superseded")
         desktop, scope = desktop_capability(g)
@@ -210,8 +210,8 @@ def present(g,thread,allowed,*,include_self=False):
     snapshot = data.get("self_snapshot", {})
     omit_refusal = False
     if proof := snapshot.get("storage_refusal"):
-        from .self_model import storage_refusal_current
-        if omit_refusal := not storage_refusal_current(g.j, g.j.events[proof["receipt"]]):
+        from .self_model import storage_refusal_active
+        if omit_refusal := not storage_refusal_active(g, thread, proof["receipt"]):
             del snapshot["storage_refusal"]
     omit_publication = False
     if proof := snapshot.get("publication_storage"):

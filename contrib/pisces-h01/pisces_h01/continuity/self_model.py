@@ -2,7 +2,7 @@
 from itertools import islice
 from statistics import median
 
-from ..codec import Rejected, key
+from ..codec import Rejected, hashed, key
 from ..runtime import reading
 from .dynamics_soma import latest
 from .journal import parents
@@ -223,9 +223,9 @@ def assess(g, opening, occupancy):
     if j._domain == "synthetic":
         from .publication_storage import comparison
         seen_threads = set()
-        for event, row in _recent_actions(g):
+        for row, active_refusal in _recent_storage_actions(g):
             thread = row.data["thread"]
-            if storage_refused(row.data) and storage_refusal_current(j, event):
+            if active_refusal:
                 storage_refusals.setdefault(thread, row.ref)
             if not g.cfg.self_no_feedback and thread not in seen_threads:
                 seen_threads.add(thread)
@@ -465,6 +465,26 @@ def _recent_actions(g):
         if not unit or unit.data.get("fence") != row.data["fence"]:
             continue
         yield event, row
+
+
+def _recent_storage_actions(g):
+    """A complete retry retires earlier refusals for that same task and plan."""
+    published = set()
+    for event, row in _recent_actions(g):
+        action = row.data
+        thread = action["thread"]
+        active_refusal = False
+        if storage_refused(action):
+            plan = (action.get("storage_forecast") or {}).get("publication")
+            active_refusal = storage_refusal_current(g.j, event) and (thread, plan) not in published
+        elif len(action.get("published") or ()) == 1 and verified_publication(action):
+            published.add((thread, hashed(action["published"])))
+        yield row, active_refusal
+
+
+def storage_refusal_active(g, thread, receipt):
+    return any(active and row.ref == receipt and row.data["thread"] == thread
+               for row, active in _recent_storage_actions(g))
 
 
 def storage_publication_current(g, thread, ref):
