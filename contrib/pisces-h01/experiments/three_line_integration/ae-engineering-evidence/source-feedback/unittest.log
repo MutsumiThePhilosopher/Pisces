@@ -1,0 +1,8 @@
+test_related_replacement_changes_later_effect (experiments.cd.native_ae_source_feedback_reuse.SourceFeedbackReuse.test_related_replacement_changes_later_effect) ... ok
+test_unrelated_replacement_preserves_prior_effect (experiments.cd.native_ae_source_feedback_reuse.SourceFeedbackReuse.test_unrelated_replacement_preserves_prior_effect) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 59.133s
+
+OK
+Reaped 29 adopted children

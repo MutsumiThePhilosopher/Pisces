@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-joint-revalidation-20261226/main/contrib/pisces-h01",
+  "evidence": [
+    "a-edit"
+  ],
+  "exit_code": 0,
+  "group": "a-edit",
+  "system_cpu_seconds": 18.844,
+  "tests": [
+    "experiments.cd.native_ae_a_authoritative_edit.AuthoritativeEdit"
+  ],
+  "user_cpu_seconds": 62.891,
+  "wall_seconds": 88.88
+}

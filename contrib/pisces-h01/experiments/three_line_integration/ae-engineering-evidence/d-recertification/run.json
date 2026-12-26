@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-joint-revalidation-20261226/main/contrib/pisces-h01",
+  "evidence": [
+    "d-recertification"
+  ],
+  "exit_code": 0,
+  "group": "d-recertification",
+  "system_cpu_seconds": 16.852,
+  "tests": [
+    "experiments.cd.native_ae_d_same_text_recertification.SameTextRecertification"
+  ],
+  "user_cpu_seconds": 55.694,
+  "wall_seconds": 76.067
+}

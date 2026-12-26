@@ -1,0 +1,20 @@
+{
+  "checkout": "/workspace/scratch/pisces-joint-revalidation-20261226/main/contrib/pisces-h01",
+  "evidence": [
+    "c-counter",
+    "c-revisions"
+  ],
+  "exit_code": 0,
+  "group": "c",
+  "system_cpu_seconds": 24.178,
+  "tests": [
+    "experiments.cd.native_ae_c.GoalProgress",
+    "experiments.cd.native_ae_c_inbox_revisions.InboxRevisionWake",
+    "test_h02_prediction_bridge.PredictionBridge.test_current_native_covered_outcomes_not_unknown",
+    "test_h02_prediction_bridge.PredictionBridge.test_late_coverage_revision_removes_previously_known_sample",
+    "test_h02_prediction_bridge.PredictionSnapshot.test_sampling_uses_committed_snapshot_while_writer_is_reserved",
+    "test_inbox_sample_replay.SampleReplay"
+  ],
+  "user_cpu_seconds": 75.609,
+  "wall_seconds": 101.345
+}

@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-joint-revalidation-20261226/main/contrib/pisces-h01",
+  "evidence": [
+    "source-feedback"
+  ],
+  "exit_code": 0,
+  "group": "source-feedback",
+  "system_cpu_seconds": 13.702,
+  "tests": [
+    "experiments.cd.native_ae_source_feedback_reuse.SourceFeedbackReuse"
+  ],
+  "user_cpu_seconds": 45.757,
+  "wall_seconds": 59.517
+}

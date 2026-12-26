@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-joint-revalidation-20261226/main/contrib/pisces-h01",
+  "evidence": [
+    "c-window"
+  ],
+  "exit_code": 0,
+  "group": "c-window",
+  "system_cpu_seconds": 10.751,
+  "tests": [
+    "experiments.cd.native_ae_c_replay_window.ReplayWindow"
+  ],
+  "user_cpu_seconds": 36.409,
+  "wall_seconds": 47.178
+}

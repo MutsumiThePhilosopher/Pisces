@@ -1,0 +1,18 @@
+{
+  "checkout": "/workspace/scratch/pisces-joint-revalidation-20261226/care/contrib/pisces-h01",
+  "evidence": [
+    "b-inquiry",
+    "b-receipts",
+    "b-target"
+  ],
+  "exit_code": 0,
+  "group": "b",
+  "system_cpu_seconds": 15.425,
+  "tests": [
+    "native_ae_b_inquiry.NativeInquiry",
+    "native_ae_b_receipt_recovery.ReceiptRecovery",
+    "native_ae_b_receipt_target.ReceiptTarget"
+  ],
+  "user_cpu_seconds": 47.543,
+  "wall_seconds": 57.674
+}

@@ -1,0 +1,8 @@
+test_keeps_current_input (experiments.cd.native_ae_e_explicit_stop.DesktopStop.test_keeps_current_input) ... ok
+test_stops_the_pending_input (experiments.cd.native_ae_e_explicit_stop.DesktopStop.test_stops_the_pending_input) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 40.731s
+
+OK
+Reaped 32 adopted children

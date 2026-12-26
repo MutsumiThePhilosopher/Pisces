@@ -1,0 +1,39 @@
+test_related_before_action (experiments.cd.native_ae_a.SourceRace.test_related_before_action) ... ok
+test_related_before_publish (experiments.cd.native_ae_a.SourceRace.test_related_before_publish) ... ok
+test_related_while_computing (experiments.cd.native_ae_a.SourceRace.test_related_while_computing) ... ok
+test_unrelated_before_action (experiments.cd.native_ae_a.SourceRace.test_unrelated_before_action) ... ok
+test_unrelated_before_publish (experiments.cd.native_ae_a.SourceRace.test_unrelated_before_publish) ... ok
+test_unrelated_while_computing (experiments.cd.native_ae_a.SourceRace.test_unrelated_while_computing) ... ok
+test_a_new_uncited_measurement_fences_the_old_snapshot_only (experiments.cd.native_ae_a_sources.SourceAttribution.test_a_new_uncited_measurement_fences_the_old_snapshot_only) ... ok
+test_atomic_report_correction_requires_a_cited_withdrawal_parent (experiments.cd.native_ae_a_sources.SourceAttribution.test_atomic_report_correction_requires_a_cited_withdrawal_parent) ... ok
+test_busy_board_preserves_conflicting_pairs_and_only_pins_presented_evidence (experiments.cd.native_ae_a_sources.SourceAttribution.test_busy_board_preserves_conflicting_pairs_and_only_pins_presented_evidence) ... ok
+test_current_snapshot_does_not_survive_an_uncited_new_field (experiments.cd.native_ae_a_sources.SourceAttribution.test_current_snapshot_does_not_survive_an_uncited_new_field) ... ok
+test_deepseek_admission_checks_only_presented_frames_without_transport (experiments.cd.native_ae_a_sources.SourceAttribution.test_deepseek_admission_checks_only_presented_frames_without_transport)
+Reach Gateway._dispatch and the wire verifier. Stop before reservation. ... ok
+test_failed_worker_never_commits_the_staged_citation (experiments.cd.native_ae_a_sources.SourceAttribution.test_failed_worker_never_commits_the_staged_citation) ... ok
+test_job_history_review_keeps_only_already_returned_native_ids (experiments.cd.native_ae_a_sources.SourceAttribution.test_job_history_review_keeps_only_already_returned_native_ids) ... ok
+test_keep_rejects_unrelated_receipts_and_unknown_ids_before_native_lookup (experiments.cd.native_ae_a_sources.SourceAttribution.test_keep_rejects_unrelated_receipts_and_unknown_ids_before_native_lookup) ... ok
+test_legacy_paired_grant_cannot_use_cwm (experiments.cd.native_ae_a_sources.SourceAttribution.test_legacy_paired_grant_cannot_use_cwm) ... ok
+test_local_observation_does_not_preempt_the_active_author (experiments.cd.native_ae_a_sources.SourceAttribution.test_local_observation_does_not_preempt_the_active_author) ... ok
+test_measurement_history_current_snapshot_and_cold_replay (experiments.cd.native_ae_a_sources.SourceAttribution.test_measurement_history_current_snapshot_and_cold_replay) ... ok
+test_native_bash_can_keep_its_registration_and_read_back_the_measurement (experiments.cd.native_ae_a_sources.SourceAttribution.test_native_bash_can_keep_its_registration_and_read_back_the_measurement) ... ok
+test_negative_document_unseen_withdrawal (experiments.cd.native_ae_a_sources.SourceAttribution.test_negative_document_unseen_withdrawal) ... ok
+test_negative_document_visible_withdrawal (experiments.cd.native_ae_a_sources.SourceAttribution.test_negative_document_visible_withdrawal) ... ok
+test_new_owner_requires_new_citation_without_duplicating_experience (experiments.cd.native_ae_a_sources.SourceAttribution.test_new_owner_requires_new_citation_without_duplicating_experience) ... ok
+test_no_citation_and_different_focus_are_not_consent (experiments.cd.native_ae_a_sources.SourceAttribution.test_no_citation_and_different_focus_are_not_consent) ... ok
+test_partial_observation_invalidates_without_guessing_the_other_field (experiments.cd.native_ae_a_sources.SourceAttribution.test_partial_observation_invalidates_without_guessing_the_other_field) ... ok
+test_positive_document_unseen_withdrawal (experiments.cd.native_ae_a_sources.SourceAttribution.test_positive_document_unseen_withdrawal) ... ok
+test_positive_document_visible_withdrawal (experiments.cd.native_ae_a_sources.SourceAttribution.test_positive_document_visible_withdrawal) ... ok
+test_prior_grant_or_inactive_owner_cannot_display_a_snapshot (experiments.cd.native_ae_a_sources.SourceAttribution.test_prior_grant_or_inactive_owner_cannot_display_a_snapshot) ... ok
+test_real_submit_run_anchor_and_successive_measurements (experiments.cd.native_ae_a_sources.SourceAttribution.test_real_submit_run_anchor_and_successive_measurements) ... ok
+test_reports_remain_attributed_and_conflicts_require_both_live_claims (experiments.cd.native_ae_a_sources.SourceAttribution.test_reports_remain_attributed_and_conflicts_require_both_live_claims) ... ok
+test_retracted_report_cannot_still_authorize_a_tool (experiments.cd.native_ae_a_sources.SourceAttribution.test_retracted_report_cannot_still_authorize_a_tool) ... ok
+test_selected_stage_matches_prior_without_creating_a_prediction (experiments.cd.native_ae_a_sources.SourceAttribution.test_selected_stage_matches_prior_without_creating_a_prediction) ... ok
+test_unanswered_criterion_expires_without_inventing_a_result (experiments.cd.native_ae_a_sources.SourceAttribution.test_unanswered_criterion_expires_without_inventing_a_result) ... ok
+test_withdrawn_reports_free_space_for_the_next_current_cited_report (experiments.cd.native_ae_a_sources.SourceAttribution.test_withdrawn_reports_free_space_for_the_next_current_cited_report) ... ok
+
+----------------------------------------------------------------------
+Ran 32 tests in 211.485s
+
+OK
+Reaped 57 adopted children

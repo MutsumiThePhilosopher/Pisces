@@ -1,0 +1,10 @@
+test_ambiguous (experiments.cd.native_ae_e_browser_target_drift.BrowserTargetDrift.test_ambiguous) ... ok
+test_relabel (experiments.cd.native_ae_e_browser_target_drift.BrowserTargetDrift.test_relabel) ... ok
+test_removed (experiments.cd.native_ae_e_browser_target_drift.BrowserTargetDrift.test_removed) ... ok
+test_stable (experiments.cd.native_ae_e_browser_target_drift.BrowserTargetDrift.test_stable) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 61.361s
+
+OK
+Reaped 64 adopted children

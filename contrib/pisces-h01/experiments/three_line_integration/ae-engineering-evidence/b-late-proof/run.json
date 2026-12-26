@@ -1,0 +1,16 @@
+{
+  "checkout": "/workspace/scratch/pisces-joint-revalidation-20261226/care/contrib/pisces-h01",
+  "evidence": [
+    "b-late-proof"
+  ],
+  "exit_code": 0,
+  "group": "b-late-proof",
+  "system_cpu_seconds": 1.846,
+  "tests": [
+    "native_ae_b_late_proof_authority.LateProofAuthority.test_current_status_withdrawal",
+    "native_ae_b_late_proof_authority.LateProofAuthority.test_operation_permission_withdrawal",
+    "native_ae_b_late_proof_authority.LateProofAuthority.test_unrelated_source_withdrawal"
+  ],
+  "user_cpu_seconds": 6.388,
+  "wall_seconds": 7.625
+}

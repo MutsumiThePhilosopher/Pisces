@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-joint-revalidation-20261226/main/contrib/pisces-h01",
+  "evidence": [
+    "e-stop"
+  ],
+  "exit_code": 0,
+  "group": "e-stop",
+  "system_cpu_seconds": 9.284,
+  "tests": [
+    "experiments.cd.native_ae_e_explicit_stop.DesktopStop"
+  ],
+  "user_cpu_seconds": 31.708,
+  "wall_seconds": 41.157
+}

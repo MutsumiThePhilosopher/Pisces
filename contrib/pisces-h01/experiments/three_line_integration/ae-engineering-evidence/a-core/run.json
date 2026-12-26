@@ -1,0 +1,16 @@
+{
+  "checkout": "/workspace/scratch/pisces-joint-revalidation-20261226/main/contrib/pisces-h01",
+  "evidence": [
+    "a-race",
+    "a-scope"
+  ],
+  "exit_code": 0,
+  "group": "a-core",
+  "system_cpu_seconds": 51.155,
+  "tests": [
+    "experiments.cd.native_ae_a.SourceRace",
+    "experiments.cd.native_ae_a_sources.SourceAttribution"
+  ],
+  "user_cpu_seconds": 166.567,
+  "wall_seconds": 212.218
+}

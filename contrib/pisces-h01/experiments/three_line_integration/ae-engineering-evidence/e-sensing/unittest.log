@@ -1,0 +1,8 @@
+test_real_event_time_and_unstamped_gap (experiments.cd.native_ae_e_device_event_time.DeviceEventTime.test_real_event_time_and_unstamped_gap) ... ok
+test_latest_focus_with_same_window_redraw (experiments.cd.native_ae_e_focus_and_screen.FocusAndScreen.test_latest_focus_with_same_window_redraw) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 32.153s
+
+OK
+Reaped 18 adopted children

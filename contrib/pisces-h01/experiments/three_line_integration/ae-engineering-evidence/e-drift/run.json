@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-joint-revalidation-20261226/main/contrib/pisces-h01",
+  "evidence": [
+    "e-drift"
+  ],
+  "exit_code": 0,
+  "group": "e-drift",
+  "system_cpu_seconds": 16.781,
+  "tests": [
+    "experiments.cd.native_ae_e_browser_target_drift.BrowserTargetDrift"
+  ],
+  "user_cpu_seconds": 54.183,
+  "wall_seconds": 61.739
+}

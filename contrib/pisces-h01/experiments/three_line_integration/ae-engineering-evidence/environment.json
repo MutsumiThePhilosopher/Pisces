@@ -1,0 +1,10 @@
+{
+  "PYTHONHASHSEED": 0,
+  "SHELLM_ENV": "local",
+  "chromium": "Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)",
+  "isolation": "Linux namespace with private /tmp and network limited to loopback",
+  "platform": "x86_64",
+  "playwright": "1.62.0",
+  "pyte": "0.8.2",
+  "python": "3.12.14"
+}

@@ -1,0 +1,17 @@
+test_same_writes_count_as_progress_when_target_relevant (experiments.cd.native_ae_c.GoalProgress.test_same_writes_count_as_progress_when_target_relevant) ... ok
+test_unrelated_writes_yield_and_new_sensor_reopens (experiments.cd.native_ae_c.GoalProgress.test_unrelated_writes_yield_and_new_sensor_reopens) ... ok
+test_correction_wakes_with_current_version_only (experiments.cd.native_ae_c_inbox_revisions.InboxRevisionWake.test_correction_wakes_with_current_version_only) ... ok
+test_current_final_wakes_primary_once (experiments.cd.native_ae_c_inbox_revisions.InboxRevisionWake.test_current_final_wakes_primary_once) ... ok
+test_retargeting_only_wakes_secondary (experiments.cd.native_ae_c_inbox_revisions.InboxRevisionWake.test_retargeting_only_wakes_secondary) ... ok
+test_withdrawal_leaves_both_dormant (experiments.cd.native_ae_c_inbox_revisions.InboxRevisionWake.test_withdrawal_leaves_both_dormant) ... ok
+test_current_native_covered_outcomes_not_unknown (test_h02_prediction_bridge.PredictionBridge.test_current_native_covered_outcomes_not_unknown) ... ok
+test_late_coverage_revision_removes_previously_known_sample (test_h02_prediction_bridge.PredictionBridge.test_late_coverage_revision_removes_previously_known_sample) ... ok
+test_sampling_uses_committed_snapshot_while_writer_is_reserved (test_h02_prediction_bridge.PredictionSnapshot.test_sampling_uses_committed_snapshot_while_writer_is_reserved) ... ok
+test_changes_or_unseen_carriers_can_reopen_a_repetitive_task (test_inbox_sample_replay.SampleReplay.test_changes_or_unseen_carriers_can_reopen_a_repetitive_task) ... ok
+test_presented_sample_survives_owner_change_without_hiding_inbox (test_inbox_sample_replay.SampleReplay.test_presented_sample_survives_owner_change_without_hiding_inbox) ... ok
+
+----------------------------------------------------------------------
+Ran 11 tests in 101.001s
+
+OK
+Reaped 45 adopted children

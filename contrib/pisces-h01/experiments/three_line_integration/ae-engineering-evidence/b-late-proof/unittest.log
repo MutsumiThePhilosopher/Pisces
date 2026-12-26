@@ -1,0 +1,9 @@
+test_current_status_withdrawal (native_ae_b_late_proof_authority.LateProofAuthority.test_current_status_withdrawal) ... ok
+test_operation_permission_withdrawal (native_ae_b_late_proof_authority.LateProofAuthority.test_operation_permission_withdrawal) ... ok
+test_unrelated_source_withdrawal (native_ae_b_late_proof_authority.LateProofAuthority.test_unrelated_source_withdrawal) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 7.377s
+
+OK
+Reaped 0 adopted children

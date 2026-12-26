@@ -1,0 +1,8 @@
+test_metadata_preserves_existing_claim (experiments.cd.native_ae_d_same_text_recertification.SameTextRecertification.test_metadata_preserves_existing_claim) ... ok
+test_withdrawn_source_requires_explicit_new_citation (experiments.cd.native_ae_d_same_text_recertification.SameTextRecertification.test_withdrawn_source_requires_explicit_new_citation) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 75.688s
+
+OK
+Reaped 42 adopted children

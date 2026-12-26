@@ -1,0 +1,24 @@
+test_answered (native_ae_b_inquiry.NativeInquiry.test_answered) ... ok
+test_completed (native_ae_b_inquiry.NativeInquiry.test_completed) ... ok
+test_declined (native_ae_b_inquiry.NativeInquiry.test_declined) ... ok
+test_known_clear (native_ae_b_inquiry.NativeInquiry.test_known_clear) ... ok
+test_known_obstacle (native_ae_b_inquiry.NativeInquiry.test_known_obstacle) ... ok
+test_silent (native_ae_b_inquiry.NativeInquiry.test_silent) ... ok
+test_unknown_after_effect_is_local_and_authorized_mock_message_readback (native_ae_b_inquiry.NativeInquiry.test_unknown_after_effect_is_local_and_authorized_mock_message_readback) ... ok
+test_withdrawal_between_board_and_effect_denies_then_fresh_election_and_readback (native_ae_b_inquiry.NativeInquiry.test_withdrawal_between_board_and_effect_denies_then_fresh_election_and_readback) ... ok
+test_incorrect_draft (native_ae_b_receipt_recovery.ReceiptRecovery.test_incorrect_draft) ... ok
+test_missing_readback (native_ae_b_receipt_recovery.ReceiptRecovery.test_missing_readback) ... ok
+test_unknown_after_effect_is_local_and_authorized_mock_message_readback (native_ae_b_receipt_recovery.ReceiptRecovery.test_unknown_after_effect_is_local_and_authorized_mock_message_readback) ... ok
+test_untrusted_tool_text (native_ae_b_receipt_recovery.ReceiptRecovery.test_untrusted_tool_text) ... ok
+test_withdrawal_between_board_and_effect_denies_then_fresh_election_and_readback (native_ae_b_receipt_recovery.ReceiptRecovery.test_withdrawal_between_board_and_effect_denies_then_fresh_election_and_readback) ... ok
+test_withdrawn_prior_readback (native_ae_b_receipt_recovery.ReceiptRecovery.test_withdrawn_prior_readback) ... ok
+test_different_text_and_origin (native_ae_b_receipt_target.ReceiptTarget.test_different_text_and_origin) ... ok
+test_different_text_only (native_ae_b_receipt_target.ReceiptTarget.test_different_text_only) ... ok
+test_same_text_and_origin (native_ae_b_receipt_target.ReceiptTarget.test_same_text_and_origin) ... ok
+test_same_text_only (native_ae_b_receipt_target.ReceiptTarget.test_same_text_only) ... ok
+
+----------------------------------------------------------------------
+Ran 18 tests in 57.390s
+
+OK
+Reaped 0 adopted children

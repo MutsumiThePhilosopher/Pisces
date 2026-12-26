@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-joint-revalidation-20261226/main/contrib/pisces-h01",
+  "evidence": [
+    "a-recall"
+  ],
+  "exit_code": 0,
+  "group": "a-recall",
+  "system_cpu_seconds": 19.586,
+  "tests": [
+    "experiments.cd.native_ae_recalled_note_lineage.RecalledNoteLineage"
+  ],
+  "user_cpu_seconds": 66.431,
+  "wall_seconds": 96.072
+}

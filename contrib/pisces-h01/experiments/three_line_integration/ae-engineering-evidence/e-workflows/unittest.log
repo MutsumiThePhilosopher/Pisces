@@ -1,0 +1,12 @@
+test_browser_directory (experiments.cd.native_ae_e_desktop_tasks.DesktopTasks.test_browser_directory) ... ok
+test_browser_reveal (experiments.cd.native_ae_e_desktop_tasks.DesktopTasks.test_browser_reveal) ... ok
+test_browser_to_file (experiments.cd.native_ae_e_desktop_tasks.DesktopTasks.test_browser_to_file) ... ok
+test_file_append (experiments.cd.native_ae_e_desktop_tasks.DesktopTasks.test_file_append) ... ok
+test_file_replace (experiments.cd.native_ae_e_desktop_tasks.DesktopTasks.test_file_replace) ... ok
+test_file_to_browser (experiments.cd.native_ae_e_desktop_tasks.DesktopTasks.test_file_to_browser) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 132.636s
+
+OK
+Reaped 113 adopted children

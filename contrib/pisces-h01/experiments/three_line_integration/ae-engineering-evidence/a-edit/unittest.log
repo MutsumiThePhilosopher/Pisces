@@ -1,0 +1,9 @@
+test_related_authoritative_edit (experiments.cd.native_ae_a_authoritative_edit.AuthoritativeEdit.test_related_authoritative_edit) ... ok
+test_same_content_metadata_edit (experiments.cd.native_ae_a_authoritative_edit.AuthoritativeEdit.test_same_content_metadata_edit) ... ok
+test_unrelated_authoritative_edit (experiments.cd.native_ae_a_authoritative_edit.AuthoritativeEdit.test_unrelated_authoritative_edit) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 88.486s
+
+OK
+Reaped 53 adopted children

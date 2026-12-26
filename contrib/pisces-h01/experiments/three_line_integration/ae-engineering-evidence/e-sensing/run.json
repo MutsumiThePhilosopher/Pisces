@@ -1,0 +1,16 @@
+{
+  "checkout": "/workspace/scratch/pisces-joint-revalidation-20261226/main/contrib/pisces-h01",
+  "evidence": [
+    "e-event-time",
+    "e-focus-screen"
+  ],
+  "exit_code": 0,
+  "group": "e-sensing",
+  "system_cpu_seconds": 6.847,
+  "tests": [
+    "experiments.cd.native_ae_e_device_event_time.DeviceEventTime",
+    "experiments.cd.native_ae_e_focus_and_screen.FocusAndScreen"
+  ],
+  "user_cpu_seconds": 24.032,
+  "wall_seconds": 32.535
+}

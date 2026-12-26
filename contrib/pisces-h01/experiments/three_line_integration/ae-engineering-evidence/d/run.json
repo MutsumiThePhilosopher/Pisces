@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-joint-revalidation-20261226/main/contrib/pisces-h01",
+  "evidence": [
+    "d-twohop"
+  ],
+  "exit_code": 0,
+  "group": "d",
+  "system_cpu_seconds": 14.378,
+  "tests": [
+    "experiments.cd.native_ae_d_twohop.TwoHopDispatch"
+  ],
+  "user_cpu_seconds": 48.307,
+  "wall_seconds": 64.332
+}

@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-joint-revalidation-20261226/main/contrib/pisces-h01",
+  "evidence": [
+    "e-workflows"
+  ],
+  "exit_code": 0,
+  "group": "e-workflows",
+  "system_cpu_seconds": 36.424,
+  "tests": [
+    "experiments.cd.native_ae_e_desktop_tasks.DesktopTasks"
+  ],
+  "user_cpu_seconds": 116.617,
+  "wall_seconds": 132.984
+}
