@@ -1,0 +1,15 @@
+{
+  "python": "3.12.14",
+  "kernel": "Linux 6.18.64 x86_64",
+  "bubblewrap": "0.12.0",
+  "tmpfs_bytes": 100663296,
+  "target_free_bytes": 1048576,
+  "initial_publication_bytes": 2097152,
+  "network": "loopback only",
+  "external_model_calls": 0,
+  "runs": {
+    "baseline": {"wall_seconds": 60.491, "user_cpu_seconds": 45.275, "system_cpu_seconds": 13.294, "overlap_fixture_calls": 12},
+    "candidate": {"wall_seconds": 63.109, "user_cpu_seconds": 47.080, "system_cpu_seconds": 13.627, "overlap_fixture_calls": 12},
+    "cold": {"wall_seconds": 173.909, "user_cpu_seconds": 127.708, "system_cpu_seconds": 40.213, "overlap_fixture_calls": 12, "compatibility_checks": 12}
+  }
+}

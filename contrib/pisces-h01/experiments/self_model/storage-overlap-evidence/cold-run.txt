@@ -1,0 +1,21 @@
+test_disabled_control (experiments.self_model.storage_overlap_trials.StorageOverlapTrials.test_disabled_control) ... ok
+test_overlapping_windows (experiments.self_model.storage_overlap_trials.StorageOverlapTrials.test_overlapping_windows) ... ok
+test_interoception_disabled (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_interoception_disabled) ... ok
+test_kernel_refusal (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_kernel_refusal) ... ok
+test_normal_negative_control (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_normal_negative_control) ... ok
+test_worker_output_control (experiments.self_model.storage_feedback_trials.StorageFeedbackTrials.test_worker_output_control) ... ok
+test_disabled (experiments.self_model.publication_view_trials.PublicationViewTrials.test_disabled) ... ok
+test_full (experiments.self_model.publication_view_trials.PublicationViewTrials.test_full) ... ok
+test_actual_global_force_still_stops_all_lanes (test_role_stop_admission.RoleStop.test_actual_global_force_still_stops_all_lanes) ... ok
+test_role_only_stop_after_arbitration_is_not_global_force (test_role_stop_admission.RoleStop.test_role_only_stop_after_arbitration_is_not_global_force) ... ok
+test_role_only_stop_leaves_independent_responder_authority (test_role_stop_admission.RoleStop.test_role_only_stop_leaves_independent_responder_authority) ... ok
+test_role_stop_cannot_hide_actual_global_owner_guard_loss (test_role_stop_admission.RoleStop.test_role_stop_cannot_hide_actual_global_owner_guard_loss) ... ok
+test_role_stop_during_pre_arbitration_await_never_selects_lease (test_role_stop_admission.RoleStop.test_role_stop_during_pre_arbitration_await_never_selects_lease) ... ok
+test_unproved_role_status_cannot_bypass_global_fail_closed (test_role_stop_admission.RoleStop.test_unproved_role_status_cannot_bypass_global_fail_closed) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 173.424s
+
+OK
+Reaped 101 adopted children
+elapsed=173.909 user=127.708 sys=40.213

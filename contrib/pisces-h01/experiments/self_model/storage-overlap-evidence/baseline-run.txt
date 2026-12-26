@@ -1,0 +1,9 @@
+test_disabled_control (experiments.self_model.storage_overlap_trials.StorageOverlapTrials.test_disabled_control) ... ok
+test_overlapping_windows (experiments.self_model.storage_overlap_trials.StorageOverlapTrials.test_overlapping_windows) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 60.056s
+
+OK
+Reaped 38 adopted children
+elapsed=60.491 user=45.275 sys=13.294

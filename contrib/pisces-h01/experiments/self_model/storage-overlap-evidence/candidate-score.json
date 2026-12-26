@@ -1,0 +1,19 @@
+{
+  "arms": {
+    "disabled": {
+      "bounds": true,
+      "continuations": true,
+      "freshness": true,
+      "scope": true,
+      "sources": true
+    },
+    "full": {
+      "bounds": true,
+      "continuations": true,
+      "freshness": true,
+      "scope": true,
+      "sources": true
+    }
+  },
+  "status": "PASS"
+}
