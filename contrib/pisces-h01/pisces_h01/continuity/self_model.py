@@ -14,6 +14,9 @@ HIGH_OUTPUT_FRACTION = .75
 METRICS = {
     "cpu_affinity": ("process.sched_getaffinity", "measured", "logical_cpus"),
     "memory_available": ("os.available_pages", "estimated", "host_bytes"),
+    "process_as_size": ("linux.proc.statm", "measured", "sampler_virtual_bytes"),
+    "process_as_limit": ("posix.rlimit_as.soft", "measured", "sampler_virtual_bytes"),
+    "process_as_headroom": ("process.as_headroom", "estimated", "sampler_virtual_bytes"),
     "load_one_minute": ("os.loadavg", "measured", "host_load"),
     "free_bytes": ("statvfs", "measured", "work_filesystem_bytes"),
     "running": ("thinkers.step_pids", "measured", "local_steps"),

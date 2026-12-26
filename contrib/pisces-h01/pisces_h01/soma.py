@@ -94,6 +94,36 @@ def pressure(readings, cfg):
     return "normal"
 
 
+def process_address_space():
+    """Size and finite soft bound of the sampler's own virtual address space."""
+    size = limit = None
+    try:
+        with open("/proc/self/statm", "rb") as statm:
+            pages = int(statm.read(256).split()[0])
+        page_size = os.sysconf("SC_PAGE_SIZE")
+        if pages >= 0 and page_size > 0:
+            size = pages * page_size
+    except (IndexError, OSError, ValueError):
+        pass
+    try:
+        import resource
+
+        soft, _ = resource.getrlimit(resource.RLIMIT_AS)
+        if soft != resource.RLIM_INFINITY and soft >= 0:
+            limit = soft
+    except (ImportError, AttributeError, OSError, ValueError):
+        pass
+    headroom = max(0, limit - size) if limit is not None and size is not None else None
+    return {
+        name: dict(value=amount, sensor=sensor) if amount is not None else {"error": "unknown"}
+        for name, amount, sensor in (
+            ("process_as_size", size, "linux.proc.statm"),
+            ("process_as_limit", limit, "posix.rlimit_as.soft"),
+            ("process_as_headroom", headroom, "process.as_headroom"),
+        )
+    }
+
+
 def host_readings():
     """Bounded process and OS measurements, with the measurement scopes explicit."""
     readings = {}
@@ -107,7 +137,7 @@ def host_readings():
             readings[metric] = dict(value=amount, sensor=sensor) if amount >= 0 else {"error": "unknown"}
         except (AttributeError, OSError, ValueError):
             readings[metric] = {"error": "unknown"}
-    return readings
+    return {**readings, **process_address_space()}
 
 
 def sample(runtime, *, force=False, simulated=None, owner=None):

@@ -25,10 +25,10 @@ def scope_binding(manifest):
 def self_snapshot(model, thread):
     """Compact capability and resource view for the authorized monolith only."""
     observed = {}
-    for metric in ("cpu_affinity", "memory_available", "free_bytes", "model_health",
-                   "permits_remaining", "energy"):
-        reading = model["metrics"][metric]
-        observed[metric] = {k: reading[k] for k in ("value", "confidence", "unit")}
+    for metric in ("cpu_affinity", "memory_available", "process_as_size", "process_as_limit",
+                   "process_as_headroom", "free_bytes", "model_health", "permits_remaining", "energy"):
+        if reading := model["metrics"].get(metric):
+            observed[metric] = {k: reading[k] for k in ("value", "confidence", "unit")}
     providers = {
         name: {k: lane[k] for k in ("membership", "ownership", "control", "model",
                                   "permit_available", "health")}
