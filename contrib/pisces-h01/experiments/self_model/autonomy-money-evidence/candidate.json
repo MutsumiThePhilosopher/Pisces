@@ -1,0 +1,32 @@
+{
+  "cases": {
+    "missing_meter": {
+      "committed": 163840,
+      "denied": "autonomy_reconciliation_required",
+      "reason": "reconciliation_required",
+      "remaining": 1780,
+      "requests": 1,
+      "slot_only": null
+    },
+    "outside_hold": {
+      "committed": 163840,
+      "denied": "autonomy_reconciliation_required",
+      "reason": "reconciliation_required",
+      "remaining": 1780,
+      "requests": 1,
+      "slot_only": null
+    },
+    "settled": {
+      "committed": 2670,
+      "denied": "autonomy_money_limit",
+      "reason": "money_limit",
+      "remaining": 162950,
+      "requests": 3,
+      "slot_only": "native_capacity"
+    }
+  },
+  "engineering": "PASS",
+  "external_requests": 0,
+  "failures": [],
+  "paid_run": "NOT_RUN"
+}

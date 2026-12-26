@@ -1,0 +1,43 @@
+{
+  "cases": {
+    "missing_meter": {
+      "committed": null,
+      "denied": "autonomy_money_limit",
+      "reason": "reconciliation_required",
+      "remaining": null,
+      "requests": 1,
+      "slot_only": null
+    },
+    "outside_hold": {
+      "committed": null,
+      "denied": "autonomy_money_limit",
+      "reason": "budget",
+      "remaining": null,
+      "requests": 1,
+      "slot_only": null
+    },
+    "settled": {
+      "committed": null,
+      "denied": "autonomy_money_limit",
+      "reason": "budget",
+      "remaining": null,
+      "requests": 1,
+      "slot_only": null
+    }
+  },
+  "engineering": "FAIL",
+  "external_requests": 0,
+  "failures": [
+    "missing_meter: monetary admission count or peak exposure differs",
+    "missing_meter: metered and held balances differ",
+    "missing_meter: native stop and outer denial do not preserve the budget boundary",
+    "outside_hold: monetary admission count or peak exposure differs",
+    "outside_hold: metered and held balances differ",
+    "outside_hold: native stop and outer denial do not preserve the budget boundary",
+    "settled: monetary admission count or peak exposure differs",
+    "settled: metered and held balances differ",
+    "settled: native stop and outer denial do not preserve the budget boundary",
+    "settled: outer settlement differs from signed native ledger or capacity is mislabeled"
+  ],
+  "paid_run": "NOT_RUN"
+}

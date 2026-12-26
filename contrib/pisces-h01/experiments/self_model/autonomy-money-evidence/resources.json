@@ -1,0 +1,64 @@
+{
+  "external_cost_cny": 0,
+  "external_requests": 0,
+  "phases": {
+    "baseline": {
+      "commit": "89f69ea71cd35fde7e46767550b5ac34c2680a57",
+      "result": "FAIL",
+      "system_cpu_seconds": 1.68,
+      "user_cpu_seconds": 5.106,
+      "wall_seconds": 6.049
+    },
+    "baseline-regression": {
+      "commit": "89f69ea71cd35fde7e46767550b5ac34c2680a57",
+      "result": "FIXTURE_ERROR",
+      "system_cpu_seconds": 0.134,
+      "user_cpu_seconds": 0.453,
+      "wall_seconds": 0.587
+    },
+    "candidate": {
+      "commit": "82bf70ca77ae7ff604cc58cc4fd2ea1a3cb88d2e",
+      "result": "PASS",
+      "system_cpu_seconds": 2.72,
+      "user_cpu_seconds": 6.931,
+      "wall_seconds": 10.009
+    },
+    "native-owner": {
+      "commit": "82bf70ca77ae7ff604cc58cc4fd2ea1a3cb88d2e",
+      "result": "PASS",
+      "system_cpu_seconds": 12.56,
+      "user_cpu_seconds": 39.381,
+      "wall_seconds": 57.288
+    },
+    "public-cold": {
+      "commit": "82bf70ca77ae7ff604cc58cc4fd2ea1a3cb88d2e",
+      "result": "PASS",
+      "system_cpu_seconds": 2.651,
+      "user_cpu_seconds": 7.004,
+      "wall_seconds": 9.956
+    },
+    "regression": {
+      "commit": "82bf70ca77ae7ff604cc58cc4fd2ea1a3cb88d2e",
+      "result": "FIXTURE_ERROR",
+      "system_cpu_seconds": 8.006,
+      "user_cpu_seconds": 22.096,
+      "wall_seconds": 28.592
+    },
+    "regression-reviewed": {
+      "commit": "c3d346f304e3bb37a4dc7c5efc4e03944527c701",
+      "result": "PASS",
+      "system_cpu_seconds": 7.189,
+      "user_cpu_seconds": 21.904,
+      "wall_seconds": 26.245
+    }
+  },
+  "platform": "Linux x86_64",
+  "python": "CPython 3.12.14",
+  "revisions": {
+    "baseline": "89f69ea71cd35fde7e46767550b5ac34c2680a57",
+    "fixture": "c3d346f304e3bb37a4dc7c5efc4e03944527c701",
+    "freeze": "842256b3f57abc221789b8ea0459f042be5d0c20",
+    "product": "82bf70ca77ae7ff604cc58cc4fd2ea1a3cb88d2e"
+  },
+  "scope": "isolated namespaces, synthetic provider usage"
+}
