@@ -1,0 +1,14 @@
+test_effect_free_command_failure_allows_a_later_native_action (test_sustained_inbox.SustainedInbox.test_effect_free_command_failure_allows_a_later_native_action) ... ok
+test_later_observations_wake_the_same_owner_without_a_round_cooldown (test_sustained_inbox.SustainedInbox.test_later_observations_wake_the_same_owner_without_a_round_cooldown) ... ok
+test_revocation_precedes_new_work_when_an_idle_owner_receives_input (test_sustained_inbox.SustainedInbox.test_revocation_precedes_new_work_when_an_idle_owner_receives_input) ... ok
+test_current_recall_changes_effect_after_source_revision (experiments.three_line_integration.native_sustained_sources.SustainedSources.test_current_recall_changes_effect_after_source_revision) ... ok
+test_no_recall_withholds_both_choices (experiments.three_line_integration.native_sustained_sources.SustainedSources.test_no_recall_withholds_both_choices) ... ok
+test_background_repaint_competing_input_effect_and_restart (experiments.three_line_integration.native_sustained_desktop.SustainedDesktop.test_background_repaint_competing_input_effect_and_restart) ... ok
+test_desktop_revocation_blocks_effect_and_preserves_other_work (experiments.three_line_integration.native_sustained_desktop.SustainedDesktop.test_desktop_revocation_blocks_effect_and_preserves_other_work) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 192.789s
+
+OK
+Reaped 83 adopted children
+elapsed=193.502 user=0.000 sys=0.006

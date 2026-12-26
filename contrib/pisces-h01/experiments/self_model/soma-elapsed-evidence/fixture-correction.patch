@@ -1,0 +1,20 @@
+commit 0bbc5d3adef36c5ae66c62dfa8a9f8d3d61f0340
+Author:     Nathaniel Barnes <fatezenerry@163.com>
+AuthorDate: Sat Dec 26 19:45:41 2026 +0000
+Commit:     Nathaniel Barnes <fatezenerry@163.com>
+CommitDate: Sat Dec 26 19:45:41 2026 +0000
+
+    Anchor the controlled Soma clock to the child sampler clock
+
+diff --git a/contrib/pisces-h01/experiments/self_model/soma_elapsed_trials.py b/contrib/pisces-h01/experiments/self_model/soma_elapsed_trials.py
+index b34b721..e168ede 100644
+--- a/contrib/pisces-h01/experiments/self_model/soma_elapsed_trials.py
++++ b/contrib/pisces-h01/experiments/self_model/soma_elapsed_trials.py
+@@ -8,0 +9 @@ import socket
++import time
+@@ -57 +58,4 @@ class SomaElapsedTrials(ResearchFixture):
+-        with patch.object(soma, "monotonic_ms", lambda: 10**6 + elapsed, create=True):
++        # The child sampler uses the host clock. Keep the initial observation on
++        # that same origin before advancing elapsed time in the test supervisor.
++        monotonic_origin = time.monotonic_ns() // 1_000_000
++        with patch.object(soma, "monotonic_ms", lambda: monotonic_origin + elapsed, create=True):

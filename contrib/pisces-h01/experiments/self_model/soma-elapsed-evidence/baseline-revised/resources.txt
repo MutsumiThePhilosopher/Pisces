@@ -1,0 +1,10 @@
+test_expired (experiments.self_model.soma_elapsed_trials.SomaElapsedTrials.test_expired) ... ok
+test_resample (experiments.self_model.soma_elapsed_trials.SomaElapsedTrials.test_resample) ... ok
+test_steady (experiments.self_model.soma_elapsed_trials.SomaElapsedTrials.test_steady) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 37.666s
+
+OK
+Reaped 18 adopted children
+elapsed=38.328 user=0.000 sys=0.004

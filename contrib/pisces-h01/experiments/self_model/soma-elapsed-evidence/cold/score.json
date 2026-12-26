@@ -1,0 +1,28 @@
+{
+  "arms": {
+    "expired": {
+      "actual_readback": "ordinary",
+      "reused_cache": null,
+      "sample_age_ms": 121000,
+      "wall_age_ms": 1000,
+      "was_live": false
+    },
+    "resample": {
+      "actual_readback": "ordinary",
+      "reused_cache": false,
+      "sample_age_ms": 61000,
+      "wall_age_ms": 1000,
+      "was_live": true
+    },
+    "steady": {
+      "actual_readback": "low",
+      "reused_cache": null,
+      "sample_age_ms": 1000,
+      "wall_age_ms": 1000,
+      "was_live": true
+    }
+  },
+  "external_models": 0,
+  "failures": [],
+  "status": "PASS"
+}

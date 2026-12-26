@@ -1,0 +1,33 @@
+{
+  "arms": {
+    "expired": {
+      "actual_readback": "low",
+      "reused_cache": null,
+      "sample_age_ms": 121000,
+      "wall_age_ms": 1000,
+      "was_live": true
+    },
+    "resample": {
+      "actual_readback": "low",
+      "reused_cache": true,
+      "sample_age_ms": 61000,
+      "wall_age_ms": 1000,
+      "was_live": true
+    },
+    "steady": {
+      "actual_readback": "low",
+      "reused_cache": null,
+      "sample_age_ms": 1000,
+      "wall_age_ms": 1000,
+      "was_live": true
+    }
+  },
+  "external_models": 0,
+  "failures": [
+    "expired: old sample is incorrectly eligible or nominated",
+    "expired: wrong presented advice or signed effect",
+    "resample: non-forced sampler retained old data",
+    "resample: wrong presented advice or signed effect"
+  ],
+  "status": "FAIL"
+}

@@ -1,0 +1,14 @@
+{
+  "expired_hint": [
+    "expired: wrong presented advice or signed effect"
+  ],
+  "extra_publication": [
+    "steady: publication, stop, accounting, or replay differs"
+  ],
+  "reused_reading": [
+    "resample: non-forced sampler retained old data"
+  ],
+  "wrong_sample_observer": [
+    "steady: wrong presented advice or signed effect"
+  ]
+}
