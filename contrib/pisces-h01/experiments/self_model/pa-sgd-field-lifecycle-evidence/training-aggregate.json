@@ -1,0 +1,15 @@
+{
+  "dialogues": 4800,
+  "panels": {
+    "0": {
+      "eligible": 8800,
+      "held_rows_in_fit": 0,
+      "positives": 973
+    },
+    "1": {
+      "eligible": 8026,
+      "held_rows_in_fit": 0,
+      "positives": 1349
+    }
+  }
+}

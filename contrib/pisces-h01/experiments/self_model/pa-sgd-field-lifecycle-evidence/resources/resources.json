@@ -1,0 +1,12 @@
+{
+  "external_models": 0,
+  "fixed_bytes": 8392,
+  "gpu": false,
+  "host_kib": 505196,
+  "output_bytes": 96,
+  "query_bytes": 712,
+  "sealed": 56,
+  "state_bytes": 64,
+  "wall_s": 43.70747747999849,
+  "worker_kib": 505196
+}

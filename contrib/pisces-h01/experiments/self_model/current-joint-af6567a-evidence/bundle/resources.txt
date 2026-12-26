@@ -1,0 +1,11 @@
+test_high_supported (experiments.self_model.provider_effort_trials.ProviderEffortTrials.test_high_supported) ... ok
+test_high_unavailable (experiments.self_model.provider_effort_trials.ProviderEffortTrials.test_high_unavailable) ... ok
+test_max_unavailable (experiments.self_model.provider_effort_trials.ProviderEffortTrials.test_max_unavailable) ... ok
+test_role_unavailable (experiments.self_model.provider_effort_trials.ProviderEffortTrials.test_role_unavailable) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 40.623s
+
+OK
+Reaped 23 adopted children
+elapsed=41.071 user=0.000 sys=0.003

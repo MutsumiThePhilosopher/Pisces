@@ -1,0 +1,17 @@
+{
+  "exhaustive_two_sided_pairs": {
+    "dev": 0,
+    "test": 0
+  },
+  "fresh_pool": {
+    "dev": 26,
+    "test": 211
+  },
+  "independent_action_tallies_match": true,
+  "independent_donor_labels": 0,
+  "literal_brier_and_top_intervals_match": true,
+  "max_qualified_receiver": 17,
+  "minimum_worlds": 24,
+  "old_pairs": 393,
+  "receiver_pairs": 56
+}

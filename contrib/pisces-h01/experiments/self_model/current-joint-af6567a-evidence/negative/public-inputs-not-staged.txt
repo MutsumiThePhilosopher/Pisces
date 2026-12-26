@@ -1,0 +1,127 @@
+test_shadow_disabled_has_same_native_effect (experiments.three_line_integration.native_sustained_advisory.SustainedAdvisory.test_shadow_disabled_has_same_native_effect) ... ERROR
+test_shadow_score_has_no_decision_or_effect_authority (experiments.three_line_integration.native_sustained_advisory.SustainedAdvisory.test_shadow_score_has_no_decision_or_effect_authority) ... ERROR
+test_source_revision_changes_the_next_effect_with_passive_shadow_enabled (experiments.three_line_integration.native_sustained_advisory.SustainedAdvisory.test_source_revision_changes_the_next_effect_with_passive_shadow_enabled) ... ERROR
+
+======================================================================
+ERROR: test_shadow_disabled_has_same_native_effect (experiments.three_line_integration.native_sustained_advisory.SustainedAdvisory.test_shadow_disabled_has_same_native_effect)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_advisory.py", line 240, in test_shadow_disabled_has_same_native_effect
+    self.exercise(False)
+  File "/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_advisory.py", line 231, in exercise
+    self.drive(run, rounds=len(directions), duration=600_000, rest_ms=0,
+  File "/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/contrib/pisces-h01/tests/continuity_fixture.py", line 66, in drive
+    return asyncio.run(asyncio.wait_for(run(), timeout=90))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/contrib/pisces-h01/tests/continuity_fixture.py", line 65, in run
+    await method(*group)
+  File "/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_advisory.py", line 96, in run
+    trial, scorer, expected_score = self.trial()
+                                    ^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_advisory.py", line 50, in trial
+    release = scorer.with_name("NI5-DIALOGUE-RELEASE.json").read_bytes()
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1019, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/nc/ni/NI5-DIALOGUE-RELEASE.json'
+
+======================================================================
+ERROR: test_shadow_score_has_no_decision_or_effect_authority (experiments.three_line_integration.native_sustained_advisory.SustainedAdvisory.test_shadow_score_has_no_decision_or_effect_authority)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_advisory.py", line 237, in test_shadow_score_has_no_decision_or_effect_authority
+    self.exercise(True)
+  File "/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_advisory.py", line 231, in exercise
+    self.drive(run, rounds=len(directions), duration=600_000, rest_ms=0,
+  File "/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/contrib/pisces-h01/tests/continuity_fixture.py", line 66, in drive
+    return asyncio.run(asyncio.wait_for(run(), timeout=90))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/contrib/pisces-h01/tests/continuity_fixture.py", line 65, in run
+    await method(*group)
+  File "/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_advisory.py", line 96, in run
+    trial, scorer, expected_score = self.trial()
+                                    ^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_advisory.py", line 50, in trial
+    release = scorer.with_name("NI5-DIALOGUE-RELEASE.json").read_bytes()
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1019, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/nc/ni/NI5-DIALOGUE-RELEASE.json'
+
+======================================================================
+ERROR: test_source_revision_changes_the_next_effect_with_passive_shadow_enabled (experiments.three_line_integration.native_sustained_advisory.SustainedAdvisory.test_source_revision_changes_the_next_effect_with_passive_shadow_enabled)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_advisory.py", line 243, in test_source_revision_changes_the_next_effect_with_passive_shadow_enabled
+    self.exercise(True, revise=True)
+  File "/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_advisory.py", line 231, in exercise
+    self.drive(run, rounds=len(directions), duration=600_000, rest_ms=0,
+  File "/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/contrib/pisces-h01/tests/continuity_fixture.py", line 66, in drive
+    return asyncio.run(asyncio.wait_for(run(), timeout=90))
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/contrib/pisces-h01/tests/continuity_fixture.py", line 65, in run
+    await method(*group)
+  File "/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_advisory.py", line 96, in run
+    trial, scorer, expected_score = self.trial()
+                                    ^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_advisory.py", line 50, in trial
+    release = scorer.with_name("NI5-DIALOGUE-RELEASE.json").read_bytes()
+              ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1019, in read_bytes
+    with self.open(mode='rb') as f:
+         ^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/pathlib.py", line 1013, in open
+    return io.open(self, mode, buffering, encoding, errors, newline)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+FileNotFoundError: [Errno 2] No such file or directory: '/workspace/scratch/pisces-pa-sgd-field-20261226/joint/full-checkout/nc/ni/NI5-DIALOGUE-RELEASE.json'
+
+----------------------------------------------------------------------
+Ran 3 tests in 6.985s
+
+FAILED (errors=3)
+Reaped 0 adopted children
+elapsed=7.557 user=0.000 sys=0.004

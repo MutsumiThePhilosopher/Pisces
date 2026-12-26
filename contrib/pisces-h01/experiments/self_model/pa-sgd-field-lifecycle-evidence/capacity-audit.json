@@ -1,0 +1,10 @@
+{
+  "exact_turn_separator": 127,
+  "field_binding_changes_state": true,
+  "malformed_tape_rejected": true,
+  "output_bytes": 96,
+  "paired_typed_input_counts_equal": true,
+  "query_bytes": 712,
+  "reverse_removes_completion": true,
+  "state_bytes": 64
+}

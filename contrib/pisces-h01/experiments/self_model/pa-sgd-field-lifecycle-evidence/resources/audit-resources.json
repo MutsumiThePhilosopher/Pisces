@@ -1,0 +1,30 @@
+{
+  "external_models": 0,
+  "gpu": false,
+  "measurements": {
+    "bound": {
+      "cpu_median_ns": 68296,
+      "temporary_python_peak_bytes": 21032
+    },
+    "current": {
+      "cpu_median_ns": 62736,
+      "temporary_python_peak_bytes": 21032
+    },
+    "literal": {
+      "cpu_median_ns": 95458,
+      "temporary_python_peak_bytes": 21160
+    },
+    "literal-recent": {
+      "cpu_median_ns": 489821,
+      "temporary_python_peak_bytes": 21064
+    },
+    "recent": {
+      "cpu_median_ns": 67826,
+      "temporary_python_peak_bytes": 21032
+    },
+    "typed": {
+      "cpu_median_ns": 64186,
+      "temporary_python_peak_bytes": 21032
+    }
+  }
+}
