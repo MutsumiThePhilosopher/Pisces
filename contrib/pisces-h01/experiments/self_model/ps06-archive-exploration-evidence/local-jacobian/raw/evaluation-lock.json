@@ -1,0 +1,11 @@
+{
+  "closed_ns": 1798327413929636729,
+  "files": {
+    "freeze-receipt.json": "4d7b055a8ca998f0a903d51557e62ba9861c5a0de140042d157996c980ce24f9",
+    "freeze.json": "976cf0506a73b7c0f4d8be1ea5736d731c5d15ce6aed5be0a7624ece7c562d91",
+    "predictions.jsonl.gz": "ac0d5bf6fa3c82eb70e9dcd127394c8fc684d7ab5065b83a21f735a74c454083",
+    "profile.npz": "63242f04c7d1ab5745a5f6465b7de1040b107236ac528062d08842882301f0b2",
+    "public-inputs.jsonl.gz": "9c6735916ed9360ef4b721d7e198a839a8925aedf547cf4d911a4749d5a6e0dc"
+  },
+  "opened_ns": 1798327284809493806
+}

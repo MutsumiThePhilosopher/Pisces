@@ -1,0 +1,12 @@
+{
+  "study": "PS06-Exploration-Feedback-v1",
+  "pairs_per_family": 48,
+  "replicas": [743, 881, 977],
+  "bootstrap_seed": 642001,
+  "bootstrap_draws": 6000,
+  "min_gain": 0.05,
+  "design": "On a fresh holdout from the previous two simulator distributions, cross the first three fixed Halton versus four-center local Jacobian batches, with a frozen midpoint guide versus updated archive guide for batches 4–6. All arms admit scored actions and retain the same 13 numeric slots. Freeze applies to guide selection only in the factorial. The separate state-freeze arm discards post-midpoint updates while paying the same simulation cost. Midpoint response uses the same re-evaluated recipient dynamics, and fixed early donors run before a swap. Use matched controls, equal work, one exact six-stage expansion, and continued zero-new-rollout idle readout. Test fixed-then-refresh as the candidate before opening the holdout.",
+  "factors": ["prior exploration", "post-midpoint guide refresh"],
+  "roster": ["broad-refresh", "broad-frozen", "local-refresh", "local-frozen", "fully-fixed", "freeze", "swap", "clear"],
+  "gates": "For each simulator and timing retain five points against zero, three, fully-fixed, broad-frozen, legacy and exact unfold with positive whole-world-pair 95 percent lower bound and each replica positive. Require positive lower bounds and replica directions against the midpoint state freeze, swap and clear. Report four simple factorial effects and the interaction, plus exact contribution of each condition to the crossed comparison. Simple directional effects use 95 percent paired intervals and four positive-direction claims are additionally cross-checked with simultaneous Bonferroni intervals per timing/simulator. No threshold adjustment after observing results."
+}

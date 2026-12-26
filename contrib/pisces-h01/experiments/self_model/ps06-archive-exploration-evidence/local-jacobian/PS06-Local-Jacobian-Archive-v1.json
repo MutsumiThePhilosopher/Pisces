@@ -1,0 +1,20 @@
+{
+  "study": "PS06-Local-Jacobian-Archive-v1",
+  "families": ["pendulum", "mountain-car"],
+  "pairs_per_family": 48,
+  "replicas": [431, 587, 691],
+  "bootstrap_seed": 149861,
+  "bootstrap_draws": 6000,
+  "min_gain": 0.05,
+  "schedule": {
+    "selected_slots": 4,
+    "steps": 6,
+    "rollouts_per_step": 48,
+    "probe_step": 0.04,
+    "dual_damping": 0.12,
+    "maximum_component_delta": 0.38,
+    "line_factors": [0.55, 1.2]
+  },
+  "design": "Inherited native shooting transition and six-step continuous endpoint archive. At every adaptive step, rotate four stored centers, perturb eight coordinates per center, and reuse the stored endpoints for one-sided local derivatives. Score two damped correction candidates per center and eight fixed Halton explorers. One slot is always the current numeric goal in ask; idle uses only the inherited coverage table and reveals each of two goals after all six batches. Use the same capacity, fresh holdout, paired recipient variants and native terminal score. Preserve old stochastic iterative planner as a separate matched-work comparator. Fixed explores all 48 positions openly; one-refit uses fixed positions for three steps then corrects around the single midpoint archive. Use exact acyclic expansion, zero and three, midpoint freeze, matched swap, and clear. Independent Gymnasium outcomes are generated after actions are frozen.",
+  "gates": "Reuse the prior per-world/timing five-point success gains and whole-pair lower bound and replica gates versus zero, three, fixed, same-solver one-refit and exact unfolding. Retain strictly positive freeze, swap and clear gates. Also apply five points to the old iterative control and report this practical group separately from strict acceptance. Track waveform-free endpoint error and distinct actions after a second late question. Count all probes, candidate evaluations, retained and active numeric sizes and separate donor effort. Keep the original G4/G5 rulings and no formal actions or seven-day claims."
+}

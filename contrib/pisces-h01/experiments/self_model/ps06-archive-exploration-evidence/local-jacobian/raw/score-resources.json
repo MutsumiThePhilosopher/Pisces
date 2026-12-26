@@ -1,0 +1,13 @@
+{
+  "cpu_s": 5.194508516,
+  "external_models": 0,
+  "gpu": false,
+  "peak_closed_rss_kib": 32444,
+  "traced_numeric_peak_bytes": {
+    "mountain-car/ask": 76848,
+    "mountain-car/idle": 76848,
+    "pendulum/ask": 76960,
+    "pendulum/idle": 76864
+  },
+  "wall_s": 5.2101675249869
+}

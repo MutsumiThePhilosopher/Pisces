@@ -1,0 +1,12 @@
+{
+  "broad_refresh_effects": {},
+  "exact_actions_checked": 2304,
+  "late_read_rollouts": 0,
+  "panels": {
+    "ask": "FAIL",
+    "idle": "FAIL"
+  },
+  "steps": 575616,
+  "strict": "FAIL",
+  "trajectories": 9275
+}

@@ -1,0 +1,40 @@
+{
+  "commitment": "65e66099c87becf86d4c2a9fde8cf6696d6dd996ec84bc4321f64c18b4e10afa",
+  "inherited": {
+    "contrib/pisces-h01/experiments/h05/p01/closed/g35_v2/codec.py": "1ea7db54093457cf4a47abcbcbe8cf3aad60bd64dbe6df60b584517dc09b6e04",
+    "contrib/pisces-h01/experiments/h05/p01/closed/g35_v2/harness.py": "cb576bf257fe9e6e555a36c54b09085bd7a6e166014bb1cca97330ba16509798",
+    "contrib/pisces-h01/experiments/h05/p01/closed/g35_v2/seal.py": "b0057561a3b4dc14e2758256b3b73d2aa2eb7d66a9d1ff8ca19a87c81007b29e",
+    "contrib/pisces-h01/experiments/h05/p01/closed/g35_v2/worker.py": "97f5c5ede3ddb4b8e8b7365c9fc7f49b306e6a0af30d2cce952426acf724c0a0",
+    "nc/ni/PREREG/PS06-Continuous-Goal-Archive-v1.json": "864e546cfc2ae3466e2f51ec7f015fc41f443efe28913c24095bbbc8e277b4db",
+    "nc/ni/PREREG/PS06-Local-Jacobian-Archive-v1.json": "420b0850ca4a48a7110f4e5407280b928e6e78ff6a6425bcdf0a708d1273cbb3",
+    "nc/ni/ps06_continuous_goal_archive.py": "b7a43caaefeaf980284f85237fec0fadb626dcc915642b197905bd47cba004e7",
+    "nc/ni/ps06_continuous_goal_archive_core.py": "3928dbf1bedc2c30bc8dcc49f14a54c7b3da019f34d87736d46a9ef78daea82f",
+    "nc/ni/ps06_local_jacobian_archive.py": "ca9abce1920fa53244c803b7cac0f13b0a13575317b7179295fdad9c87132972",
+    "nc/ni/ps06_local_jacobian_archive_core.py": "8d2754a9cc095864c624c4542b1feffa9fd96663ca845d2ea3dc876d73f48cc6",
+    "nc/ni/ps06_native_shooting.py": "343ec1455f80f9c1b1841b8382e5252129ab47f344d639e1a29863ed8c30c36e",
+    "nc/ni/ps06_native_shooting_core.py": "fb2fdcf14ce6d0bc961f55b4a77e5bfa2433b736fdfdf4601e88ca8ef742c099",
+    "nc/ni/ps06_particle_belief.py": "3207e556dfa748c7dc7c88be0b614e2028b0a909cfd12173b8d11907b8be3173",
+    "nc/ni/ps06_particle_belief_core.py": "de92b6ee0f20f48c4b885dd65cf40363cd21c4e8b44111b926f8b8b0ddcc414d",
+    "nc/ni/results/ps06-continuous-goal-archive-v1/freeze.json": "a471f3cc88f0a9ed0d74aca4b944d3ee85f04b9f485f716aafd360752fce8ed9",
+    "nc/ni/verify_ps06_continuous_goal_archive.py": "e1d2b597db58d961bab71c9de4bcb34869a589c4a34bef1c5548b88216d4ff26",
+    "nc/ni/verify_ps06_local_jacobian_archive.py": "95d994063d411848e81aafe9845f0f3e40c1b88cfe9f137df73672ad908a8c5f",
+    "nc/ni/verify_ps06_native_shooting.py": "3a049411904da22c0532be4025ba8b968174d84f41f17c14c9caf28190378dfe"
+  },
+  "roster": [
+    "broad-refresh",
+    "broad-frozen",
+    "local-refresh",
+    "local-frozen",
+    "fully-fixed",
+    "freeze",
+    "swap",
+    "clear"
+  ],
+  "sources": {
+    "PREREG/PS06-Exploration-Feedback-v1.json": "3a84ada58d4b6dae8d5ac7142c34852a6593374bc83730148827380783b95ce2",
+    "ps06_exploration_feedback.py": "0e46f7e4af2fa492abb8ef7439f722c07814b0c054ea018b98628cef749eb058",
+    "ps06_exploration_feedback_core.py": "173eadc9dfa097d29caafca2ebbb078d7f9b0d00414040e5b5ae82b917e842f3",
+    "results/ps06-local-jacobian-archive-v1/freeze.json": "976cf0506a73b7c0f4d8be1ea5736d731c5d15ce6aed5be0a7624ece7c562d91",
+    "verify_ps06_exploration_feedback.py": "7d6854bc99b0e1e85d3b393905d7bf906e37d1685a3b2d7c5cd96659e25cc6b1"
+  }
+}
