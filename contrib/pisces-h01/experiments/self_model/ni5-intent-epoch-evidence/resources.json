@@ -1,0 +1,10 @@
+{
+  "host_peak_kib": 102144,
+  "output_b": 576,
+  "per_dialogue_b": 64,
+  "query_b": 44288,
+  "sealed_workers": 93,
+  "state_b": 9216,
+  "wall_s": 19.349479774005886,
+  "worker_peak_kib": 102144
+}
