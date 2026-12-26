@@ -158,6 +158,8 @@ class PublicationFeedbackScope(ResearchFixture):
                                            zip(*results, strict=True), strict=True):
                         traced[key] = list(column)
 
+                    self.clock.advance(5)
+                    self.assertIsNotNone(gate.dynamics.tick())
                     _, retained = show(second_thread)
                     count = len(provider.calls)
                     await gate.control("stop", "monolith")
