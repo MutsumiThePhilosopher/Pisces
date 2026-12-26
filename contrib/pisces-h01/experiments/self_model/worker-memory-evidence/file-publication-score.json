@@ -1,0 +1,10 @@
+{
+  "failures": [],
+  "fixture_calls": 2,
+  "positive_projection_count": 3,
+  "readbacks_attributed_to_action": 0,
+  "real_model_calls": 0,
+  "source_replay": true,
+  "status": "PASS",
+  "verified_files": 2
+}

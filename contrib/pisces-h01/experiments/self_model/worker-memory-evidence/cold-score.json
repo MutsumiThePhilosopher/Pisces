@@ -1,0 +1,28 @@
+{
+  "arms": {
+    "allocation_failure": {
+      "continuation": true,
+      "control_boundary": true,
+      "first_effect": true,
+      "kernel": true,
+      "no_repeat": true
+    },
+    "bounded_success": {
+      "continuation": true,
+      "control_boundary": true,
+      "first_effect": true,
+      "kernel": true,
+      "no_repeat": true
+    },
+    "matched_exit": {
+      "continuation": true,
+      "control_boundary": true,
+      "first_effect": true,
+      "kernel": true,
+      "no_repeat": true
+    }
+  },
+  "fixture_calls": 8,
+  "real_model_calls": 0,
+  "status": "PASS"
+}

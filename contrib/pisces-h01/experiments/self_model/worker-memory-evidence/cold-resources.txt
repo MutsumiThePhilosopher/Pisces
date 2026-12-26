@@ -1,0 +1,13 @@
+test_allocation_failure (experiments.self_model.worker_memory_trials.WorkerMemoryTrials.test_allocation_failure) ... ok
+test_bounded_success (experiments.self_model.worker_memory_trials.WorkerMemoryTrials.test_bounded_success) ... ok
+test_matched_exit (experiments.self_model.worker_memory_trials.WorkerMemoryTrials.test_matched_exit) ... ok
+test_failed_worker_keeps_live_file (experiments.self_model.file_publication_trials.FilePublicationTrials.test_failed_worker_keeps_live_file) ... ok
+test_publication_readbacks_and_scope (experiments.self_model.file_publication_trials.FilePublicationTrials.test_publication_readbacks_and_scope) ... ok
+test_M02_M05_C02_C05_C06_worker_overlap_and_stale_commit (test_managed_native.NativeRelay.test_M02_M05_C02_C05_C06_worker_overlap_and_stale_commit) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 87.388s
+
+OK
+Reaped 57 adopted children
+elapsed=87.803 user=61.451 sys=18.841
