@@ -120,15 +120,8 @@ class SustainedDesktop(AsyncCase):
                                                          generation=observed["generation"],
                                                          focus_epoch=observed["focus_epoch"],
                                                          revision=observed["screen"]["revision"]))])
-                        if turn == 3:
-                            if self.body_recovery:
-                                terminals = [row for row in journal.items("action").values()
-                                             if row.data.get("capability") == KIND]
-                                # A fresh protocol segment can omit the warm tool message.
-                                last = max(terminals, key=lambda row: journal.events[row.ref]["seq"])
-                                tool_result["rc"] = last.data["rc"]
-                            else:
-                                tool_result.update(payload(calls))
+                        if turn == 3 and not self.body_recovery:
+                            tool_result.update(payload(calls))
                         return chat("The fixture returned an observation.")
 
                     wire = HTTP(respond)
@@ -191,7 +184,8 @@ class SustainedDesktop(AsyncCase):
                                    for row in journal.items("unit").values()])
                     self.assertEqual((status["phase"], status["ended"]), ("rounds", 3), status)
                     self.assertEqual(status["failures"], [])
-                    self.assertEqual(tool_result["rc"], 125 if revoke else 0)
+                    if not self.body_recovery:
+                        self.assertEqual(tool_result["rc"], 125 if revoke else 0)
                     decisions = []
                     for ref, event in journal.events.items():
                         if event["kind"] == "focus.arbitration":
@@ -205,6 +199,10 @@ class SustainedDesktop(AsyncCase):
                     self.assertCountEqual([row.data["state"] for row in desktop_actions],
                                           ["finished", "failed" if revoke else "finished"])
                     self.assertTrue(all(row.data["attempts"] == 1 for row in desktop_actions))
+                    if self.body_recovery:
+                        # A stopped instrument need not add a warm tool feedback turn.
+                        last = max(desktop_actions, key=lambda row: journal.events[row.ref]["seq"])
+                        self.assertEqual(last.data["rc"], 125 if revoke else 0)
                     self.assertFalse(gate.ledger.pending())
                     evidence["desktop_actions"] = [row.ref for row in desktop_actions]
                     if not revoke:
