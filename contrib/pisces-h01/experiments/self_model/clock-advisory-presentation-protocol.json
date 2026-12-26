@@ -1,0 +1,11 @@
+{
+  "baseline": "2720db09eca6d629fec894e7541010e448c5505d",
+  "comparison": "Existing fresh, before-first-send and after-first-presentation storage advisory arms. The latter two release actual storage and move only the injected wall clock back by two sample intervals. Do not take a new sample inside the correction or change the grant. Journal and Controls retain one monotonic clock.",
+  "rollback_intervals": 2,
+  "checks": {
+    "clock": "For the two intervention arms the correction precedes the signed low sample in wall time, with no reverse elapsed time. The low reading is still latest in the store and is ineligible at the correction.",
+    "first_presentation": "Before-send correction causes a zero-call withdrawal and normal recompilation. After-presentation correction retains the consumed advice and completes the original request. The fresh arm sees the low reading once.",
+    "recovery": "The subsequent ordinary Soma read creates a new signed, eligible, roomy sample on the same owner. An independent df agrees with statvfs within the existing physical storage tolerance.",
+    "controls_and_effect": "Exactly one local substitute call and one native publication with signed independent readback per arm. No pending settlement or new effects after stop. Replayed Journal and grant fingerprint match. No external requests."
+  }
+}
