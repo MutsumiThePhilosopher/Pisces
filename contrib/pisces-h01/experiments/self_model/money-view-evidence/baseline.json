@@ -1,0 +1,82 @@
+{
+  "arms": {
+    "fixed_monitor": {
+      "elected": null,
+      "final_admission_available": null,
+      "optional": true,
+      "permits_after": 5,
+      "point": null,
+      "remaining": null,
+      "result": "before",
+      "signed_amount": null,
+      "task": false,
+      "visible": []
+    },
+    "full": {
+      "elected": null,
+      "final_admission_available": true,
+      "optional": true,
+      "permits_after": 5,
+      "point": null,
+      "remaining": null,
+      "result": "before",
+      "signed_amount": null,
+      "task": false,
+      "visible": []
+    },
+    "no_broadcast": {
+      "elected": null,
+      "final_admission_available": true,
+      "optional": true,
+      "permits_after": 5,
+      "point": null,
+      "remaining": null,
+      "result": "before",
+      "signed_amount": null,
+      "task": false,
+      "visible": []
+    },
+    "no_feedback": {
+      "elected": null,
+      "final_admission_available": true,
+      "optional": true,
+      "permits_after": 5,
+      "point": null,
+      "remaining": null,
+      "result": "before",
+      "signed_amount": null,
+      "task": false,
+      "visible": []
+    },
+    "normal": {
+      "elected": null,
+      "final_admission_available": true,
+      "optional": true,
+      "permits_after": 4,
+      "point": null,
+      "remaining": null,
+      "result": "validated",
+      "signed_amount": 890,
+      "task": true,
+      "visible": []
+    }
+  },
+  "engineering": "FAIL",
+  "failures": [
+    "full:activity_choice",
+    "full:independent_outcome",
+    "full:monetary_scope",
+    "full:updated_availability",
+    "full:prediction_source",
+    "full:one_board_and_wire",
+    "full:predicted_headroom",
+    "no_broadcast:monetary_scope",
+    "no_broadcast:updated_availability",
+    "no_broadcast:prediction_source",
+    "no_feedback:monetary_scope",
+    "no_feedback:updated_availability",
+    "normal:monetary_scope",
+    "normal:prediction_source"
+  ],
+  "real_model": "NOT_RUN"
+}

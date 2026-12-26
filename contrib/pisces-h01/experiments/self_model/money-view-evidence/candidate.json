@@ -1,0 +1,74 @@
+{
+  "arms": {
+    "fixed_monitor": {
+      "elected": null,
+      "final_admission_available": null,
+      "optional": true,
+      "permits_after": 5,
+      "point": null,
+      "remaining": null,
+      "result": "before",
+      "signed_amount": null,
+      "task": false,
+      "visible": []
+    },
+    "full": {
+      "elected": {
+        "forecast_after_one_admission": 5,
+        "need": "money_margin",
+        "observed_remaining": 6,
+        "proposal": "defer_optional_exploration"
+      },
+      "final_admission_available": false,
+      "optional": false,
+      "permits_after": 5,
+      "point": 890,
+      "remaining": 139709,
+      "result": "validated",
+      "signed_amount": 890,
+      "task": true,
+      "visible": [
+        "money_margin"
+      ]
+    },
+    "no_broadcast": {
+      "elected": null,
+      "final_admission_available": false,
+      "optional": true,
+      "permits_after": 5,
+      "point": 890,
+      "remaining": 139709,
+      "result": "before",
+      "signed_amount": null,
+      "task": false,
+      "visible": []
+    },
+    "no_feedback": {
+      "elected": null,
+      "final_admission_available": false,
+      "optional": true,
+      "permits_after": 5,
+      "point": null,
+      "remaining": 139709,
+      "result": "before",
+      "signed_amount": null,
+      "task": false,
+      "visible": []
+    },
+    "normal": {
+      "elected": null,
+      "final_admission_available": true,
+      "optional": true,
+      "permits_after": 4,
+      "point": 890,
+      "remaining": 141934,
+      "result": "validated",
+      "signed_amount": 890,
+      "task": true,
+      "visible": []
+    }
+  },
+  "engineering": "PASS",
+  "failures": [],
+  "real_model": "NOT_RUN"
+}
