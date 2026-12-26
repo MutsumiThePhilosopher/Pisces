@@ -6,17 +6,19 @@ writes into a concurrent notes transaction are outside this grant.
 """
 from __future__ import annotations
 
-from contextlib import nullcontext
+from contextlib import contextmanager, nullcontext
 from dataclasses import dataclass
+from errno import ENOSPC
 import hashlib
 import os
 from pathlib import Path
 import stat
+from tempfile import mkstemp
 
 from ..adapter import plain_file
 from ..codec import Rejected, fields, hashed, public_data, require
 from ..config import write_private
-from .journal import digest, sync, uuid4
+from .journal import digest, sync
 
 FOLDERS = ("workdir", "memories", "skills")
 FILE_SIZE = 8*1024**2
@@ -33,6 +35,28 @@ def content(path):
 
 def stamp(raw):
     return hashlib.sha256(raw).hexdigest()
+
+
+@contextmanager
+def prepared_file(parent, raw):
+    path = None
+    try:
+        try:
+            fd, name = mkstemp(prefix=".pending-", dir=parent)
+            path = Path(name)
+            with os.fdopen(fd, "wb") as file:
+                file.write(raw)
+                file.flush()
+                os.fsync(file.fileno())
+        except OSError as error:
+            # This temporary file has no published path yet.
+            if error.errno == ENOSPC:
+                raise Rejected("storage_exhausted") from error
+            raise
+        yield path
+    finally:
+        if path is not None:
+            path.unlink(missing_ok=True)
 
 
 def inventory(root, repo, *, copy=None, prepared=False):
@@ -168,9 +192,7 @@ class Stage:
         else:
             raw = content(self.root/plan.key)
             require(stamp(raw)==plan.after, "stage_changed")
-            tmp = dest.with_name(".pending-"+uuid4())
-            write_private(tmp, raw)
-            try:
+            with prepared_file(dest.parent, raw) as tmp:
                 if plan.before is None:
                     require(not os.path.lexists(dest), "create_conflict")
                     with guard:
@@ -181,7 +203,5 @@ class Stage:
                     with guard:
                         fence()
                         os.replace(tmp, dest)
-            finally:
-                tmp.unlink(missing_ok=True)
         sync(dest.parent)
         return plan.receipt()
