@@ -1,0 +1,22 @@
+{
+  "schema": "pisces.autonomy-window-receipts/1",
+  "baseline": "33a035e7d1ddd58c724deac0f55d464b8af6e8fc",
+  "host": "Linux x86_64, private network namespace, actual Native, Journal, Host, Gateway, trusted Authority relay and DeepSeek SSE reader",
+  "setup": "One freshly granted synthetic request over a paired local pipe. A fixture allows one native Bash publication. Budget covers a further peak; the existing one-permit bound causes the signed close. Verify the file from the other side of the worker boundary after closure.",
+  "arms": {
+    "aligned": "Match the outer reservation to exactly one signed presentation and metered terminal, and match one signed close/stop to the request and permit tally.",
+    "wrong_request": "In a copy of the projected terminal only, replace the request identity. Preserve all event counts and usage.",
+    "wrong_usage": "In a copy of the projected terminal only, alter cached versus uncached counts while preserving prompt and output totals.",
+    "wrong_role": "In a copy of the projected terminal only, change the signed projection's role. Preserve identity, counters, and event totals.",
+    "wrong_closure": "In the final result copy only, replace capacity with money as the stop reason.",
+    "duplicate_terminal": "Insert an additional copy of the same projected terminal.",
+    "unsigned_close": "Remove the close and stop projections while preserving matching request and meter rows.",
+    "missing_trace": "Remove the existing observer projection from an otherwise clean run. Do not infer a match from the response count."
+  },
+  "criteria": {
+    "aligned": "One matched request, cap reason native_capacity, 0 signed permits remaining, enough monetary headroom, exactly one independently read file, no network and no new side effect during review.",
+    "other_arms": "None is eligible for a successful window, even if response and presentation counts coincide. Exposure is aggregate reason codes only. Mismatch never changes the grant or re-dispatches the request.",
+    "missing_input": "A missing projection returns unavailable. A readable but partial or malformed projection fails closed. The outer receipt check supplements the existing inner signature replay and does not establish actual provider debits."
+  },
+  "real_deepseek_window": "NOT_RUN"
+}
