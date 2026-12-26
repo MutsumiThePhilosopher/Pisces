@@ -105,36 +105,37 @@ class SomaViewTrials(ResearchFixture):
                 grant = g.grant.fingerprint
                 thread = Threads(j).open('Classify the presented resource readings',
                                          delta={'note': 'Record the presented classification.'})
-                initial = measure(j)
-                g.dynamics.tick()
-                start = j.get('cursor', g.dynamics.id, required=True)
-                advance(expire=arm == 'expired_before_compile')
-                newer = None
-                if arm in ('superseded_before_compile', 'resampled_before_compile'):
-                    ballast.unlink()
-                    newer = measure(j)
-                if arm == 'resampled_before_compile':
-                    g.dynamics.tick()
-                capture = j.get('cursor', g.dynamics.id, required=True)
-                with self.open() as runtime:
-                    eligible = observed(runtime, owner=(j.boot, j.epoch, j.grant))
-
-                def reserve(directory, controls, packet):
-                    ticket = normal_reserve(directory, controls, packet)
-                    compiled.append(dict(visible(packet.validate(provider.profile)), request=packet.envelope['request']))
-                    if len(compiled) == 1 and arm == 'expired_before_send':
-                        advance(expire=True)
-                    return ticket
-
-                async def respond(packet, _activity, wire):
-                    shown.append(dict(visible(wire), request=packet.envelope['request']))
-                    if arm == 'expired_after_send':
-                        advance(expire=True)
-                    content = quote(json.dumps({'classification': shown[-1]['classification']}))
-                    return bash(f"printf '%s' {content} > {destination}\nFINAL='Recorded the resource view.'")
-
-                provider.respond = respond
                 async with Host(g, self.native) as host:
+                    origin = time.monotonic_ns() // 1_000_000
+                    initial = measure(j)
+                    g.dynamics.tick()
+                    start = j.get('cursor', g.dynamics.id, required=True)
+                    advance(expire=arm == 'expired_before_compile')
+                    newer = None
+                    if arm in ('superseded_before_compile', 'resampled_before_compile'):
+                        ballast.unlink()
+                        newer = measure(j)
+                    if arm == 'resampled_before_compile':
+                        g.dynamics.tick()
+                    capture = j.get('cursor', g.dynamics.id, required=True)
+                    with self.open() as runtime:
+                        eligible = observed(runtime, owner=(j.boot, j.epoch, j.grant))
+
+                    def reserve(directory, controls, packet):
+                        ticket = normal_reserve(directory, controls, packet)
+                        compiled.append(dict(visible(packet.validate(provider.profile)), request=packet.envelope['request']))
+                        if len(compiled) == 1 and arm == 'expired_before_send':
+                            advance(expire=True)
+                        return ticket
+
+                    async def respond(packet, _activity, wire):
+                        shown.append(dict(visible(wire), request=packet.envelope['request']))
+                        if arm == 'expired_after_send':
+                            advance(expire=True)
+                        content = quote(json.dumps({'classification': shown[-1]['classification']}))
+                        return bash(f"printf '%s' {content} > {destination}\nFINAL='Recorded the resource view.'")
+
+                    provider.respond = respond
                     with patch.object(budget, 'reserve_packet', reserve):
                         outcome = await host.step(thread)
                         self.assertTrue(compiled, outcome.errors)
