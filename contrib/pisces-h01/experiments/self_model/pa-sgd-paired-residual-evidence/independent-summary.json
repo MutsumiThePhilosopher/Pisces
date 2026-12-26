@@ -1,0 +1,136 @@
+{
+  "artifact_sha256": "d7a71b5115e457f9d2e00a3baf153d349678b81b7155d9a6621fe866b3582b77",
+  "external_model_calls": 0,
+  "gates": {
+    "fresh/dev/numeric/new_service/0": {
+      "first_choice": "NOT_RUN",
+      "history_brier": "NOT_RUN",
+      "literal_brier": "NOT_RUN",
+      "literal_top": "NOT_RUN",
+      "natural": "NOT_RUN",
+      "objective": "NOT_RUN",
+      "utility": "NOT_RUN"
+    },
+    "fresh/dev/numeric/new_service/1": {
+      "first_choice": "NOT_RUN",
+      "history_brier": "NOT_RUN",
+      "literal_brier": "NOT_RUN",
+      "literal_top": "NOT_RUN",
+      "natural": "NOT_RUN",
+      "objective": "NOT_RUN",
+      "utility": "NOT_RUN"
+    },
+    "fresh/dev/structured/new_service/0": {
+      "first_choice": "FAIL",
+      "history_brier": "FAIL",
+      "literal_brier": "PASS",
+      "literal_top": "PASS",
+      "natural": "NOT_RUN",
+      "objective": "FAIL",
+      "utility": "FAIL"
+    },
+    "fresh/dev/structured/new_service/1": {
+      "first_choice": "FAIL",
+      "history_brier": "FAIL",
+      "literal_brier": "PASS",
+      "literal_top": "PASS",
+      "natural": "NOT_RUN",
+      "objective": "FAIL",
+      "utility": "FAIL"
+    },
+    "fresh/test/numeric/new_service/0": {
+      "first_choice": "NOT_RUN",
+      "history_brier": "NOT_RUN",
+      "literal_brier": "NOT_RUN",
+      "literal_top": "NOT_RUN",
+      "natural": "NOT_RUN",
+      "objective": "NOT_RUN",
+      "utility": "NOT_RUN"
+    },
+    "fresh/test/numeric/new_service/1": {
+      "first_choice": "NOT_RUN",
+      "history_brier": "NOT_RUN",
+      "literal_brier": "NOT_RUN",
+      "literal_top": "NOT_RUN",
+      "natural": "NOT_RUN",
+      "objective": "NOT_RUN",
+      "utility": "NOT_RUN"
+    },
+    "reference/test/exact/new_service/0": {
+      "first_choice": "NOT_RUN",
+      "history_brier": "NOT_RUN",
+      "literal_brier": "NOT_RUN",
+      "literal_top": "NOT_RUN",
+      "natural": "NOT_RUN",
+      "objective": "NOT_RUN",
+      "utility": "NOT_RUN"
+    },
+    "reference/test/exact/new_service/1": {
+      "first_choice": "NOT_RUN",
+      "history_brier": "NOT_RUN",
+      "literal_brier": "NOT_RUN",
+      "literal_top": "NOT_RUN",
+      "natural": "NOT_RUN",
+      "objective": "NOT_RUN",
+      "utility": "NOT_RUN"
+    },
+    "reference/test/structured/new_domain/0": {
+      "first_choice": "NOT_RUN",
+      "history_brier": "NOT_RUN",
+      "literal_brier": "NOT_RUN",
+      "literal_top": "NOT_RUN",
+      "natural": "NOT_RUN",
+      "objective": "NOT_RUN",
+      "utility": "NOT_RUN"
+    },
+    "reference/test/structured/new_domain/1": {
+      "first_choice": "NOT_RUN",
+      "history_brier": "NOT_RUN",
+      "literal_brier": "NOT_RUN",
+      "literal_top": "NOT_RUN",
+      "natural": "NOT_RUN",
+      "objective": "NOT_RUN",
+      "utility": "NOT_RUN"
+    },
+    "reference/test/structured/new_service/0": {
+      "first_choice": "FAIL",
+      "history_brier": "FAIL",
+      "literal_brier": "PASS",
+      "literal_top": "PASS",
+      "natural": "NOT_RUN",
+      "objective": "FAIL",
+      "utility": "FAIL"
+    },
+    "reference/test/structured/new_service/1": {
+      "first_choice": "FAIL",
+      "history_brier": "FAIL",
+      "literal_brier": "PASS",
+      "literal_top": "PASS",
+      "natural": "FAIL",
+      "objective": "FAIL",
+      "utility": "FAIL"
+    },
+    "reference/test/structured/seen_service/0": {
+      "first_choice": "NOT_RUN",
+      "history_brier": "FAIL",
+      "literal_brier": "PASS",
+      "literal_top": "NOT_RUN",
+      "natural": "NOT_RUN",
+      "objective": "FAIL",
+      "utility": "FAIL"
+    },
+    "reference/test/structured/seen_service/1": {
+      "first_choice": "NOT_RUN",
+      "history_brier": "FAIL",
+      "literal_brier": "PASS",
+      "literal_top": "NOT_RUN",
+      "natural": "NOT_RUN",
+      "objective": "FAIL",
+      "utility": "FAIL"
+    }
+  },
+  "maximum_probability_error": 2.9493664732704872e-08,
+  "pairs": 393,
+  "sealed": 42,
+  "source_commit": "e852981ae34990f4358979625854259302feaa78"
+}

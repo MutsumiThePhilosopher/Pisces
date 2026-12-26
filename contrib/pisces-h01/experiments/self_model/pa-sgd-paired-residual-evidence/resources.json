@@ -1,0 +1,10 @@
+{
+  "fixed_b": 8392,
+  "host_kib": 496084,
+  "output_b": 96,
+  "query_b": 712,
+  "sealed": 42,
+  "state_b": 64,
+  "wall_s": 27.677516771997034,
+  "worker_kib": 496084
+}
