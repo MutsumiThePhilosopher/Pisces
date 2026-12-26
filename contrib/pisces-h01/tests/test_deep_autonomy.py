@@ -1,5 +1,6 @@
 """Native smoke for the new window and capacity checks without a provider call."""
 import asyncio
+from dataclasses import replace
 from hashlib import sha256
 import json
 import time
@@ -16,8 +17,10 @@ from pisces_h01.continuity.gateway import Gateway
 from pisces_h01.continuity.journal import Journal, replay, uuid4
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.policy import Controls
+from pisces_h01.continuity.providers import secure_http as wire
 from pisces_h01.continuity.providers.deepseek import DeepSeek
 from pisces_h01.continuity.providers.increment import read as read_input
+from pisces_h01.continuity.sessions import Sessions
 from pisces_h01.continuity.threads import Threads
 from sandbox import b9_flash, deep_autonomy
 from sandbox.deep_autonomy import (Authority, GRANT_MARGIN, MAX_LEASE, NATIVE_CAPACITY,
@@ -173,6 +176,32 @@ class Window(Case):
 
 
 class WireContract(TestCase):
+    def test_external_pipe_accepts_only_the_bound_synthetic_b9_event_grant(self):
+        now = millis()
+        b9 = policy(uuid4(), now + 180_000, b9_flash.CASE_SECONDS, 491_520,
+                    live=False, paired_b9=True)
+        ordinary = policy(uuid4(), now + 180_000, None, 491_520, live=False)
+        opening = sha256(b"Synthetic B9 fixture").hexdigest()
+
+        def session(grant, link):
+            provider = DeepSeek(grant.backends["deepseek"], link)
+            return Sessions(None, Controls(grant), {"deepseek": provider})
+
+        legacy = wire.Pipe(None, None, b9, live=True)
+        with self.assertRaisesRegex(Rejected, "provider_unverified"):
+            session(b9, legacy).check("deepseek", "monolith", {"synthetic"})
+
+        scoped = wire.Pipe(None, None, b9, live=True, paired_opening=opening)
+        self.assertEqual(session(b9, scoped).check("deepseek", "monolith", {"synthetic"}),
+                         b9.backends["deepseek"])
+        self.assertFalse(scoped.approved(replace(b9, id=uuid4())))
+        for wider_grant in (replace(b9, event_dm=False), replace(b9, initiative_limit=2), ordinary):
+            self.assertFalse(wire.Pipe(None, None, wider_grant, live=True,
+                                       paired_opening=opening).approved(wider_grant))
+        self.assertTrue(wire.Pipe(None, None, ordinary, live=True).approved(ordinary))
+        with self.assertRaises(Rejected):
+            wire.Pipe(None, None, b9, live=True, paired_opening="bad")
+
     def test_paired_flash_b9_is_opt_in_and_independently_bounded(self):
         ident, until = uuid4(), millis() + 180_000
         ordinary = policy(ident, until, None, 491_520, live=False)
