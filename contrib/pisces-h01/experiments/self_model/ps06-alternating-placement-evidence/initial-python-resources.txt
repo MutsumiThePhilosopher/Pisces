@@ -1,0 +1,5 @@
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-ps06-alternating-placement-20261226.PTnBZS/nc/ni/ps06_alternating_placement.py", line 14, in <module>
+    from scipy.optimize import linear_sum_assignment
+ModuleNotFoundError: No module named 'scipy'
+elapsed=0.145 user=0.000 sys=0.003

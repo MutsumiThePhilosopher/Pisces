@@ -1,0 +1,16 @@
+{
+  "study":"PS06-Alternating-Placement-v1",
+  "families":["overlapping-pools","routed-stages"],
+  "backends":["sqlite","zip"],
+  "seeds":[101,203,307],
+  "pairs_per_panel":24,
+  "queries_per_world":3,
+  "ticks":[0,2,4,8],
+  "min_gain":0.05,
+  "draws":6000,
+  "bootstrap_seed":962031,
+  "model":"16 competing jobs and 16 immutable native objects. Sealed state has a bounded noisy numeric receipt for every compatible pair and three public priority weightings. Each allocates all jobs one-to-one. From a full global greedy baseline, each tick evaluates 120 swaps and 1,120 oriented three-way rotations, accepting the best strictly positive change. Idle precomputes three priorities before any question. Query mode only computes the current priority after the question. No replanning after observation.",
+  "controls":"The same fixed budget of 8 x 1,240 rotation evaluations per priority. Compare eight distinct deterministic initial complete placements, each with the best single rotation, and the same multistart with disjoint positive changes computed once against each frozen base. Both choose the best frozen-scored result. Also include exact explicit eight-stage unfolding, original greedy, fixed midpoint, matched sibling permutation exchange, clearing only placement to the initial greedy, elapsed-only control, and independent exact Hungarian score reference.",
+  "evidence":"Estimate probabilities from a fixed pre-admission numeric payload; native object success is an independent synthetic binary draw conditional on structural affinities. Twin worlds share public layout and question but differ in numeric history and observation. Freeze all plans before constructing immutable SQLite/ZIP stores and opening object outcomes. Appropriately weighted successful original native reads are primary; record raw success and complete all-priority-job success. Object I/O is real, workload and compatibility labels are synthetic. No production or external model.",
+  "gates":"Per family, backend, and timing require 8 vs 0 and 8 vs 4 >= 5 points with positive 95% paired bounds and positive seed directions. Require positive lower bounds for exchange, clear and both equal-budget static comparisons. Keep the original independent explicit unfolding control and original G4/G5 status. Exact optimizer verifies the sealed planning score, with real measured CPU and no equal-budget claim. Only independently sampled world pairs may be bootstrapped."
+}

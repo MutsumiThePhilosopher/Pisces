@@ -1,0 +1,12 @@
+{
+  "checked_timing_endpoints": 13824,
+  "cpu_s": 14.956464,
+  "external_models": 0,
+  "gpu": false,
+  "host_peak_kib": 64892,
+  "scored_per_tick": 1240,
+  "state_bytes": 1124,
+  "wall_s": 14.679641957001877,
+  "witnesses": 28,
+  "worker_peak_kib": 62460
+}

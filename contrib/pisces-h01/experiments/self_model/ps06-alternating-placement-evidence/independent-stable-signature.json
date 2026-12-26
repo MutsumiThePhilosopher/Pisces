@@ -1,0 +1,9 @@
+{
+  "forecasts.jsonl.gz": "9b8cade177648a2995a8a48bc22b8e6dbb48ccacc4011bec0d80b7973a9c2332",
+  "g35-normalized": "aed7f383bb7ddf702accbc88aee1d8163b04dbfb753d3cf979c60bf25a055012",
+  "numeric-fixtures.json": "3463d022ae9cb66d9a66e821fbd7b3e9b1ed994e06e026f9049b49a98517151d",
+  "outcomes.jsonl.gz": "e2c1f780085bae00456be3ccd44f8262309a11e6928a595252681d3a0a396516",
+  "profile.npz": "0c5223cb105d4af325918c7b9db5d996693097cfc3c662a77acd4fe8bccdb671",
+  "stores.json": "4d9c3a2b9bb4dba503ba05d7eddb8fa6252d4f33d321c57fb22b5b323b5539a9",
+  "verified.json": "bcd5f2328eceb3439093ad79731977e04fb7a3706b99284c057724af198e6590"
+}
