@@ -1,0 +1,14 @@
+{
+  "deny-stop": [
+    "resampled_after_spend: publication, accounting, stop or identity differs"
+  ],
+  "erase-booking": [
+    "last_permit: publication, accounting, stop or identity differs"
+  ],
+  "restore-quoted-availability": [
+    "spent_before_compile: wrong presented permit view"
+  ],
+  "substitute-readback": [
+    "unchanged_lane: publication, accounting, stop or identity differs"
+  ]
+}

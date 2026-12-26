@@ -1,0 +1,125 @@
+{
+  "arms": {
+    "last_permit": {
+      "historical": [
+        1,
+        true,
+        true
+      ],
+      "pre_reservation": [
+        1,
+        true,
+        true
+      ],
+      "presented": [
+        1,
+        true,
+        true
+      ],
+      "remaining_after_booking": 0,
+      "signed_readback": [
+        1,
+        true,
+        true
+      ]
+    },
+    "resampled_after_spend": {
+      "historical": [
+        2,
+        false,
+        true
+      ],
+      "pre_reservation": [
+        2,
+        false,
+        true
+      ],
+      "presented": [
+        2,
+        false,
+        true
+      ],
+      "remaining_after_booking": 1,
+      "signed_readback": [
+        2,
+        false,
+        true
+      ]
+    },
+    "settled_since_sample": {
+      "historical": [
+        2,
+        false,
+        false
+      ],
+      "pre_reservation": [
+        2,
+        true,
+        true
+      ],
+      "presented": [
+        2,
+        false,
+        false
+      ],
+      "remaining_after_booking": 1,
+      "signed_readback": [
+        2,
+        false,
+        false
+      ]
+    },
+    "spent_before_compile": {
+      "historical": [
+        3,
+        true,
+        true
+      ],
+      "pre_reservation": [
+        2,
+        false,
+        true
+      ],
+      "presented": [
+        3,
+        true,
+        true
+      ],
+      "remaining_after_booking": 1,
+      "signed_readback": [
+        3,
+        true,
+        true
+      ]
+    },
+    "unchanged_lane": {
+      "historical": [
+        3,
+        true,
+        true
+      ],
+      "pre_reservation": [
+        2,
+        true,
+        true
+      ],
+      "presented": [
+        3,
+        true,
+        true
+      ],
+      "remaining_after_booking": 1,
+      "signed_readback": [
+        3,
+        true,
+        true
+      ]
+    }
+  },
+  "failures": [
+    "settled_since_sample: wrong presented permit view",
+    "spent_before_compile: wrong presented permit view",
+    "unchanged_lane: wrong presented permit view"
+  ],
+  "status": "FAIL"
+}

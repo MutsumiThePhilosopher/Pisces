@@ -1,0 +1,15 @@
+{
+  "study": "PS06-Long-Dependency-v1",
+  "families": ["branching-tree", "bridged-ladder"],
+  "pairs_per_family": 128,
+  "bootstrap_seed": 44881,
+  "bootstrap_draws": 8000,
+  "rounds": 8,
+  "middle": 4,
+  "min_action_ci": 0.05,
+  "secondary": "Logarithmic and Brier scores. Report near queries separately as the fixed retained-capability sentinel; margin 0.03 on paired lower CI vs direct solve.",
+  "primary": "Distal query arrival in each topology and each timing. The paired lower 95% interval must be at least five points against four rounds, constant restart, linear messages, direct signed Laplacian and maximum observed-strength spanning tree elimination. Midpoint freeze, donor-message exchange and clearing must have a strictly positive paired lower bound for all four panels. Report exact static unfolding independently as a representational control. If it produces identical outputs the original strict PS designation stays FAIL.",
+  "matching": "Recipient and donor share physical layout, observation slots and current prompt. Independent signs and reports determine their histories. All causal arms preserve the recipient endpoint and actual observations; exchange only replaces messages at tick four. Near/far targets are fixed by graph depth before any labels or samples are drawn.",
+  "history": "Closed numeric container holds aggregate binary unary and pairwise observations. Isolated role-ordered observations precede the question. Ask injects a weak shared numerical hint at the revealed target, generated from the first twin with 0.64 agreement then copied unchanged to the second twin. Idle gets no target or hint before running all requested ticks and attaches the identical local evidence only when reading. No model API or GPU.",
+  "oracle": "Independent exact sum-product on trees and independent explicit probability arithmetic validate recurrence, type contracts and direct comparison. Oracle scores diagnostic only. Holdout seed generated after source and protocol are ready. Inputs and forecasts are locked before label generation and isolated native rendering."
+}

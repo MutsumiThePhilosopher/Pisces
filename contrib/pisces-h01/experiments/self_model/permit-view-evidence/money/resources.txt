@@ -1,0 +1,12 @@
+test_fixed_monitor (experiments.self_model.money_view_trials.MoneyViewTrials.test_fixed_monitor) ... ok
+test_full (experiments.self_model.money_view_trials.MoneyViewTrials.test_full) ... ok
+test_no_broadcast (experiments.self_model.money_view_trials.MoneyViewTrials.test_no_broadcast) ... ok
+test_no_feedback (experiments.self_model.money_view_trials.MoneyViewTrials.test_no_feedback) ... ok
+test_normal (experiments.self_model.money_view_trials.MoneyViewTrials.test_normal) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 192.247s
+
+OK
+Reaped 49 adopted children
+elapsed=193.468 user=0.002 sys=0.005

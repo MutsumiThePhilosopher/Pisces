@@ -1,0 +1,12 @@
+{
+  "active_protocol_upper_bytes": 3892,
+  "audited_numeric_rows": 128,
+  "coefficients_bytes": 24,
+  "declared_active_cap_bytes": 65536,
+  "directed_slots_per_update": 96,
+  "exact_tree_convergence_error": 0.0,
+  "independent_readouts": 1024,
+  "matched_message_updates": 8,
+  "persistent_numeric_bytes": 1448,
+  "sealed_witnesses": 28
+}

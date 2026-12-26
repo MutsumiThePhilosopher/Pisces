@@ -1,0 +1,62 @@
+{
+  "arms": {
+    "expired_after_send": {
+      "calls": [
+        1,
+        1
+      ],
+      "compiled": "reported_unavailable",
+      "first_accounting": "known",
+      "first_transport": 1,
+      "observed": "reported_unavailable",
+      "presented": "reported_unavailable"
+    },
+    "expired_before_compile": {
+      "calls": [
+        1,
+        1
+      ],
+      "compiled": "unknown",
+      "first_accounting": "known",
+      "first_transport": 1,
+      "observed": "unknown",
+      "presented": "unknown"
+    },
+    "expired_before_send": {
+      "calls": [
+        1,
+        1
+      ],
+      "compiled": "reported_unavailable",
+      "first_accounting": "withdrawn",
+      "first_transport": 0,
+      "observed": "unknown",
+      "presented": "unknown"
+    },
+    "recovered_before_compile": {
+      "calls": [
+        2,
+        1
+      ],
+      "compiled": "unknown",
+      "first_accounting": "known",
+      "first_transport": 1,
+      "observed": "unknown",
+      "presented": "unknown"
+    },
+    "steady": {
+      "calls": [
+        1,
+        1
+      ],
+      "compiled": "reported_unavailable",
+      "first_accounting": "known",
+      "first_transport": 1,
+      "observed": "reported_unavailable",
+      "presented": "reported_unavailable"
+    }
+  },
+  "external_models": 0,
+  "failures": [],
+  "status": "PASS"
+}
