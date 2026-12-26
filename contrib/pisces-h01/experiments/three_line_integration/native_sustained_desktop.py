@@ -1,29 +1,44 @@
 """Run concurrent desktop perception and competing Inbox work through the owner."""
 import asyncio
+from contextlib import AsyncExitStack
 import json
 import os
 from pathlib import Path
+from shlex import quote
 import sys
 
 from continuity_fixture import AsyncCase, message
-from deep_fixture import HTTP, chat, profile
+from deep_fixture import HTTP, call as tool, chat, profile
 from test_desktop_integration import call, payload
+from test_workspace import continuity
 
 from experiments.cd.native_ae_e import APP, MARKER, until
 from experiments.text_desktop.desktop import Application
 from experiments.text_desktop.device_client import Client
 from experiments.text_desktop.perception import view
-from pisces_h01 import budget
+from pisces_h01 import budget, events
+from pisces_h01.codec import canonical
 from pisces_h01.continuity.cognitiond import Cognition
 from pisces_h01.continuity.desktop_bridge import DesktopBridge, KIND, Permit, disable_protocol, enable_protocol
 from pisces_h01.continuity.journal import Journal, replay
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.providers.deepseek import DeepSeek
 from pisces_h01.continuity.scheduler import Scheduling
+from pisces_h01.continuity.stage import verified_publication
 from pisces_h01.continuity.threads import Threads
 
 
+def presented_body(gate, provider, calls):
+    packet = gate.active.packet
+    frame = continuity(packet.validate(provider.profile))["h02_state"]
+    assert frame["source"] in canonical(calls[-1]["messages"])
+    body = frame["self_snapshot"]
+    return dict(claim=body["instruments"]["desktop"], scope=frame["scope"], authority=body["authority"])
+
+
 class SustainedDesktop(AsyncCase):
+    body_recovery = False
+
     def exercise(self, revoke):
         evidence = {"revoke": revoke}
 
@@ -36,8 +51,10 @@ class SustainedDesktop(AsyncCase):
                     for name in signals]
             cfg = dict(profile=profile(calls=12), calls=12, rounds=3, duration=600_000,
                        options={"workspace": True}, rest_ms=0,
-                       scheduling=Scheduling(exploration=False, listen_when_idle=True))
-            async with Client(folder, apps) as device:
+                       scheduling=Scheduling(exploration=False, listen_when_idle=True,
+                                             h02_dynamics=self.body_recovery, self_model=self.body_recovery))
+            async with AsyncExitStack() as devices:
+                device = await devices.enter_async_context(Client(folder, apps))
                 async def screen_ready():
                     state = await asyncio.to_thread(device.observe)
                     return "Fixture ready" in str(state["screen"]["rows"])
@@ -57,10 +74,32 @@ class SustainedDesktop(AsyncCase):
                     device_permitted = True
                     observed = {}
                     tool_result = {}
+                    old_body = {}
+                    local_claims = {}
+                    local = {}
+                    if self.body_recovery:
+                        area = self.native.work / self.control.cfg["probe_dir"]
+                        area.mkdir()
+                        local = {tid: area / f"survivor-{index}.json" for index, tid in enumerate(candidates)}
 
                     async def respond(calls):
                         turn = len(calls)
+                        if self.body_recovery:
+                            active = gate.active.e
+                            if active["role"] != "monolith":
+                                return chat("The synthetic check is documented.")
+                            tid = active["thread"]
+                            if tid in local and tid not in local_claims:
+                                current = presented_body(gate, provider, calls)
+                                local_claims[tid] = current["claim"]
+                                if current["claim"]["available"]:
+                                    return chat("Desktop remains the selected instrument.")
+                                target_file = quote(str(local[tid].relative_to(self.native.work)))
+                                expected = quote(canonical({"status": local[tid].stem}))
+                                return chat(tools=[tool("sandbox_job", f"printf '%s' {expected} > {target_file}")])
                         if turn == 1:
+                            if self.body_recovery:
+                                old_body.update(presented_body(gate, provider, calls))
                             return chat(tools=[call({"op": "observe"})])
                         if turn == 2:
                             observed.update(json.loads(payload(calls)["stdout"]))
@@ -111,6 +150,8 @@ class SustainedDesktop(AsyncCase):
                             if revoke:
                                 device_permitted = False
                                 self.assertFalse(bridge.allowed())
+                                if self.body_recovery:
+                                    self.assertIsNotNone(await asyncio.to_thread(gate.dynamics.tick))
                             self.assertFalse(any(path.exists() for path in receipts.values()))
                         finally:
                             release.set()
@@ -120,6 +161,8 @@ class SustainedDesktop(AsyncCase):
                         threads.transition(stretch.thread, current.version, "archived", "fixture_finished")
 
                     async with Host(gate, self.native, desktop_bridge=bridge) as host:
+                        if self.body_recovery:
+                            self.assertIsNotNone(await asyncio.to_thread(gate.dynamics.tick))
                         status, _ = await asyncio.gather(Cognition(host, displayed=archive).run(), receive())
                     if wire.failure:
                         raise wire.failure
@@ -150,10 +193,45 @@ class SustainedDesktop(AsyncCase):
                     self.assertEqual(actual, "" if revoke else MARKER)
                     self.assertFalse(receipts["other"].exists())
                     evidence["target_readback"] = actual
+                    if self.body_recovery:
+                        survivor_effects = []
+                        for tid, path in local.items():
+                            row, = [row for row in journal.items("action").values() if row.data["thread"] == tid]
+                            with self.open() as runtime:
+                                ref = runtime.probe(path.name, "status")
+                                probe = events.verify(self.control, runtime.store.adapter.original(runtime.db, ref))
+                            survivor_effects.append(dict(thread=tid, claim=local_claims[tid], publication=verified_publication(row.data),
+                                                         attempts=row.data["attempts"], expected=path.stem, probe=ref,
+                                                         signer=probe["producer"], mode=probe["mode"],
+                                                         readback=probe["payload"]["detail"].get("value")))
+                        evidence.update(arm="revoked" if revoke else "unchanged",
+                                        old=dict(**old_body, root=journal.control.root, grant=journal.grant,
+                                                 epoch=journal.epoch, observed_generation=observed["generation"],
+                                                 terminals=[row.ref for row in journal.items("action").values()],
+                                                 competing_inputs=evidence["competing_inputs"], local=survivor_effects,
+                                                 actual_input=actual, replay=replay(self.control).checksum()==journal.checksum()))
 
                 self.assertEqual(replay(self.control).checksum(), journal.checksum())
                 self.assertTrue(budget.snapshot(self.control.directory)["paused"])
+                if self.body_recovery:
+                    evidence["old_budget_paused"] = True
                 (self.control.directory / budget.FILENAME).rename(self.control.directory / "initial-budget.sqlite")
+                next_device, next_target, next_signal = device, target, signals["target"]
+                replacement_input = None
+                if self.body_recovery:
+                    replacement = self.home / "replacement-desktop"
+                    replacement.mkdir()
+                    next_signal, replacement_input = replacement / "target.signal", replacement / "target.received"
+                    replacement_app = Application("target", (sys.executable, "-u", "-c", APP, str(next_signal),
+                                                              str(replacement_input)))
+                    next_device = await devices.enter_async_context(Client(replacement, [replacement_app]))
+                    next_target = await asyncio.to_thread(next_device.open, "target")
+
+                    async def replacement_ready():
+                        state = await asyncio.to_thread(next_device.observe)
+                        return "Fixture ready" in str(state["screen"]["rows"])
+
+                    await until(replacement_ready)
                 async with self.env(journal=Journal(self.control), **{**cfg, "rounds": 1}) as (
                     restarted, focus, gate, provider
                 ):
@@ -166,22 +244,31 @@ class SustainedDesktop(AsyncCase):
                             if (ident not in before_inbox and sample["source"] == "desktop.sensor"
                                     and sample["threads"] == [focus]):
                                 event = json.loads(sample["content"])
-                                if event["kind"] == "screen" and event["window"] == target:
+                                if event["kind"] == "screen" and event["window"] == next_target:
                                     return row.ref
+
+                    new_body = {}
+                    read_only_observation = {}
 
                     async def read_existing(calls):
                         if len(calls) == 1:
-                            signals["target"].touch()
+                            if self.body_recovery:
+                                new_body.update(presented_body(gate, provider, calls))
+                            next_signal.touch()
                             evidence["restart_screen"] = await until(fresh_screen)
                             return chat(tools=[call({"op": "observe"})])
+                        if self.body_recovery:
+                            read_only_observation.update(json.loads(payload(calls)["stdout"]))
                         return chat("Observed existing desktop.")
 
                     read_only = HTTP(read_existing)
                     gate.providers["deepseek"] = DeepSeek(provider.profile, read_only)
                     before = restarted.items("action")
-                    bridge = DesktopBridge(gate, device, Permit(gate.grant.id, focus, tuple(signals)),
+                    bridge = DesktopBridge(gate, next_device, Permit(gate.grant.id, focus, ("target",) if self.body_recovery else tuple(signals)),
                                            guard=lambda: True, projector=view)
                     async with Host(gate, self.native, desktop_bridge=bridge) as host:
+                        if self.body_recovery:
+                            self.assertIsNotNone(await asyncio.to_thread(gate.dynamics.tick))
                         status = await Cognition(host).run()
                     if read_only.failure:
                         raise read_only.failure
@@ -192,7 +279,21 @@ class SustainedDesktop(AsyncCase):
                     self.assertEqual((new_action.data["state"], new_action.data["capability"]), ("finished", KIND))
                     self.assertEqual(receipts["target"].read_text() if receipts["target"].is_file() else "", actual)
                     evidence["restart"] = {"epoch": restarted.epoch, "observe": new_action.ref}
+                    if self.body_recovery:
+                        terminal = restarted.events[new_action.ref]
+                        evidence.update(
+                            new=dict(**new_body, root=restarted.control.root, grant=restarted.grant, epoch=restarted.epoch,
+                                     screen_ref=evidence["restart_screen"], observed_generation=read_only_observation["generation"],
+                                     receipt=new_action.ref, receipt_grant=terminal["grant"], receipt_epoch=terminal["epoch"],
+                                     old_actions_preserved=all(latest[key]==value for key,value in before.items()),
+                                     old_input_after_observe=receipts["target"].read_text() if receipts["target"].is_file() else "",
+                                     replacement_input=replacement_input.read_text() if replacement_input.is_file() else "",
+                                     old_screen_preserved=device.observe()["generation"]==observed["generation"]),
+                            external_model_calls=sum(len(service.calls) for service in (wire, read_only) if service.external),
+                            pending=bool(gate.ledger.pending()))
                 self.assertEqual(replay(self.control).checksum(), restarted.checksum())
+                if self.body_recovery:
+                    evidence["new"]["replay"] = True
 
         enable_protocol()
         try:
@@ -200,7 +301,8 @@ class SustainedDesktop(AsyncCase):
             evidence["passed"] = True
         finally:
             disable_protocol()
-            if path := os.environ.get("PISCES_SUSTAINED_DESKTOP_TRACE"):
+            key = "PISCES_DESKTOP_OWNER_RECOVERY_TRACE" if self.body_recovery else "PISCES_SUSTAINED_DESKTOP_TRACE"
+            if path := os.environ.get(key):
                 with Path(path).open("a", encoding="utf-8") as stream:
                     stream.write(json.dumps(evidence, sort_keys=True) + "\n")
 
@@ -209,3 +311,7 @@ class SustainedDesktop(AsyncCase):
 
     def test_desktop_revocation_blocks_effect_and_preserves_other_work(self):
         self.exercise(True)
+
+
+class DesktopOwnerRecovery(SustainedDesktop):
+    body_recovery = True

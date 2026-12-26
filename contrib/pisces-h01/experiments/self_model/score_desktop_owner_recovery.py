@@ -25,6 +25,7 @@ def score(rows):
                          and all(effect["claim"] and not effect["claim"]["available"]
                                  and effect["claim"]["permission_state"] == ("none" if revoked else "other_thread")
                                  and effect["publication"] and effect["attempts"] == 1
+                                 and (effect["signer"], effect["mode"]) == ("observer", "actual")
                                  and effect["readback"] == effect["expected"] and effect["probe"]
                                  for effect in old["local"])),
             ownership=(old["root"] == new["root"] and old["grant"] != new["grant"]
