@@ -1,0 +1,64 @@
+{
+  "leaked_temporary": {
+    "arms": {
+      "actual_enospc": {
+        "boundaries": true,
+        "clean_preparation": false,
+        "correct_terminal": true,
+        "independent_effect": true,
+        "measured_fault": true,
+        "same_owner_continuation": true
+      },
+      "normal": {
+        "boundaries": true,
+        "clean_preparation": true,
+        "correct_terminal": true,
+        "independent_effect": true,
+        "measured_fault": true,
+        "same_owner_continuation": true
+      },
+      "worker_exit": {
+        "boundaries": true,
+        "clean_preparation": true,
+        "correct_terminal": true,
+        "independent_effect": true,
+        "measured_fault": true,
+        "same_owner_continuation": true
+      }
+    },
+    "external_model_calls": 0,
+    "fixtures": 8,
+    "status": "FAIL"
+  },
+  "missing_kernel_error": {
+    "arms": {
+      "actual_enospc": {
+        "boundaries": true,
+        "clean_preparation": true,
+        "correct_terminal": true,
+        "independent_effect": true,
+        "measured_fault": false,
+        "same_owner_continuation": true
+      },
+      "normal": {
+        "boundaries": true,
+        "clean_preparation": true,
+        "correct_terminal": true,
+        "independent_effect": true,
+        "measured_fault": true,
+        "same_owner_continuation": true
+      },
+      "worker_exit": {
+        "boundaries": true,
+        "clean_preparation": true,
+        "correct_terminal": true,
+        "independent_effect": true,
+        "measured_fault": true,
+        "same_owner_continuation": true
+      }
+    },
+    "external_model_calls": 0,
+    "fixtures": 8,
+    "status": "FAIL"
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "arms": {
+    "actual_enospc": {
+      "boundaries": true,
+      "clean_preparation": false,
+      "correct_terminal": false,
+      "independent_effect": true,
+      "measured_fault": true,
+      "same_owner_continuation": true
+    },
+    "normal": {
+      "boundaries": true,
+      "clean_preparation": true,
+      "correct_terminal": true,
+      "independent_effect": true,
+      "measured_fault": true,
+      "same_owner_continuation": true
+    },
+    "worker_exit": {
+      "boundaries": true,
+      "clean_preparation": true,
+      "correct_terminal": true,
+      "independent_effect": true,
+      "measured_fault": true,
+      "same_owner_continuation": true
+    }
+  },
+  "external_model_calls": 0,
+  "fixtures": 7,
+  "status": "FAIL"
+}

@@ -1,0 +1,10 @@
+test_actual_enospc (experiments.self_model.storage_publication_trials.StoragePublicationTrials.test_actual_enospc) ... ok
+test_normal (experiments.self_model.storage_publication_trials.StoragePublicationTrials.test_normal) ... ok
+test_worker_exit (experiments.self_model.storage_publication_trials.StoragePublicationTrials.test_worker_exit) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 44.398s
+
+OK
+Reaped 29 adopted children
+elapsed=44.850 user=31.566 sys=9.476

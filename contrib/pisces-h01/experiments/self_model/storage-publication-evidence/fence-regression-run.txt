@@ -1,0 +1,11 @@
+test_expiry (experiments.self_model.publication_fence_trials.PublicationFenceTrials.test_expiry) ... ok
+test_pause (experiments.self_model.publication_fence_trials.PublicationFenceTrials.test_pause) ... ok
+test_scoped_stop (experiments.self_model.publication_fence_trials.PublicationFenceTrials.test_scoped_stop) ... ok
+test_uninterrupted (experiments.self_model.publication_fence_trials.PublicationFenceTrials.test_uninterrupted) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 59.377s
+
+OK
+Reaped 52 adopted children
+elapsed=59.665 user=40.397 sys=12.344

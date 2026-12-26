@@ -1,0 +1,22 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+base=$1
+out=$2
+shift 2
+mkdir -p "$out"
+python=$(command -v python3)
+case_args=("$@")
+if [ "${#case_args[@]}" -eq 0 ]; then
+    case_args=(experiments.self_model.storage_publication_trials)
+fi
+rc=0
+bwrap --unshare-all --die-with-parent --ro-bind / / --proc /proc --dev /dev \
+  --size 100663296 --tmpfs /tmp --bind "$out" /mnt --chdir "$base" --clearenv \
+  --setenv PATH /usr/local/bin:/usr/bin:/bin --setenv LANG C.UTF-8 --setenv TMPDIR /tmp \
+  --setenv PYTHONPATH .:tests --setenv PYTHONHASHSEED 0 --setenv SHELLM_ENV local \
+  --setenv PISCES_SELF_TRACE /mnt/recovery.jsonl --setenv PISCES_FILE_PUBLICATION_TRACE /mnt/publication.jsonl -- \
+  /bin/bash -c 'TIMEFORMAT="elapsed=%R user=%U sys=%S"; time "$1" -B tests/reap.py "$1" -B -m unittest -v "${@:2}"' \
+  _ "$python" "${case_args[@]}" > "$out/run.log" 2> "$out/resources.txt" || rc=$?
+cat "$out/run.log" "$out/resources.txt"
+exit "$rc"
