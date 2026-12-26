@@ -1,0 +1,186 @@
+{
+  "actions": [
+    {
+      "actions": [
+        {
+          "attempts": 1,
+          "effects": [],
+          "rc": 0,
+          "readbacks": 0,
+          "reason": null,
+          "state": "finished"
+        }
+      ],
+      "elapsed": 11197,
+      "kind": "action.terminal"
+    },
+    {
+      "actions": [
+        {
+          "attempts": 1,
+          "effects": [],
+          "rc": 0,
+          "readbacks": 0,
+          "reason": null,
+          "state": "finished"
+        }
+      ],
+      "elapsed": 15903,
+      "kind": "action.terminal"
+    },
+    {
+      "actions": [
+        {
+          "attempts": 1,
+          "effects": [],
+          "rc": 0,
+          "readbacks": 0,
+          "reason": "FileNotFoundError",
+          "state": "unknown"
+        }
+      ],
+      "elapsed": 25962,
+      "kind": "action.unknown"
+    },
+    {
+      "detail": {
+        "service": {
+          "diagnostics": [],
+          "exit_code": -15,
+          "finish": "revoked",
+          "jobs": 3,
+          "native_run": true,
+          "units": 3
+        }
+      },
+      "elapsed": 26128,
+      "kind": "focus.yielded"
+    },
+    {
+      "detail": {
+        "attempted": 1,
+        "control_reason": "pause",
+        "initial_reason": "force",
+        "reason": "pause",
+        "returned": 1
+      },
+      "elapsed": 26466,
+      "kind": "runtime.closed"
+    },
+    {
+      "detail": {
+        "pending": [],
+        "remaining": 0,
+        "used": 3
+      },
+      "elapsed": 26865,
+      "kind": "runtime.stopped"
+    }
+  ],
+  "event_counts": {
+    "action.dispatching": 3,
+    "action.terminal": 2,
+    "action.unknown": 1,
+    "compute.reserved": 3,
+    "compute.terminal": 3,
+    "focus.acquired": 1,
+    "focus.arbitration": 1,
+    "focus.yielded": 1,
+    "h01.observation.recorded": 2,
+    "inbox.ingested": 2,
+    "input.presented": 3,
+    "runtime.closed": 1,
+    "runtime.control": 2,
+    "runtime.opened": 1,
+    "runtime.stopped": 1,
+    "thread.created": 1
+  },
+  "report": {
+    "external_completed": 3,
+    "failure": null,
+    "money": {
+      "committed_micro_cny": 41095,
+      "held_micro_cny": 0,
+      "metered_estimate_micro_cny": 41095,
+      "remaining_micro_cny": 450425,
+      "unresolved_requests": 0
+    },
+    "receipts": {
+      "findings": [],
+      "matched": 3,
+      "permits_remaining": 0,
+      "status": "MATCHED"
+    },
+    "request_reservations": 3,
+    "reserved_micro_cny": 491520,
+    "result": {
+      "activity_starts": 1,
+      "b9_flash": {
+        "opening_events": 2,
+        "signed_replay": true,
+        "transport": "simulated_local"
+      },
+      "failures": [
+        "unconfirmed_tool_effect"
+      ],
+      "finished_actions": 2,
+      "model_input_presentations": 3,
+      "observed_model_labels": [
+        "deepseek-flash"
+      ],
+      "owner_elapsed_ms": 26462,
+      "phase": "pause",
+      "signed_window": "FAIL",
+      "terminal_model_receipts": 3,
+      "verified_network_readbacks": 0
+    },
+    "status": "PARTIAL"
+  },
+  "settlements": [
+    {
+      "actions": 1,
+      "finish": "tool_calls",
+      "hold": 163840,
+      "http": 200,
+      "number": 1,
+      "status": "terminal",
+      "usage": {
+        "cached": 768,
+        "in_tok": 2947,
+        "out_tok": 1184,
+        "think_tok": 1101,
+        "uncached": 2179
+      }
+    },
+    {
+      "actions": 1,
+      "finish": "tool_calls",
+      "hold": 163840,
+      "http": 200,
+      "number": 2,
+      "status": "terminal",
+      "usage": {
+        "cached": 4096,
+        "in_tok": 5694,
+        "out_tok": 577,
+        "think_tok": 445,
+        "uncached": 1598
+      }
+    },
+    {
+      "actions": 1,
+      "finish": "tool_calls",
+      "hold": 163840,
+      "http": 200,
+      "number": 3,
+      "status": "terminal",
+      "usage": {
+        "cached": 6144,
+        "in_tok": 8906,
+        "out_tok": 1686,
+        "think_tok": 1588,
+        "uncached": 2762
+      }
+    }
+  ]
+}

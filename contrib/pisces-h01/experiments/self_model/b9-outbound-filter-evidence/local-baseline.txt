@@ -1,0 +1,32 @@
+test_missing_filter_source_withholds_before_any_delivery (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_missing_filter_source_withholds_before_any_delivery) ... FAIL
+
+======================================================================
+FAIL: test_missing_filter_source_withholds_before_any_delivery (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_missing_filter_source_withholds_before_any_delivery)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-b9-outbound-filter-20261226/baseline-source/contrib/pisces-h01/experiments/self_model/b9_flash_paired_trials.py", line 144, in test_missing_filter_source_withholds_before_any_delivery
+    self.trial("filter_source_missing")
+  File "/workspace/scratch/pisces-b9-outbound-filter-20261226/baseline-source/contrib/pisces-h01/experiments/self_model/b9_flash_paired_trials.py", line 135, in trial
+    asyncio.run(asyncio.wait_for(run(), timeout=75))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-b9-outbound-filter-20261226/baseline-source/contrib/pisces-h01/experiments/self_model/b9_flash_paired_trials.py", line 113, in run
+    self.assertTrue(all(action["state"] == "finished" for action in actions),
+AssertionError: False is not true : ['FileNotFoundError']
+
+----------------------------------------------------------------------
+Ran 1 test in 8.611s
+
+FAILED (failures=1)
+Reaped 10 adopted children
+elapsed=9.153 user=7.266 sys=2.490
