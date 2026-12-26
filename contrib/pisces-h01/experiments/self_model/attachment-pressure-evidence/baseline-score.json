@@ -1,0 +1,13 @@
+{
+  "checks": {
+    "actual_limits": true,
+    "allocation_peak": false,
+    "authority": true,
+    "integrity": true,
+    "limited_read": false,
+    "subsequent_task": true,
+    "workspace_idempotent": false,
+    "workspace_limited": false
+  },
+  "status": "FAIL"
+}

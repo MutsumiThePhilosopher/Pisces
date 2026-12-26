@@ -1,0 +1,22 @@
+test_read_under_limit (experiments.self_model.attachment_pressure_trials.AttachmentPressure.test_read_under_limit) ... ok
+test_consume_and_continue (experiments.self_model.attachment_pressure_trials.WorkspacePressure.test_consume_and_continue) ... ok
+test_C05_C09_projection_only_uuid_cannot_mask_a_belief_or_hide_personal_data (test_workspace.Board.test_C05_C09_projection_only_uuid_cannot_mask_a_belief_or_hide_personal_data) ... ok
+test_C05_projection_change_during_model_fences_proposal (test_workspace.Board.test_C05_projection_change_during_model_fences_proposal) ... ok
+test_C09_forecast_changes_local_clock_no_permit (test_workspace.Board.test_C09_forecast_changes_local_clock_no_permit) ... ok
+test_M12_C09_C16_prediction_drives_native_step_and_independent_recall (test_workspace.Board.test_M12_C09_C16_prediction_drives_native_step_and_independent_recall) ... ok
+test_M12_deadline_age_and_dependency_changes (test_workspace.Board.test_M12_deadline_age_and_dependency_changes) ... ok
+test_M14_quiet_is_a_proposal_and_refused_material_does_not_stage (test_workspace.Board.test_M14_quiet_is_a_proposal_and_refused_material_does_not_stage) ... ok
+test_generated_pointers_in_nominations_do_not_hide_author_fields (test_workspace.Board.test_generated_pointers_in_nominations_do_not_hide_author_fields) ... ok
+test_confirmations_scan_arguments_but_not_native_receipt_ids (test_typed_workspace_refs.TypedWorkspaceReferences.test_confirmations_scan_arguments_but_not_native_receipt_ids) ... ok
+test_only_exact_native_coordinates_get_structural_treatment (test_typed_workspace_refs.TypedWorkspaceReferences.test_only_exact_native_coordinates_get_structural_treatment) ... ok
+test_top_goal_with_digit_groups_in_signed_source_is_actually_presented (test_typed_workspace_refs.TypedWorkspaceReferences.test_top_goal_with_digit_groups_in_signed_source_is_actually_presented) ... ok
+test_signed_disk_current_unknown_and_stale (test_h02_soma.SomaBridge.test_signed_disk_current_unknown_and_stale) ... ok
+test_cross_filesystem (experiments.self_model.relocation_trials.StoppedRelocation.test_cross_filesystem) ... ok
+test_same_filesystem (experiments.self_model.relocation_trials.StoppedRelocation.test_same_filesystem) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 73.051s
+
+OK
+Reaped 41 adopted children
+elapsed=73.899 user=55.193 sys=15.965
