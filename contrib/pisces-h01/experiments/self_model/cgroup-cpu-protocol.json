@@ -1,0 +1,22 @@
+{
+  "baseline": "b7ac54730c55f8a0e0d92192815c5e0562504293",
+  "actual_arms": ["full", "no_interoception"],
+  "actual_phases": ["native_affinity", "one_cpu", "restored"],
+  "units": {
+    "cgroup_cpu_visible_quota": "millicpus",
+    "cpu_visible_ceiling": "millicpus",
+    "cgroup_cpu_usage": "cgroup_leaf_cpu_microseconds",
+    "cgroup_cpu_throttled_periods": "cgroup_leaf_periods"
+  },
+  "synthetic_quota_cases": {
+    "parent_tighter": 1500,
+    "leaf_tighter": 625,
+    "all_unlimited": null,
+    "missing_parent": null,
+    "malformed_period": null,
+    "visible_root_missing": null,
+    "membership_changed": null
+  },
+  "max_model_requests": 0,
+  "max_actions": 0
+}
