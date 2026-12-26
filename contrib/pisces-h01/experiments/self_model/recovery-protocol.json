@@ -1,0 +1,15 @@
+{
+  "schema": "pisces.self-model.recovery/1",
+  "prior_candidate": "a66553940a73520c47a021aa21c4068041f211e6",
+  "paired_cases": [
+    {"case":"new work during bounded provider outage","full":"fresh alternate lane","no_broadcast":"existing primary selection"},
+    {"case":"existing session during bounded provider outage","full":"existing binding retained","no_broadcast":"existing binding retained"},
+    {"case":"recovery request after operator pause","full":"refused","no_broadcast":"refused"},
+    {"case":"first normal request after both provider probes settle","full":"no health-based switch","no_broadcast":"no health-based switch"}
+  ],
+  "fault_source": "local wire substitute with an explicit provider_unavailable code, known metering, and closed transport",
+  "authority": "fresh owner selection from the existing feasible choices, no retry, reset, migration, additional admission or payment",
+  "gate": "an elected, current H03 self-regulation advisory rooted in the exact latest verified failed receipt for the primary lane",
+  "measure": ["selected lane", "signed root and workspace selection", "signed terminal result", "known extra permits", "stale-health rejection", "operator pause"],
+  "missing_or_ineligible": ["uncertain remote effect", "expired evidence", "Pinned session", "no feasible alternate", "disabled broadcast"]
+}
