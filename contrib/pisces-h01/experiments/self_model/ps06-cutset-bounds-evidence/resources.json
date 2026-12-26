@@ -1,0 +1,12 @@
+{
+  "max_active_b": 119951,
+  "output_b": 52,
+  "persistent_b": 40401,
+  "process_kib": 455748,
+  "query_b": 16,
+  "trace_peak_b": {
+    "ask": 478386,
+    "idle": 480466
+  },
+  "wall_s": 101.15589978299977
+}

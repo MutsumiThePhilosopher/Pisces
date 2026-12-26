@@ -1,0 +1,14 @@
+{
+  "external_model_calls": 0,
+  "package_sha256": "18be3eaf50d281c4faa1d221a3832b447209b6de0ecf4d891c5a5d11d328affe",
+  "sealed": "e0bbdeb39b478a8d15e74758ce31bff11d25c59cec0446bf4491fcf0f45bc9d5",
+  "sealed_readouts": 108,
+  "stable": {
+    "117-shared.npz": "f94f59cac2b76dd460175e353b497eeff5c4edf0007750235f33a809904e864a",
+    "223-shared.npz": "cf8a1e6a0dee835a4d6cb71213391b06bea4a70ce1fcd659c961f1eaddabee2f",
+    "347-shared.npz": "ed256dc2196d683708d086ce3e0cfcf781667da383beb5f3a39899bbda5a5dab",
+    "forecasts.jsonl.gz": "d6e0206ea3c1145af617b4055f7321a26bb72c0c0a3ef382b02d10be5d2653f1",
+    "verified.json": "8b31d33f54b49e071afcc74b4ae5aaa8ad2c56f3a16d13eb198860b6898cff03"
+  },
+  "stable_files": 5
+}

@@ -1,0 +1,482 @@
+[
+  {
+    "ask0": 1775482,
+    "ask8": 1733291,
+    "direct": 707345,
+    "family": "two_triangles",
+    "i": 0,
+    "idle16": 4600856,
+    "idle8": 5025105,
+    "profile": "independent"
+  },
+  {
+    "ask0": 1774891,
+    "ask8": 1422890,
+    "direct": 432526,
+    "family": "two_triangles",
+    "i": 1,
+    "idle16": 3971592,
+    "idle8": 3870247,
+    "profile": "independent"
+  },
+  {
+    "ask0": 1385185,
+    "ask8": 1844028,
+    "direct": 510049,
+    "family": "two_triangles",
+    "i": 2,
+    "idle16": 4316224,
+    "idle8": 4026113,
+    "profile": "independent"
+  },
+  {
+    "ask0": 1330483,
+    "ask8": 1369834,
+    "direct": 424471,
+    "family": "two_triangles",
+    "i": 3,
+    "idle16": 3944272,
+    "idle8": 3868937,
+    "profile": "independent"
+  },
+  {
+    "ask0": 1261016,
+    "ask8": 1498256,
+    "direct": 528691,
+    "family": "two_triangles",
+    "i": 4,
+    "idle16": 4451426,
+    "idle8": 4024514,
+    "profile": "independent"
+  },
+  {
+    "ask0": 1364575,
+    "ask8": 1410989,
+    "direct": 724942,
+    "family": "two_triangles",
+    "i": 5,
+    "idle16": 4724889,
+    "idle8": 5004616,
+    "profile": "independent"
+  },
+  {
+    "ask0": 1838511,
+    "ask8": 1510960,
+    "direct": 710600,
+    "family": "two_triangles",
+    "i": 6,
+    "idle16": 4701303,
+    "idle8": 4343260,
+    "profile": "independent"
+  },
+  {
+    "ask0": 1238872,
+    "ask8": 1735258,
+    "direct": 438117,
+    "family": "two_triangles",
+    "i": 7,
+    "idle16": 5000234,
+    "idle8": 4291213,
+    "profile": "independent"
+  },
+  {
+    "ask0": 2108109,
+    "ask8": 1742685,
+    "direct": 721394,
+    "family": "two_triangles",
+    "i": 0,
+    "idle16": 5244572,
+    "idle8": 5407801,
+    "profile": "bursty"
+  },
+  {
+    "ask0": 1745171,
+    "ask8": 1639042,
+    "direct": 428859,
+    "family": "two_triangles",
+    "i": 1,
+    "idle16": 6033563,
+    "idle8": 5138685,
+    "profile": "bursty"
+  },
+  {
+    "ask0": 1527846,
+    "ask8": 1666464,
+    "direct": 760072,
+    "family": "two_triangles",
+    "i": 2,
+    "idle16": 4688773,
+    "idle8": 4480899,
+    "profile": "bursty"
+  },
+  {
+    "ask0": 1550818,
+    "ask8": 2319640,
+    "direct": 455366,
+    "family": "two_triangles",
+    "i": 3,
+    "idle16": 4467540,
+    "idle8": 4492225,
+    "profile": "bursty"
+  },
+  {
+    "ask0": 1845788,
+    "ask8": 1898985,
+    "direct": 425037,
+    "family": "two_triangles",
+    "i": 4,
+    "idle16": 5122369,
+    "idle8": 5062385,
+    "profile": "bursty"
+  },
+  {
+    "ask0": 2081905,
+    "ask8": 2065865,
+    "direct": 467501,
+    "family": "two_triangles",
+    "i": 5,
+    "idle16": 4859550,
+    "idle8": 4642538,
+    "profile": "bursty"
+  },
+  {
+    "ask0": 2024500,
+    "ask8": 1923615,
+    "direct": 483663,
+    "family": "two_triangles",
+    "i": 6,
+    "idle16": 5534126,
+    "idle8": 4458320,
+    "profile": "bursty"
+  },
+  {
+    "ask0": 1470419,
+    "ask8": 1506326,
+    "direct": 493214,
+    "family": "two_triangles",
+    "i": 7,
+    "idle16": 4337415,
+    "idle8": 4069838,
+    "profile": "bursty"
+  },
+  {
+    "ask0": 1987738,
+    "ask8": 1697260,
+    "direct": 541109,
+    "family": "two_triangles",
+    "i": 0,
+    "idle16": 4107153,
+    "idle8": 4743956,
+    "profile": "tempered"
+  },
+  {
+    "ask0": 1690325,
+    "ask8": 1989309,
+    "direct": 688658,
+    "family": "two_triangles",
+    "i": 1,
+    "idle16": 4875244,
+    "idle8": 5130025,
+    "profile": "tempered"
+  },
+  {
+    "ask0": 1524125,
+    "ask8": 1897677,
+    "direct": 707393,
+    "family": "two_triangles",
+    "i": 2,
+    "idle16": 4659774,
+    "idle8": 4700626,
+    "profile": "tempered"
+  },
+  {
+    "ask0": 1566416,
+    "ask8": 1407605,
+    "direct": 710435,
+    "family": "two_triangles",
+    "i": 3,
+    "idle16": 4576007,
+    "idle8": 4166428,
+    "profile": "tempered"
+  },
+  {
+    "ask0": 1253479,
+    "ask8": 1331354,
+    "direct": 470318,
+    "family": "two_triangles",
+    "i": 4,
+    "idle16": 4011472,
+    "idle8": 3964383,
+    "profile": "tempered"
+  },
+  {
+    "ask0": 1294658,
+    "ask8": 1544934,
+    "direct": 457298,
+    "family": "two_triangles",
+    "i": 5,
+    "idle16": 4037273,
+    "idle8": 4332104,
+    "profile": "tempered"
+  },
+  {
+    "ask0": 1284672,
+    "ask8": 1309548,
+    "direct": 427652,
+    "family": "two_triangles",
+    "i": 6,
+    "idle16": 4102134,
+    "idle8": 4032213,
+    "profile": "tempered"
+  },
+  {
+    "ask0": 1495238,
+    "ask8": 1588222,
+    "direct": 800415,
+    "family": "two_triangles",
+    "i": 7,
+    "idle16": 5150795,
+    "idle8": 4872098,
+    "profile": "tempered"
+  },
+  {
+    "ask0": 1407768,
+    "ask8": 1488327,
+    "direct": 730067,
+    "family": "cross_ladder",
+    "i": 0,
+    "idle16": 4736356,
+    "idle8": 4454551,
+    "profile": "independent"
+  },
+  {
+    "ask0": 2080581,
+    "ask8": 2021841,
+    "direct": 718391,
+    "family": "cross_ladder",
+    "i": 1,
+    "idle16": 4514438,
+    "idle8": 4642545,
+    "profile": "independent"
+  },
+  {
+    "ask0": 1503148,
+    "ask8": 1574552,
+    "direct": 643195,
+    "family": "cross_ladder",
+    "i": 2,
+    "idle16": 4332986,
+    "idle8": 4861998,
+    "profile": "independent"
+  },
+  {
+    "ask0": 1470603,
+    "ask8": 1802225,
+    "direct": 465254,
+    "family": "cross_ladder",
+    "i": 3,
+    "idle16": 4668289,
+    "idle8": 4156064,
+    "profile": "independent"
+  },
+  {
+    "ask0": 1648177,
+    "ask8": 1878614,
+    "direct": 638655,
+    "family": "cross_ladder",
+    "i": 4,
+    "idle16": 5067906,
+    "idle8": 5013979,
+    "profile": "independent"
+  },
+  {
+    "ask0": 1528917,
+    "ask8": 1752003,
+    "direct": 490735,
+    "family": "cross_ladder",
+    "i": 5,
+    "idle16": 5336393,
+    "idle8": 4782066,
+    "profile": "independent"
+  },
+  {
+    "ask0": 1420882,
+    "ask8": 1714682,
+    "direct": 469399,
+    "family": "cross_ladder",
+    "i": 6,
+    "idle16": 4157630,
+    "idle8": 5195530,
+    "profile": "independent"
+  },
+  {
+    "ask0": 1478717,
+    "ask8": 1369811,
+    "direct": 474787,
+    "family": "cross_ladder",
+    "i": 7,
+    "idle16": 5252840,
+    "idle8": 4329034,
+    "profile": "independent"
+  },
+  {
+    "ask0": 1295458,
+    "ask8": 1275283,
+    "direct": 601706,
+    "family": "cross_ladder",
+    "i": 0,
+    "idle16": 3960606,
+    "idle8": 3921868,
+    "profile": "bursty"
+  },
+  {
+    "ask0": 1277148,
+    "ask8": 1334826,
+    "direct": 540353,
+    "family": "cross_ladder",
+    "i": 1,
+    "idle16": 4268635,
+    "idle8": 4114534,
+    "profile": "bursty"
+  },
+  {
+    "ask0": 1710076,
+    "ask8": 1357613,
+    "direct": 484590,
+    "family": "cross_ladder",
+    "i": 2,
+    "idle16": 4194517,
+    "idle8": 4274468,
+    "profile": "bursty"
+  },
+  {
+    "ask0": 1466047,
+    "ask8": 1302796,
+    "direct": 423059,
+    "family": "cross_ladder",
+    "i": 3,
+    "idle16": 4313105,
+    "idle8": 4058503,
+    "profile": "bursty"
+  },
+  {
+    "ask0": 1340180,
+    "ask8": 1627436,
+    "direct": 447798,
+    "family": "cross_ladder",
+    "i": 4,
+    "idle16": 4247094,
+    "idle8": 4656918,
+    "profile": "bursty"
+  },
+  {
+    "ask0": 1346807,
+    "ask8": 1278654,
+    "direct": 585411,
+    "family": "cross_ladder",
+    "i": 5,
+    "idle16": 4510058,
+    "idle8": 4107135,
+    "profile": "bursty"
+  },
+  {
+    "ask0": 1321918,
+    "ask8": 1460419,
+    "direct": 435122,
+    "family": "cross_ladder",
+    "i": 6,
+    "idle16": 4533700,
+    "idle8": 4188438,
+    "profile": "bursty"
+  },
+  {
+    "ask0": 1406229,
+    "ask8": 1620445,
+    "direct": 431794,
+    "family": "cross_ladder",
+    "i": 7,
+    "idle16": 4300742,
+    "idle8": 4131908,
+    "profile": "bursty"
+  },
+  {
+    "ask0": 1740467,
+    "ask8": 1692123,
+    "direct": 457599,
+    "family": "cross_ladder",
+    "i": 0,
+    "idle16": 4408184,
+    "idle8": 4290688,
+    "profile": "tempered"
+  },
+  {
+    "ask0": 1910483,
+    "ask8": 1974540,
+    "direct": 568925,
+    "family": "cross_ladder",
+    "i": 1,
+    "idle16": 5862476,
+    "idle8": 4630666,
+    "profile": "tempered"
+  },
+  {
+    "ask0": 1502733,
+    "ask8": 1479241,
+    "direct": 475733,
+    "family": "cross_ladder",
+    "i": 2,
+    "idle16": 4131943,
+    "idle8": 4073860,
+    "profile": "tempered"
+  },
+  {
+    "ask0": 1523917,
+    "ask8": 2003858,
+    "direct": 442262,
+    "family": "cross_ladder",
+    "i": 3,
+    "idle16": 4322505,
+    "idle8": 4686025,
+    "profile": "tempered"
+  },
+  {
+    "ask0": 1491482,
+    "ask8": 1311686,
+    "direct": 621299,
+    "family": "cross_ladder",
+    "i": 4,
+    "idle16": 5560464,
+    "idle8": 4927538,
+    "profile": "tempered"
+  },
+  {
+    "ask0": 1594167,
+    "ask8": 1599172,
+    "direct": 649920,
+    "family": "cross_ladder",
+    "i": 5,
+    "idle16": 4931389,
+    "idle8": 5704900,
+    "profile": "tempered"
+  },
+  {
+    "ask0": 1385183,
+    "ask8": 1334297,
+    "direct": 445459,
+    "family": "cross_ladder",
+    "i": 6,
+    "idle16": 5432112,
+    "idle8": 5468578,
+    "profile": "tempered"
+  },
+  {
+    "ask0": 1728360,
+    "ask8": 1979018,
+    "direct": 554624,
+    "family": "cross_ladder",
+    "i": 7,
+    "idle16": 4704649,
+    "idle8": 5314630,
+    "profile": "tempered"
+  }
+]
