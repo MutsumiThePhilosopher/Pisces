@@ -1,0 +1,22 @@
+{
+  "candidate": {
+    "additional_traced_peak_b": 6678,
+    "cpu_median_us": 79.674,
+    "numeric_model_b": 10584
+  },
+  "literal": {
+    "additional_traced_peak_b": 257344,
+    "cpu_median_us": 121.44,
+    "numeric_model_b": 240184
+  },
+  "parent": {
+    "additional_traced_peak_b": 3998,
+    "cpu_median_us": 33.088,
+    "numeric_model_b": 10520
+  },
+  "scalar": {
+    "additional_traced_peak_b": 6678,
+    "cpu_median_us": 78.883,
+    "numeric_model_b": 10584
+  }
+}

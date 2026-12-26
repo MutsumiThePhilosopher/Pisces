@@ -1,0 +1,33 @@
+#!/bin/bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "$0")" && pwd)
+python=${PISCES_PYTHON:-$(command -v python3)}
+frames=$1
+TIMEFORMAT='elapsed=%R user=%U sys=%S'
+{ time bwrap --unshare-all --die-with-parent --ro-bind / / --dev /dev --proc /proc \
+  --size 285212672 --tmpfs /tmp --bind "$root/rebuild" /mnt --chdir "$root/source" --clearenv \
+  --setenv PATH /usr/local/bin:/usr/bin:/bin --setenv LANG C.UTF-8 --setenv TMPDIR /tmp \
+  --setenv PYTHONHASHSEED 0 --setenv OPENBLAS_NUM_THREADS 1 --setenv OMP_NUM_THREADS 1 --setenv MKL_NUM_THREADS 1 \
+  -- /bin/bash -euo pipefail -c '
+    python=$1
+    frames=$2
+    sha256sum -c --quiet SHA256SUMS
+    parent=/mnt/parent
+    out=/mnt/action
+    reference=nc/ni/results/pa01-frames-rank-calibrated
+    evidence=nc/ni/results/pa01-frames-action-calibration
+    commit=$(sha256sum "$reference/holdout.seed" | cut -d" " -f1)
+    printf "parent %s\n" "$(date -u +%FT%TZ)"
+    "$python" -B nc/ni/pa_frames_rank_calibrated.py --frames "$frames" --commitment "$commit" "$parent"
+    "$python" -B nc/ni/pa_frames_rank_calibrated.py --frames "$frames" --seed-file "$reference/holdout.seed" "$parent"
+    "$python" -B nc/ni/verify_pa_frames_rank_calibrated.py --frames "$frames" "$parent"
+    cmp "$reference/verified.json" "$parent/verified.json"
+    own=$(sha256sum "$evidence/holdout.seed" | cut -d" " -f1)
+    printf "action %s\n" "$(date -u +%FT%TZ)"
+    "$python" -B nc/ni/pa_frames_action_calibration.py --frames "$frames" --parent "$parent" --commitment "$own" "$out"
+    "$python" -B nc/ni/pa_frames_action_calibration.py --frames "$frames" --parent "$parent" --seed-file "$evidence/holdout.seed" "$out"
+    "$python" -B nc/ni/verify_pa_frames_action_calibration.py --frames "$frames" --parent "$parent" "$out"
+    "$python" -B nc/ni/audit_pa_frames_action_calibration.py --parent "$parent" "$out"
+    "$python" -B compare_action.py "$out" "$evidence/stable-signature.json"
+  ' _ "$python" "$frames"; } > "$root/rebuild/cold.log" 2> "$root/rebuild/resources.txt"
+cat "$root/rebuild/cold.log" "$root/rebuild/resources.txt"

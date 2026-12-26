@@ -1,0 +1,163 @@
+{
+  "diagnostic": "labels_seen_no_policy_change",
+  "panels": {
+    "exact": {
+      "candidate": {
+        "best_known_hit_selection": 8,
+        "distinct_leaders": 9,
+        "expected_hits": 9.15212959773738,
+        "max_action_probability": 0.042285451141764414,
+        "retrospective_best_single_cut": {
+          "hits": 0,
+          "reservations": 0,
+          "utility": 0.0
+        },
+        "top1_hits": 8
+      },
+      "literal": {
+        "best_known_hit_selection": 8,
+        "distinct_leaders": 9,
+        "expected_hits": 9.147040363987543,
+        "max_action_probability": 0.0431223869712876,
+        "retrospective_best_single_cut": {
+          "hits": 0,
+          "reservations": 0,
+          "utility": 0.0
+        },
+        "top1_hits": 8
+      },
+      "parent": {
+        "best_known_hit_selection": 8,
+        "distinct_leaders": 9,
+        "expected_hits": 10.123177445749405,
+        "max_action_probability": 0.08599105899103748,
+        "retrospective_best_single_cut": {
+          "hits": 0,
+          "reservations": 0,
+          "utility": 0.0
+        },
+        "top1_hits": 8
+      },
+      "scalar": {
+        "best_known_hit_selection": 8,
+        "distinct_leaders": 9,
+        "expected_hits": 9.388520571648247,
+        "max_action_probability": 0.04070012890899891,
+        "retrospective_best_single_cut": {
+          "hits": 0,
+          "reservations": 0,
+          "utility": 0.0
+        },
+        "top1_hits": 8
+      },
+      "user_swap": {
+        "best_known_hit_selection": 8,
+        "distinct_leaders": 9,
+        "expected_hits": 9.151640757220518,
+        "max_action_probability": 0.04142854263315208,
+        "retrospective_best_single_cut": {
+          "hits": 0,
+          "reservations": 0,
+          "utility": 0.0
+        },
+        "top1_hits": 8
+      },
+      "zero": {
+        "best_known_hit_selection": 8,
+        "distinct_leaders": 7,
+        "expected_hits": 9.099707020597094,
+        "max_action_probability": 0.03960013134504625,
+        "retrospective_best_single_cut": {
+          "hits": 2,
+          "reservations": 4,
+          "utility": 1.5
+        },
+        "top1_hits": 8
+      }
+    },
+    "structured": {
+      "candidate": {
+        "best_known_hit_selection": 28,
+        "distinct_leaders": 11,
+        "expected_hits": 32.80512029444596,
+        "max_action_probability": 0.051181516221012587,
+        "retrospective_best_single_cut": {
+          "hits": 0,
+          "reservations": 0,
+          "utility": 0.0
+        },
+        "top1_hits": 28
+      },
+      "literal": {
+        "best_known_hit_selection": 28,
+        "distinct_leaders": 11,
+        "expected_hits": 32.8418003963513,
+        "max_action_probability": 0.05254562011663383,
+        "retrospective_best_single_cut": {
+          "hits": 0,
+          "reservations": 0,
+          "utility": 0.0
+        },
+        "top1_hits": 28
+      },
+      "parent": {
+        "best_known_hit_selection": 28,
+        "distinct_leaders": 11,
+        "expected_hits": 36.782277626175585,
+        "max_action_probability": 0.16055825174161517,
+        "retrospective_best_single_cut": {
+          "hits": 0,
+          "reservations": 0,
+          "utility": 0.0
+        },
+        "top1_hits": 28
+      },
+      "scalar": {
+        "best_known_hit_selection": 28,
+        "distinct_leaders": 11,
+        "expected_hits": 33.48352623728964,
+        "max_action_probability": 0.0449034036469414,
+        "retrospective_best_single_cut": {
+          "hits": 0,
+          "reservations": 0,
+          "utility": 0.0
+        },
+        "top1_hits": 28
+      },
+      "user_swap": {
+        "best_known_hit_selection": 28,
+        "distinct_leaders": 11,
+        "expected_hits": 32.80391871506997,
+        "max_action_probability": 0.050753914308384364,
+        "retrospective_best_single_cut": {
+          "hits": 0,
+          "reservations": 0,
+          "utility": 0.0
+        },
+        "top1_hits": 28
+      },
+      "zero": {
+        "best_known_hit_selection": 28,
+        "distinct_leaders": 11,
+        "expected_hits": 32.79796022233903,
+        "max_action_probability": 0.04999192848865593,
+        "retrospective_best_single_cut": {
+          "hits": 0,
+          "reservations": 0,
+          "utility": 0.0
+        },
+        "top1_hits": 28
+      }
+    }
+  },
+  "user_swap_changes": {
+    "exact": {
+      "leaders": 2,
+      "scores": 268
+    },
+    "structured": {
+      "leaders": 10,
+      "scores": 954
+    }
+  }
+}

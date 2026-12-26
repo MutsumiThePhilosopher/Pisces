@@ -1,0 +1,68 @@
+{
+  "original_pa": "FAIL",
+  "panels": {
+    "exact": {
+      "brier_gain": {
+        "parent": [
+          -0.00046525687519551626,
+          -0.0014221502623889878,
+          0.00029008582720722875
+        ],
+        "scalar": [
+          7.279428099421819e-05,
+          4.471849473539366e-05,
+          0.00010805269288884027
+        ]
+      },
+      "gates": {
+        "literal": "PASS",
+        "parent": "FAIL",
+        "scalar": "FAIL",
+        "user_swap": "FAIL",
+        "zero": "FAIL"
+      },
+      "max_probability": 0.042285451141764414,
+      "pairs": 134,
+      "reservation_rate": 0.0,
+      "retrospective_best": 0,
+      "top_hits": 8,
+      "user_swap": {
+        "leaders": 2,
+        "scores": 268
+      },
+      "utility": 0.0
+    },
+    "structured": {
+      "brier_gain": {
+        "parent": [
+          -0.0002072066286340411,
+          -0.0008132871182689567,
+          0.00031725440264479006
+        ],
+        "scalar": [
+          7.299165279138656e-05,
+          4.2369328501353697e-05,
+          0.00011100730053406136
+        ]
+      },
+      "gates": {
+        "literal": "PASS",
+        "parent": "FAIL",
+        "scalar": "FAIL",
+        "user_swap": "FAIL",
+        "zero": "FAIL"
+      },
+      "max_probability": 0.051181516221012587,
+      "pairs": 477,
+      "reservation_rate": 0.0,
+      "retrospective_best": 0,
+      "top_hits": 28,
+      "user_swap": {
+        "leaders": 10,
+        "scores": 954
+      },
+      "utility": 0.0
+    }
+  },
+  "strict": "FAIL"
+}

@@ -1,0 +1,17 @@
+{
+  "study": "PA01-Frames-Action-Calibration",
+  "inner_seed": 6180931,
+  "ridge": 0.035,
+  "bootstrap_seed": 159717,
+  "bootstrap_draws": 8000,
+  "min_pairs": 24,
+  "utility_margin": 0.025,
+  "utility_gain": 0.01,
+  "threshold": 0.2,
+  "reward": 1.0,
+  "penalty": -0.25,
+  "design": "Reuse byte-locked Frames Rank Calibrated fold assets and its current slate. Under each official outer participant split, produce matched unselected action candidates with disjoint inner-fold fits. Learn the chance of a hit for the top field picked by the unchanged parent ranker. The binary action label is 1 only when the first real eligible request equals that field. Wrong-field, other, ambiguous and no request remain negative. Report fixed-cost simulated reservation separately from the full probability distribution. Apply the identical one-seat policy, strict p>0.20, +1 hit, -0.25 wrong and 0 wait. A scalar calibrator and equal-capacity exact reader are comparison models. Include matched user swap, frozen state, equal-size scramble, zero and parent actions.",
+  "transfer": "Two predetermined alternating field panels are evaluated through calibrators whose own hit likelihood omitted all positions at which the leader or the actual field was in the respective panel. If exclusion leaves a single class, emit an intercept-only smoothed fallback for interface validation and exclude that outer split from panel evidence. The inherited ranking head is preserved and has seen training labels. This scope is calibrator transfer. Retain original cross-field and PA noninferiority outcomes.",
+  "gates": "For each exact and structured panel use paired worlds and fixed bootstrap. A causal or utility comparator passes only with at least 0.01 absolute utility gain and a strictly positive 95% lower bound. Same-capacity exact noninferiority uses a lower bound strictly greater than -0.025. Fewer than 24 pairs is NOT_RUN for the corresponding panel. Report Brier, false occupancy and top-field accuracy even when gates fail. Prior PA noninferiority and PS06 G4/G5 are unchanged.",
+  "publish": "Publish source, corpus hash, deterministic seed, aggregate metrics and digests only. Local-only fitted weights, dialogue IDs, historical states, forecasts, and witness traces."
+}
