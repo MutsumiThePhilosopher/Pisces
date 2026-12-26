@@ -1,0 +1,18 @@
+{
+  "schema": "pisces.self-model.native-worker-memory/1",
+  "candidate": "0c95d3df8d4b12956363c7a85209eb006f92dd5a",
+  "scope": "Use an isolated synthetic identity, fixed provider responses, the actual native Bash worker and the existing Broker. Observe the active worker RLIMIT_AS only. No real model, ability, deployment or budget changes.",
+  "worker_limit_bytes": 536870912,
+  "arms": {
+    "allocation_failure": {"mapping_bytes": 553648128, "first_exit": 75, "errno": 12, "publication": false},
+    "matched_exit": {"mapping_bytes": 0, "first_exit": 75, "errno": null, "publication": false},
+    "bounded_success": {"mapping_bytes": 8388608, "first_exit": 0, "errno": null, "publication": true}
+  },
+  "thresholds": {
+    "kernel": "The first worker verifies the actual cap. The above-cap virtual mapping yields kernel ENOMEM; the small mapping succeeds and is released without touching pages. The matched exit performs no mapping.",
+    "effects": "Each arm attempts the staged file write once. On a failing terminal it publishes no file and leaves the original independent signed readback unchanged. A successful terminal publishes one file that the independent observer reads.",
+    "recovery": "A subsequent worker in another thread completes a real synthetic file write on the same Host, Journal and grant after the first terminal. No failed staged effect is replayed. Any fixed close request has zero effects. All native actions settle, no reservation remains, and signed Journal replay agrees.",
+    "diagnosis": "Actual ENOMEM plus the checked soft cap distinguish the intervention from the matched exit. The two failing Broker receipts may have the same generic command_error classification. The worker marker grants no new authority."
+  },
+  "limits": "Only one worker is limited by its existing address-space lease. Host-wide physical memory exhaustion, simultaneous worker three-way races and actual model adaptation are out of scope."
+}
