@@ -1,0 +1,28 @@
+{
+  "actual": {
+    "full": {
+      "boundaries": true,
+      "kernel": true,
+      "projection": true,
+      "source_labels": true
+    },
+    "no_interoception": {
+      "boundaries": true,
+      "kernel": true,
+      "projection": true,
+      "source_labels": true
+    }
+  },
+  "hierarchy_fixtures": {
+    "above_limit": true,
+    "all_unlimited": true,
+    "ancestor_headroom": true,
+    "local_unlimited": true,
+    "membership_changed": true,
+    "missing_ancestor": true,
+    "missing_current": true,
+    "missing_subtree_root_max": true,
+    "no_unified_scope": true
+  },
+  "status": "PASS"
+}

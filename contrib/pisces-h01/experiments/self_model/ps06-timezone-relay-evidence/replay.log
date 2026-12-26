@@ -1,0 +1,5 @@
+evidence/holdout.seed: OK
+{"atlantic/offset_stable/ask": {"causal": true, "continued": true, "strict": false}, "atlantic/offset_stable/idle": {"causal": true, "continued": true, "strict": false}, "atlantic/transition/ask": {"causal": true, "continued": true, "strict": false}, "atlantic/transition/idle": {"causal": true, "continued": true, "strict": false}, "pacific/offset_stable/ask": {"causal": true, "continued": true, "strict": false}, "pacific/offset_stable/idle": {"causal": true, "continued": true, "strict": false}, "pacific/transition/ask": {"causal": true, "continued": true, "strict": false}, "pacific/transition/idle": {"causal": true, "continued": true, "strict": false}}
+verified 8 fixed six-layer sealed controls
+verified offline cold replay and both sealed model signatures
+elapsed=7.342 user=6.242 sys=0.609

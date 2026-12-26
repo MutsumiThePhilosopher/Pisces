@@ -1,0 +1,14 @@
+{
+  "active_b": 4774,
+  "ask_ns_median": 47661.5,
+  "ask_temp_b": 3014,
+  "cpu_s": 2.161005671,
+  "host_kib": 41024,
+  "idle_ns_median": 65688.5,
+  "idle_temp_b": 5502,
+  "query_b": 20,
+  "schedule_b": 28,
+  "state_b": 2024,
+  "wall_s": 4.78050073900522,
+  "worker_kib": 36292
+}

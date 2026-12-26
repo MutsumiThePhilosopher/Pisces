@@ -1,0 +1,10 @@
+test_disabled_broadcast (experiments.self_model.storage_pressure_trials.StoragePressure.test_disabled_broadcast) ... ok
+test_disabled_input (experiments.self_model.storage_pressure_trials.StoragePressure.test_disabled_input) ... ok
+test_full (experiments.self_model.storage_pressure_trials.StoragePressure.test_full) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 53.580s
+
+OK
+Reaped 28 adopted children
+elapsed=53.965 user=39.688 sys=12.255

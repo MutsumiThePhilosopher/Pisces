@@ -1,0 +1,19 @@
+{
+  "archive_sha256": "c032dc275b426d10c6971fd0347602665b6e356ec97add1e8891c9c15530dbf9",
+  "replay": {
+    "seals": {
+      "sealed-feedforward.jsonl.gz": "1f61ffc02acce68c57d59287e253343acbcb5a800509cb1cd607d01ed3e69557",
+      "sealed.jsonl.gz": "090dd5d4d29b2736edd3faddd1725b2672118093fc92d139515324a9b682a8e6"
+    },
+    "stable": {
+      "calendars.jsonl.gz": "fed97cc7c246570c825a5e9284ac32c742870ce51936bc3291a194e72f19d832",
+      "model.npz": "0e0d002e30c773c049fe2d7e7566366d15e3b7a9293d264db96b6dd7e722e9f1",
+      "plans.jsonl.gz": "42abb021c51dcf31161dab6c930d76d9f511371279c7a12183ff1eecc30400d8",
+      "verified.json": "eb9e17f3f1656879e15ed7227c2cba38887426fe5d57edbe74ca4624a271e1bc"
+    }
+  },
+  "witnesses": {
+    "sealed-feedforward.jsonl.gz": 8,
+    "sealed.jsonl.gz": 20
+  }
+}
