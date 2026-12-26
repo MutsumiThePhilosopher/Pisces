@@ -1,0 +1,25 @@
+{
+  "checks": {
+    "full": {
+      "boundaries": true,
+      "compatibility": true,
+      "independent_mapping": true,
+      "sample_window": true,
+      "signed_mapping": true,
+      "signed_measurement": true,
+      "unknown_sources": true,
+      "view": true
+    },
+    "no_interoception": {
+      "boundaries": true,
+      "compatibility": true,
+      "independent_mapping": true,
+      "sample_window": true,
+      "signed_mapping": true,
+      "signed_measurement": true,
+      "unknown_sources": true,
+      "view": true
+    }
+  },
+  "status": "PASS"
+}

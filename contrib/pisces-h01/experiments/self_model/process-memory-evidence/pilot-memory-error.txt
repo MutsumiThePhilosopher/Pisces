@@ -1,0 +1,54 @@
+test_full (experiments.self_model.process_memory_trials.ProcessMemoryTrials.test_full) ... ERROR
+
+======================================================================
+ERROR: test_full (experiments.self_model.process_memory_trials.ProcessMemoryTrials.test_full)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/process_memory_trials.py", line 132, in test_full
+    self.trial("full")
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/process_memory_trials.py", line 129, in trial
+    asyncio.run(asyncio.wait_for(run(), timeout=90))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/process_memory_trials.py", line 106, in run
+    await stage("mapped_before_sample")
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/experiments/self_model/process_memory_trials.py", line 87, in stage
+    await gate.compiler.workspace.update()
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/pisces_h01/continuity/workspace.py", line 968, in update
+    self.tasks[name].result()
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/threads.py", line 25, in to_thread
+    return await loop.run_in_executor(None, func_call)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/concurrent/futures/thread.py", line 59, in run
+    result = self.fn(*self.args, **self.kwargs)
+             ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/pisces_h01/continuity/workspace.py", line 900, in consume
+    for ref,entries,ordinal in self._events(name):
+                               ^^^^^^^^^^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/pisces_h01/continuity/workspace.py", line 890, in _events
+    for item in self.j.detail(ident)["facts"]["added"]:
+                ^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/pisces_h01/continuity/journal.py", line 185, in detail
+    return attachment(self.control, self.events[uid(event)]["attachment"])
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Pisces-Integration-NI5/contrib/pisces-h01/pisces_h01/continuity/journal.py", line 126, in attachment
+    raw = f.read(MAX+1)
+          ^^^^^^^^^^^^^
+MemoryError
+
+----------------------------------------------------------------------
+Ran 1 test in 2.260s
+
+FAILED (errors=1)
+Reaped 0 adopted children
+elapsed=2.591 user=2.125 sys=0.738

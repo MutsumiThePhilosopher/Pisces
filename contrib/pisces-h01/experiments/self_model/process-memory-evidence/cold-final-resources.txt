@@ -1,0 +1,14 @@
+test_disabled (experiments.self_model.process_memory_trials.ProcessMemoryTrials.test_disabled) ... ok
+test_full (experiments.self_model.process_memory_trials.ProcessMemoryTrials.test_full) ... ok
+test_T09_actual_limits_pause_resume_and_concurrent_callers (test_soma.Soma.test_T09_actual_limits_pause_resume_and_concurrent_callers) ... ok
+test_T09_simulated_marked_not_objective_and_unknown_missing (test_soma.Soma.test_T09_simulated_marked_not_objective_and_unknown_missing) ... ok
+test_signed_disk_current_unknown_and_stale (test_h02_soma.SomaBridge.test_signed_disk_current_unknown_and_stale) ... ok
+test_full_affinity_view (experiments.self_model.affinity_trials.AffinityTrials.test_full_affinity_view) ... ok
+test_no_self_model_affinity_control (experiments.self_model.affinity_trials.AffinityTrials.test_no_self_model_affinity_control) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 20.924s
+
+OK
+Reaped 7 adopted children
+elapsed=21.346 user=18.192 sys=5.838

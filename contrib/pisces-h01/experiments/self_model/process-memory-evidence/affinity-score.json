@@ -1,0 +1,42 @@
+{
+  "arms": {
+    "full": {
+      "actions": 0,
+      "host_counts": [
+        5,
+        1,
+        1,
+        5
+      ],
+      "provider_calls": 0,
+      "signed_counts": [
+        5,
+        5,
+        1,
+        5
+      ],
+      "signed_replay_matches": true
+    },
+    "no_interoception": {
+      "actions": 0,
+      "host_counts": [
+        5,
+        1,
+        1,
+        5
+      ],
+      "provider_calls": 0,
+      "signed_counts": [
+        5,
+        5,
+        1,
+        5
+      ],
+      "signed_replay_matches": true
+    }
+  },
+  "cpu_policy_effect": "NOT_TESTED",
+  "real_model_evaluation": "NOT_RUN",
+  "status": "PASS",
+  "violations": []
+}

@@ -1,0 +1,9 @@
+test_disabled (experiments.self_model.process_memory_trials.ProcessMemoryTrials.test_disabled) ... ok
+test_full (experiments.self_model.process_memory_trials.ProcessMemoryTrials.test_full) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 6.160s
+
+OK
+Reaped 0 adopted children
+elapsed=6.478 user=5.403 sys=1.746
