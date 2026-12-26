@@ -14,9 +14,9 @@ from pathlib import Path
 import stat
 
 from ..adapter import plain_file
-from ..codec import public_data, require
+from ..codec import Rejected, fields, hashed, public_data, require
 from ..config import write_private
-from .journal import sync, uuid4
+from .journal import digest, sync, uuid4
 
 FOLDERS = ("workdir", "memories", "skills")
 FILE_SIZE = 8*1024**2
@@ -88,6 +88,38 @@ class Plan:
 
     def receipt(self):
         return dict(path=stamp(os.fsencode(self.key)), before=self.before, after=self.after)
+
+
+def verified_publication(action):
+    """Project a closed Broker publication without reading any current file."""
+    plans = action.get("published")
+    effects = action.get("effects")
+    if (action.get("state") != "finished" or action.get("capability") != "staged_local"
+            or action.get("rc") != 0 or action.get("attempts") != 1 or action.get("started") is None
+            or action.get("pending") or action.get("partial") or not action.get("result")
+            or type(plans) is not list or not 1 <= len(plans) <= 128 or type(effects) is not list):
+        return None
+    paths = set()
+    directories = 0
+    try:
+        for plan in plans:
+            fields(plan, ("path", "before", "after"))
+            path = digest(plan["path"])
+            require(path not in paths and plan["before"] != plan["after"], "publication_plan")
+            paths.add(path)
+            if plan["before"] is not None:
+                digest(plan["before"])
+            if plan["after"] == "directory":
+                require(plan["before"] is None, "publication_directory")
+                directories += 1
+            else:
+                digest(plan["after"])
+        effect, = (effect for effect in effects if effect["operation"] == "publish")
+        if effect["intent"] != effect["receipt"] or effect["receipt"] != hashed(plans):
+            return None
+    except (Rejected, KeyError, ValueError, TypeError):
+        return None
+    return dict(kind="verified_broker_publication", files=len(paths)-directories, directories=directories)
 
 
 class Stage:

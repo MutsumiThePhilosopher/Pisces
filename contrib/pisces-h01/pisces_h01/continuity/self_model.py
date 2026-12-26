@@ -6,6 +6,7 @@ from ..codec import Rejected, key
 from ..runtime import reading
 from .dynamics_soma import latest
 from .journal import parents
+from .stage import verified_publication
 
 SCHEMA = "pisces.self-model/1"
 KIND = "common_self_regulation"
@@ -330,13 +331,15 @@ def recent_operation(g):
         unit = j.get("unit", row.data["request"])
         if not unit or unit.data.get("fence") != row.data["fence"]:
             continue
+        operation = dict(state=row.data["state"], receipt=ref)
+        if publication := verified_publication(row.data):
+            operation["publication"] = publication
         for effect in row.data.get("effects", ()):
             read_ref = (effect.get("read") or {}).get("ref")
             if read_ref and (result := directly_read_effect(g, ident, read_ref)):
-                return dict(state=row.data["state"], receipt=ref, effect=result)
+                return dict(operation, effect=result)
         unstarted = row.data.get("attempts") == 0 and row.data.get("reason") == "unstarted_slice_closed"
-        return dict(state=row.data["state"], receipt=ref,
-                    effect={"attribution":"none_dispatched" if unstarted else "unbound"})
+        return dict(operation, effect={"attribution":"none_dispatched" if unstarted else "unbound"})
     return None
 
 
