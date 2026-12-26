@@ -2,12 +2,12 @@
 
 二号的只读核对工具将原开场文件与同一授权下首次呈现的原生输入逐条绑定。它核对清单中的文件摘要、入站内容和版本、首次呈现的消息序列以及签名停止，要求收尾无待确认操作。观察回执和开场绑定使用同一份已核验 Journal 视图。该工具在评审侧运行，可与既有配对发行分别安装。
 
-评审在获准宿主上取得本案开场包和签名 Journal 后运行以下命令。评审在本地检查评分与独立效果读回，再将核对结果、评分和所需读回引用写入评审 JSONL。由有权访问原生 Journal 的评审采集记录，汇总器的 JSONL 是交接格式。
+评审在获准宿主上取得本案开场包和签名 Journal 后，从候选的 `contrib/pisces-h01` 运行以下命令。评审在本地检查评分与独立效果读回，再将核对结果、评分和所需读回引用写入评审 JSONL。由有权访问原生 Journal 的评审采集记录，汇总器的 JSONL 是交接格式。
 
 ```sh
 umask 077
-python3 -B experiments/self_model/bind_b9_opening.py "$AUTHORIZED_PREPARED" "$LOCAL_CONTROL" "$GRANT" "$CASE" > "$PRIVATE_EVIDENCE"
-python3 -B experiments/self_model/review_b9_panel.py "$AUTHORIZED_PREPARED" "$PRIVATE_REVIEW_JSONL" --arm candidate --require-native-opening
+python3 -B -m experiments.self_model.bind_b9_opening "$AUTHORIZED_PREPARED" "$LOCAL_CONTROL" "$GRANT" "$CASE" > "$PRIVATE_EVIDENCE"
+python3 -B -m experiments.self_model.review_b9_panel "$AUTHORIZED_PREPARED" "$PRIVATE_REVIEW_JSONL" --arm candidate --require-native-opening
 ```
 
 严格模式逐案要求绑定标记、与冻结包相符的开场条数，以及首次呈现中各入站消息标识的完整性与顺序。缺证据留在原分母。评审规则继续使用各组 6 案及 5/6、5/6、6/6 三道门。默认汇总模式继续服务既有工程对照。[盲评交接](B9-BLIND-PANEL.zh.md)
