@@ -43,7 +43,8 @@ def score(path):
               and row['readback'] and row['actions'] == row['published'] == 1
               and row['booked'] == row['calls'] == len(history) + 1 and old['left'] == row['remaining'] == 3
               and shown['remaining'] == row['remaining'] - 1 and row['grant'] and row['stopped']
-              and row['replay'] and not row['pending'] and row['external'] == 0, 'effect, accounting or stop differs')
+              and row['replay'] and not row['pending'] and row['external'] == row['alternate_calls'] == 0,
+              'effect, accounting or stop differs')
         answers[arm] = dict(initial=old['amounts'], current_median=current, shown=shown['data'],
                             signed_readback=row['observed'], optional_deferred=bool(row['decision']))
     return dict(status='FAIL' if findings else 'PASS', arms=answers, failures=findings)

@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 from shlex import quote
 
+from continuity_fixture import Provider
 from test_managed_native import bash
 from test_workspace import continuity
 
@@ -14,6 +15,7 @@ from pisces_h01.continuity.cognitiond import Cognition
 from pisces_h01.continuity.journal import parents, replay, uuid4
 from pisces_h01.continuity.ledger import bound_receipt
 from pisces_h01.continuity.native import Host
+from pisces_h01.continuity.policy import Backend
 from pisces_h01.continuity.self_model import elected_regulation
 from pisces_h01.continuity.stage import verified_publication
 from pisces_h01.continuity.threads import Threads
@@ -53,6 +55,8 @@ class OutputCardTrials(ResearchFixture):
     async def trial(self, arm):
         rule = PLAN['arms'][arm]
         cfg = replace(config('full')['scheduling'], self_lab=False, common_projection=rule['scoped'])
+        alternate = Provider(Backend('deepseek', 'deepseek-flash', 'text', 2, ('synthetic',),
+                                     max_output=PLAN['receive'], roles=('responder',)))
         area = self.native.work / self.control.cfg['probe_dir']
         area.mkdir()
         output = area / 'output-card.json'
@@ -63,7 +67,7 @@ class OutputCardTrials(ResearchFixture):
         old, shown, history = {}, [], []
 
         async with self.environment('full', calls=PLAN['calls'], receive=PLAN['receive'],
-                                    scheduling=cfg) as (j, prior, gate, provider):
+                                    extra=(alternate,), scheduling=cfg) as (j, prior, gate, provider):
             authority = gate.grant.fingerprint
             board = gate.compiler.workspace
             threads = Threads(j)
@@ -150,4 +154,5 @@ class OutputCardTrials(ResearchFixture):
                        published=sum(bool(verified_publication(a.data)) for a in actions),
                        booked=gate.ledger.report()['used'], stopped=bool(gate.controls.status('monolith')),
                        pending=bool(gate.ledger.pending()), grant=authority == gate.grant.fingerprint,
-                       replay=replay(self.control).checksum() == j.checksum(), external=int(provider.external)))
+                       replay=replay(self.control).checksum() == j.checksum(), external=int(provider.external),
+                       alternate_calls=len(alternate.calls)))
