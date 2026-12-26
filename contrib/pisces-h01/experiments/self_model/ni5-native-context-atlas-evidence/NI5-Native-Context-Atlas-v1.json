@@ -1,0 +1,23 @@
+{
+  "study":"NI5-Native-Context-Atlas-v1",
+  "worlds":{"stdlib":["arithmetic","ledger","plist","statistics"],"packages":["model","yaml","requirement","address"]},
+  "traced_roots":{"stdlib":["decimal","fractions","numbers","statistics","sqlite3","plistlib","xml"],"packages":["pydantic","pydantic_core","annotated_types","typing_inspection","yaml","packaging","yarl","multidict","propcache"]},
+  "seeds":[101,203,307],
+  "catalog_variants":[0,1],
+  "past_variants":[2,3,4,5,6,7,8,9],
+  "target_variants":[24,25,26,27,28,29,30,31],
+  "archive_bytes":64,
+  "payload_budget":65536,
+  "capacity_quantum":256,
+  "inventory_limit":24,
+  "bootstrap_draws":6000,
+  "bootstrap_seed":842631,
+  "minimum_gain":0.05,
+  "noninferior_margin":0.025,
+  "background_price":0.3333333333333333,
+  "posterior_sharpness":12,
+  "design":"New public installed software tasks, inventory frozen using only two early calibration workloads per profile. Forecasts remain N-closed. Each arm shares the same live source-size cues, capped payload, public four-prototype atlas, and anonymous target envelope. Current task and every request outcome first execute after plans lock. Auxiliary readout compares the earlier direct per-file history lift with the same encoded receipt. No training or calibration on targets.",
+  "encoding":"Use the existing 64 B count sketch and literal budget. Known catalogue is given before historical writing; filter to known source objects at write and never retrieve historical objects. The atlas is public numeric likelihoods smoothed from two held-before-history calibration traces per profile. Recall the latent profile from cosine agreement of anonymous remembered frequency with four atlas columns, use a softmax with strength 12, and mix the public columns into probabilities. Zero evidence gives the exact uniform prior. Correct and matched swap have six genuine profile operations and two shared background operations.",
+  "action":"Permit not warming the full byte budget. Maximize expected critical-path bytes saved minus one third of prewarm bytes, under the original 64 KiB fully cached object bound. Equal-budget correct, swap, zero, freeze, shuffled, equal-size literal, and direct posterior arms share the byte cost. Also retain an unpriced current prior with independently optimized equal-budget prewarm, and empty, so restricting prewarm cannot artificially weaken the zero reference. Report foreground and combined absolute resources.",
+  "gates":"Keep the earlier 5-point normalized paired positive interval and per-seed direction for foreground bytes and reads over zero, matched swap, and shuffle. Also require the same benefit over unpriced current prior. Same-capacity literal margins remain 2.5 points. Separate net-cost weighted tradeoff, workload scope, real seven-day PS06 and production. Cluster bootstrap by whole software profile."
+}

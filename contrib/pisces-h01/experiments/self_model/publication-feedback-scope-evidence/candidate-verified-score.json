@@ -1,0 +1,27 @@
+{
+  "arms": {
+    "no_feedback": {
+      "capture": true,
+      "effects": true,
+      "feedback": true,
+      "initial": true,
+      "scope": true
+    },
+    "overlap": {
+      "capture": true,
+      "effects": true,
+      "feedback": true,
+      "initial": true,
+      "scope": true
+    },
+    "superseded": {
+      "capture": true,
+      "effects": true,
+      "feedback": true,
+      "initial": true,
+      "scope": true,
+      "superseded": true
+    }
+  },
+  "status": "PASS"
+}

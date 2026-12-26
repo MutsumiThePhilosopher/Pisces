@@ -1,0 +1,64 @@
+test_no_feedback (experiments.self_model.publication_feedback_scope_trials.PublicationFeedbackScope.test_no_feedback) ... ERROR
+test_superseded (experiments.self_model.publication_feedback_scope_trials.PublicationFeedbackScope.test_superseded) ... FAIL
+
+======================================================================
+ERROR: test_no_feedback (experiments.self_model.publication_feedback_scope_trials.PublicationFeedbackScope.test_no_feedback)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-publication-feedback-scope-20261226.KlwwWJ/baseline/contrib/pisces-h01/experiments/self_model/publication_feedback_scope_trials.py", line 184, in test_no_feedback
+    self.exercise("no_feedback")
+  File "/workspace/scratch/pisces-publication-feedback-scope-20261226.KlwwWJ/baseline/contrib/pisces-h01/experiments/self_model/publication_feedback_scope_trials.py", line 176, in exercise
+    asyncio.run(asyncio.wait_for(run(), 120))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-publication-feedback-scope-20261226.KlwwWJ/baseline/contrib/pisces-h01/experiments/self_model/publication_feedback_scope_trials.py", line 154, in run
+    results = [await follow(host, task, path)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-publication-feedback-scope-20261226.KlwwWJ/baseline/contrib/pisces-h01/experiments/self_model/publication_feedback_scope_trials.py", line 118, in follow
+    job, = response.jobs
+    ^^^^
+ValueError: not enough values to unpack (expected 1, got 0)
+
+======================================================================
+FAIL: test_superseded (experiments.self_model.publication_feedback_scope_trials.PublicationFeedbackScope.test_superseded)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-publication-feedback-scope-20261226.KlwwWJ/baseline/contrib/pisces-h01/experiments/self_model/publication_feedback_scope_trials.py", line 187, in test_superseded
+    self.exercise("superseded")
+  File "/workspace/scratch/pisces-publication-feedback-scope-20261226.KlwwWJ/baseline/contrib/pisces-h01/experiments/self_model/publication_feedback_scope_trials.py", line 176, in exercise
+    asyncio.run(asyncio.wait_for(run(), 120))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-publication-feedback-scope-20261226.KlwwWJ/baseline/contrib/pisces-h01/experiments/self_model/publication_feedback_scope_trials.py", line 152, in run
+    traced["fresh_first_omitted"] = show(first_thread)[0] is None
+                                    ^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-publication-feedback-scope-20261226.KlwwWJ/baseline/contrib/pisces-h01/experiments/self_model/publication_feedback_scope_trials.py", line 101, in show
+    self.assertIsNotNone(result)
+AssertionError: unexpectedly None
+
+----------------------------------------------------------------------
+Ran 2 tests in 38.997s
+
+FAILED (failures=1, errors=1)
+Reaped 21 adopted children
+elapsed=39.457 user=27.545 sys=8.428

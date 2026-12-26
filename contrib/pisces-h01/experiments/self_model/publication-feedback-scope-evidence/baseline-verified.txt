@@ -1,0 +1,10 @@
+test_no_feedback (experiments.self_model.publication_feedback_scope_trials.PublicationFeedbackScope.test_no_feedback) ... ok
+test_overlap (experiments.self_model.publication_feedback_scope_trials.PublicationFeedbackScope.test_overlap) ... ok
+test_superseded (experiments.self_model.publication_feedback_scope_trials.PublicationFeedbackScope.test_superseded) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 135.282s
+
+OK
+Reaped 50 adopted children
+elapsed=135.962 user=69.790 sys=20.883

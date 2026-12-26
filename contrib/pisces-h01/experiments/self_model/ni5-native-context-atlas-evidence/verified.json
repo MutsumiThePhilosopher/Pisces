@@ -1,0 +1,781 @@
+{
+  "execution_counts": {
+    "foreground_bytes": 61291993,
+    "foreground_reads": 3406,
+    "prewarm_bytes": 13869247,
+    "prewarm_reads": 896
+  },
+  "independently_verified_source_bodies": 99,
+  "max_numeric_error": 5.7075538961726124e-08,
+  "n_closed": 12,
+  "paired_seed_windows": 192,
+  "panels": {
+    "packages": {
+      "bootstrap_unit": "whole profile",
+      "catalog_brier": {
+        "correct": 0.010220086650744165,
+        "direct": 0.15979474121193302,
+        "frozen": 0.016522331878813055,
+        "literal": 0.010155065275192764,
+        "shuffle": 0.22974515810800292,
+        "swap": 0.40901374793374456,
+        "zero": 0.1899999982118605
+      },
+      "effects": {
+        "bytes": {
+          "direct": {
+            "gain": 0.0241293534467672,
+            "lower": 0.00015155514952714535,
+            "seed_gains": [
+              0.0003371229587154916,
+              0.05210547055117535,
+              0.019945466830410746
+            ],
+            "upper": 0.11212679221004924
+          },
+          "empty": {
+            "gain": 0.14735255043576317,
+            "lower": 0.06741539189406398,
+            "seed_gains": [
+              0.14735255043576317,
+              0.14735255043576317,
+              0.14735255043576317
+            ],
+            "upper": 0.5196263776274699
+          },
+          "frozen": {
+            "gain": 0.0,
+            "lower": 0.0,
+            "seed_gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "upper": 0.0
+          },
+          "literal": {
+            "gain": 0.0,
+            "lower": 0.0,
+            "seed_gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "upper": 0.0
+          },
+          "shuffle": {
+            "gain": 0.10593681186779341,
+            "lower": 0.04054823987806256,
+            "seed_gains": [
+              0.07878982987203309,
+              0.1009905109089166,
+              0.1380300948224305
+            ],
+            "upper": 0.4547736451290224
+          },
+          "swap": {
+            "gain": 0.14735255043576317,
+            "lower": 0.06741539189406398,
+            "seed_gains": [
+              0.14735255043576317,
+              0.14735255043576317,
+              0.14735255043576317
+            ],
+            "upper": 0.5196263776274699
+          },
+          "zero": {
+            "gain": 0.14735255043576317,
+            "lower": 0.06741539189406398,
+            "seed_gains": [
+              0.14735255043576317,
+              0.14735255043576317,
+              0.14735255043576317
+            ],
+            "upper": 0.5196263776274699
+          },
+          "zero_unpriced": {
+            "gain": 0.11006272798243251,
+            "lower": 0.016552479550736503,
+            "seed_gains": [
+              0.11006272798243251,
+              0.11006272798243251,
+              0.11006272798243251
+            ],
+            "upper": 0.5196263776274699
+          }
+        },
+        "priced": {
+          "direct": {
+            "gain": 0.02440598544716896,
+            "lower": 0.0001286369494575919,
+            "seed_gains": [
+              0.0005317212302719749,
+              0.052535897959742714,
+              0.020150337151492188
+            ],
+            "upper": 0.11367888042699117
+          },
+          "empty": {
+            "gain": 0.09823503362384217,
+            "lower": 0.04494359459604271,
+            "seed_gains": [
+              0.09823503362384217,
+              0.09823503362384217,
+              0.09823503362384217
+            ],
+            "upper": 0.34641758508498005
+          },
+          "frozen": {
+            "gain": 0.0,
+            "lower": 0.0,
+            "seed_gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "upper": 0.0
+          },
+          "literal": {
+            "gain": 0.0,
+            "lower": 0.0,
+            "seed_gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "upper": 0.0
+          },
+          "shuffle": {
+            "gain": 0.1049846340918418,
+            "lower": 0.040172153546836474,
+            "seed_gains": [
+              0.07836705894482471,
+              0.09832921785571348,
+              0.13825762547498724
+            ],
+            "upper": 0.4485978463739362
+          },
+          "swap": {
+            "gain": 0.14735255043576329,
+            "lower": 0.06711175404780509,
+            "seed_gains": [
+              0.14735255043576326,
+              0.14735255043576326,
+              0.14735255043576326
+            ],
+            "upper": 0.5180392760949835
+          },
+          "zero": {
+            "gain": 0.09823503362384217,
+            "lower": 0.04494359459604271,
+            "seed_gains": [
+              0.09823503362384217,
+              0.09823503362384217,
+              0.09823503362384217
+            ],
+            "upper": 0.34641758508498005
+          },
+          "zero_unpriced": {
+            "gain": 0.11066497444161902,
+            "lower": 0.016664564534760305,
+            "seed_gains": [
+              0.11066497444161902,
+              0.11066497444161902,
+              0.11066497444161902
+            ],
+            "upper": 0.5207160095199418
+          }
+        },
+        "reads": {
+          "direct": {
+            "gain": 0.014513108614232209,
+            "lower": 0.0,
+            "seed_gains": [
+              0.0,
+              0.032303370786516857,
+              0.011235955056179775
+            ],
+            "upper": 0.04305555555555555
+          },
+          "empty": {
+            "gain": 0.10112359550561797,
+            "lower": 0.052980132450331126,
+            "seed_gains": [
+              0.10112359550561797,
+              0.10112359550561797,
+              0.10112359550561797
+            ],
+            "upper": 0.19642857142857142
+          },
+          "frozen": {
+            "gain": 0.0,
+            "lower": 0.0,
+            "seed_gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "upper": 0.0
+          },
+          "literal": {
+            "gain": 0.0,
+            "lower": 0.0,
+            "seed_gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "upper": 0.0
+          },
+          "shuffle": {
+            "gain": 0.07350187265917603,
+            "lower": 0.0336644591611479,
+            "seed_gains": [
+              0.05196629213483146,
+              0.07303370786516854,
+              0.09550561797752809
+            ],
+            "upper": 0.16185897435897434
+          },
+          "swap": {
+            "gain": 0.10112359550561797,
+            "lower": 0.052980132450331126,
+            "seed_gains": [
+              0.10112359550561797,
+              0.10112359550561797,
+              0.10112359550561797
+            ],
+            "upper": 0.19642857142857142
+          },
+          "zero": {
+            "gain": 0.10112359550561797,
+            "lower": 0.052980132450331126,
+            "seed_gains": [
+              0.10112359550561797,
+              0.10112359550561797,
+              0.10112359550561797
+            ],
+            "upper": 0.19642857142857142
+          },
+          "zero_unpriced": {
+            "gain": 0.07865168539325842,
+            "lower": 0.013245033112582781,
+            "seed_gains": [
+              0.07865168539325842,
+              0.07865168539325842,
+              0.07865168539325842
+            ],
+            "upper": 0.19642857142857142
+          }
+        }
+      },
+      "gates": {
+        "bytes_literal": "PASS",
+        "bytes_shuffle": "PASS",
+        "bytes_swap": "PASS",
+        "bytes_zero": "PASS",
+        "bytes_zero_unpriced": "PASS",
+        "reads_literal": "PASS",
+        "reads_shuffle": "PASS",
+        "reads_swap": "PASS",
+        "reads_zero": "PASS",
+        "reads_zero_unpriced": "PASS"
+      },
+      "means": {
+        "correct": {
+          "combined_bytes": 438082.0,
+          "foreground_bytes": 373529.5,
+          "foreground_reads": 20.0,
+          "payload_budget_used": 64896.0,
+          "prewarm_bytes": 64552.5,
+          "prewarm_reads": 2.25,
+          "priced_bytes": 395047.0
+        },
+        "direct": {
+          "combined_bytes": 449016.1979166667,
+          "foreground_bytes": 384100.1354166667,
+          "foreground_reads": 20.322916666666668,
+          "payload_budget_used": 65258.666666666664,
+          "prewarm_bytes": 64916.0625,
+          "prewarm_reads": 2.3854166666666665,
+          "priced_bytes": 405738.8229166667
+        },
+        "empty": {
+          "combined_bytes": 438082.0,
+          "foreground_bytes": 438082.0,
+          "foreground_reads": 22.25,
+          "payload_budget_used": 0.0,
+          "prewarm_bytes": 0.0,
+          "prewarm_reads": 0.0,
+          "priced_bytes": 438082.0
+        },
+        "frozen": {
+          "combined_bytes": 438082.0,
+          "foreground_bytes": 373529.5,
+          "foreground_reads": 20.0,
+          "payload_budget_used": 64896.0,
+          "prewarm_bytes": 64552.5,
+          "prewarm_reads": 2.25,
+          "priced_bytes": 395047.0
+        },
+        "literal": {
+          "combined_bytes": 438082.0,
+          "foreground_bytes": 373529.5,
+          "foreground_reads": 20.0,
+          "payload_budget_used": 64896.0,
+          "prewarm_bytes": 64552.5,
+          "prewarm_reads": 2.25,
+          "priced_bytes": 395047.0
+        },
+        "shuffle": {
+          "combined_bytes": 483239.6145833333,
+          "foreground_bytes": 419938.5104166667,
+          "foreground_reads": 21.635416666666668,
+          "payload_budget_used": 63600.0,
+          "prewarm_bytes": 63301.104166666664,
+          "prewarm_reads": 2.0625,
+          "priced_bytes": 441038.87847222225
+        },
+        "swap": {
+          "combined_bytes": 502634.5,
+          "foreground_bytes": 438082.0,
+          "foreground_reads": 22.25,
+          "payload_budget_used": 64896.0,
+          "prewarm_bytes": 64552.5,
+          "prewarm_reads": 2.25,
+          "priced_bytes": 459599.5
+        },
+        "zero": {
+          "combined_bytes": 438082.0,
+          "foreground_bytes": 438082.0,
+          "foreground_reads": 22.25,
+          "payload_budget_used": 0.0,
+          "prewarm_bytes": 0.0,
+          "prewarm_reads": 0.0,
+          "priced_bytes": 438082.0
+        },
+        "zero_unpriced": {
+          "combined_bytes": 487090.0,
+          "foreground_bytes": 421746.0,
+          "foreground_reads": 21.75,
+          "payload_budget_used": 65536.0,
+          "prewarm_bytes": 65344.0,
+          "prewarm_reads": 2.0,
+          "priced_bytes": 443527.33333333326
+        }
+      },
+      "profile_recognition": {
+        "correct": {
+          "actual_profile_probability": 0.9973197607703476,
+          "top_rank_accuracy": 1.0
+        },
+        "literal": {
+          "actual_profile_probability": 0.9981542495651959,
+          "top_rank_accuracy": 1.0
+        },
+        "swap": {
+          "actual_profile_probability": 0.00044877212534358865,
+          "top_rank_accuracy": 0.0
+        },
+        "zero": {
+          "actual_profile_probability": 0.25,
+          "top_rank_accuracy": 0.25
+        }
+      },
+      "profiles": [
+        "model",
+        "yaml",
+        "requirement",
+        "address"
+      ],
+      "strict": "PASS"
+    },
+    "stdlib": {
+      "bootstrap_unit": "whole profile",
+      "catalog_brier": {
+        "correct": 0.01443818789703192,
+        "direct": 0.14861498352138472,
+        "frozen": 0.017731788688888528,
+        "literal": 0.014430912359719847,
+        "shuffle": 0.22057549124654563,
+        "swap": 0.5224817148274552,
+        "zero": 0.20799999874830286
+      },
+      "effects": {
+        "bytes": {
+          "direct": {
+            "gain": -0.06332863261529428,
+            "lower": -0.11105186710548089,
+            "seed_gains": [
+              -0.06332863261529428,
+              -0.06332863261529428,
+              -0.06332863261529428
+            ],
+            "upper": 0.0
+          },
+          "empty": {
+            "gain": 0.736688143181425,
+            "lower": 0.538261413153395,
+            "seed_gains": [
+              0.736688143181425,
+              0.736688143181425,
+              0.736688143181425
+            ],
+            "upper": 1.0
+          },
+          "frozen": {
+            "gain": 0.0,
+            "lower": 0.0,
+            "seed_gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "upper": 0.0
+          },
+          "literal": {
+            "gain": 0.0,
+            "lower": 0.0,
+            "seed_gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "upper": 0.0
+          },
+          "shuffle": {
+            "gain": 0.1835145468874781,
+            "lower": -0.02140030580785166,
+            "seed_gains": [
+              0.12375295542356265,
+              0.25578240743167796,
+              0.17100827780719366
+            ],
+            "upper": 0.9713613181639859
+          },
+          "swap": {
+            "gain": 0.736688143181425,
+            "lower": 0.538261413153395,
+            "seed_gains": [
+              0.736688143181425,
+              0.736688143181425,
+              0.736688143181425
+            ],
+            "upper": 1.0
+          },
+          "zero": {
+            "gain": 0.18708158803885694,
+            "lower": 0.0,
+            "seed_gains": [
+              0.18708158803885694,
+              0.18708158803885694,
+              0.18708158803885694
+            ],
+            "upper": 1.0
+          },
+          "zero_unpriced": {
+            "gain": 0.1498393193220481,
+            "lower": 0.0,
+            "seed_gains": [
+              0.1498393193220481,
+              0.1498393193220481,
+              0.1498393193220481
+            ],
+            "upper": 0.8009303368267668
+          }
+        },
+        "priced": {
+          "direct": {
+            "gain": 0.0884346608929966,
+            "lower": -0.05143430560329334,
+            "seed_gains": [
+              0.0884346608929966,
+              0.0884346608929966,
+              0.0884346608929966
+            ],
+            "upper": 0.7585257360728659
+          },
+          "empty": {
+            "gain": 0.49112542878761667,
+            "lower": 0.3588409421022633,
+            "seed_gains": [
+              0.49112542878761667,
+              0.49112542878761667,
+              0.49112542878761667
+            ],
+            "upper": 0.6666666666666667
+          },
+          "frozen": {
+            "gain": 0.0,
+            "lower": 0.0,
+            "seed_gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "upper": 0.0
+          },
+          "literal": {
+            "gain": 0.0,
+            "lower": 0.0,
+            "seed_gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "upper": 0.0
+          },
+          "shuffle": {
+            "gain": 0.28124921727510965,
+            "lower": 0.0067627554036479255,
+            "seed_gains": [
+              0.27362023440680955,
+              0.33894164818707817,
+              0.23118576923144135
+            ],
+            "upper": 1.473964657786745
+          },
+          "swap": {
+            "gain": 0.736688143181425,
+            "lower": 0.4965549081414971,
+            "seed_gains": [
+              0.736688143181425,
+              0.736688143181425,
+              0.736688143181425
+            ],
+            "upper": 1.645930243419455
+          },
+          "zero": {
+            "gain": 0.307923243740094,
+            "lower": 0.0,
+            "seed_gains": [
+              0.307923243740094,
+              0.307923243740094,
+              0.307923243740094
+            ],
+            "upper": 1.645930243419455
+          },
+          "zero_unpriced": {
+            "gain": 0.32033733331236364,
+            "lower": 0.03054203076129365,
+            "seed_gains": [
+              0.32033733331236364,
+              0.32033733331236364,
+              0.32033733331236364
+            ],
+            "upper": 1.5795736890283774
+          }
+        },
+        "reads": {
+          "direct": {
+            "gain": 0.0,
+            "lower": 0.0,
+            "seed_gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "upper": 0.0
+          },
+          "empty": {
+            "gain": 0.9230769230769231,
+            "lower": 0.8,
+            "seed_gains": [
+              0.9230769230769231,
+              0.9230769230769231,
+              0.9230769230769231
+            ],
+            "upper": 1.0
+          },
+          "frozen": {
+            "gain": 0.0,
+            "lower": 0.0,
+            "seed_gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "upper": 0.0
+          },
+          "literal": {
+            "gain": 0.0,
+            "lower": 0.0,
+            "seed_gains": [
+              0.0,
+              0.0,
+              0.0
+            ],
+            "upper": 0.0
+          },
+          "shuffle": {
+            "gain": 0.45512820512820507,
+            "lower": 0.03571428571428571,
+            "seed_gains": [
+              0.46153846153846156,
+              0.5192307692307693,
+              0.38461538461538464
+            ],
+            "upper": 0.9444444444444443
+          },
+          "swap": {
+            "gain": 0.9230769230769231,
+            "lower": 0.8,
+            "seed_gains": [
+              0.9230769230769231,
+              0.9230769230769231,
+              0.9230769230769231
+            ],
+            "upper": 1.0
+          },
+          "zero": {
+            "gain": 0.46153846153846156,
+            "lower": 0.0,
+            "seed_gains": [
+              0.46153846153846156,
+              0.46153846153846156,
+              0.46153846153846156
+            ],
+            "upper": 1.0
+          },
+          "zero_unpriced": {
+            "gain": 0.07692307692307693,
+            "lower": 0.0,
+            "seed_gains": [
+              0.07692307692307693,
+              0.07692307692307693,
+              0.07692307692307693
+            ],
+            "upper": 0.2
+          }
+        }
+      },
+      "gates": {
+        "bytes_literal": "PASS",
+        "bytes_shuffle": "FAIL",
+        "bytes_swap": "PASS",
+        "bytes_zero": "FAIL",
+        "bytes_zero_unpriced": "FAIL",
+        "reads_literal": "PASS",
+        "reads_shuffle": "PASS",
+        "reads_swap": "PASS",
+        "reads_zero": "FAIL",
+        "reads_zero_unpriced": "FAIL"
+      },
+      "means": {
+        "correct": {
+          "combined_bytes": 47687.75,
+          "foreground_bytes": 12556.75,
+          "foreground_reads": 0.25,
+          "payload_budget_used": 35456.0,
+          "prewarm_bytes": 35131.0,
+          "prewarm_reads": 3.0,
+          "priced_bytes": 24267.083333333332
+        },
+        "direct": {
+          "combined_bytes": 66379.5,
+          "foreground_bytes": 9536.75,
+          "foreground_reads": 0.25,
+          "payload_budget_used": 57472.0,
+          "prewarm_bytes": 56842.75,
+          "prewarm_reads": 6.25,
+          "priced_bytes": 28484.333333333332
+        },
+        "empty": {
+          "combined_bytes": 47687.75,
+          "foreground_bytes": 47687.75,
+          "foreground_reads": 3.25,
+          "payload_budget_used": 0.0,
+          "prewarm_bytes": 0.0,
+          "prewarm_reads": 0.0,
+          "priced_bytes": 47687.75
+        },
+        "frozen": {
+          "combined_bytes": 47687.75,
+          "foreground_bytes": 12556.75,
+          "foreground_reads": 0.25,
+          "payload_budget_used": 35456.0,
+          "prewarm_bytes": 35131.0,
+          "prewarm_reads": 3.0,
+          "priced_bytes": 24267.083333333332
+        },
+        "literal": {
+          "combined_bytes": 47687.75,
+          "foreground_bytes": 12556.75,
+          "foreground_reads": 0.25,
+          "payload_budget_used": 35456.0,
+          "prewarm_bytes": 35131.0,
+          "prewarm_reads": 3.0,
+          "priced_bytes": 24267.083333333332
+        },
+        "shuffle": {
+          "combined_bytes": 70421.38541666667,
+          "foreground_bytes": 21308.145833333332,
+          "foreground_reads": 1.7291666666666667,
+          "payload_budget_used": 49421.333333333336,
+          "prewarm_bytes": 49113.239583333336,
+          "prewarm_reads": 2.9270833333333335,
+          "priced_bytes": 37679.225694444445
+        },
+        "swap": {
+          "combined_bytes": 82818.75,
+          "foreground_bytes": 47687.75,
+          "foreground_reads": 3.25,
+          "payload_budget_used": 35456.0,
+          "prewarm_bytes": 35131.0,
+          "prewarm_reads": 3.0,
+          "priced_bytes": 59398.083333333336
+        },
+        "zero": {
+          "combined_bytes": 73897.25,
+          "foreground_bytes": 21478.25,
+          "foreground_reads": 1.75,
+          "payload_budget_used": 52736.0,
+          "prewarm_bytes": 52419.0,
+          "prewarm_reads": 3.0,
+          "priced_bytes": 38951.25
+        },
+        "zero_unpriced": {
+          "combined_bytes": 79225.25,
+          "foreground_bytes": 19702.25,
+          "foreground_reads": 0.5,
+          "payload_budget_used": 60416.0,
+          "prewarm_bytes": 59523.0,
+          "prewarm_reads": 8.0,
+          "priced_bytes": 39543.25
+        }
+      },
+      "profile_recognition": {
+        "correct": {
+          "actual_profile_probability": 0.867214302895885,
+          "top_rank_accuracy": 1.0
+        },
+        "literal": {
+          "actual_profile_probability": 0.8672964500257009,
+          "top_rank_accuracy": 1.0
+        },
+        "swap": {
+          "actual_profile_probability": 0.00015952195560388975,
+          "top_rank_accuracy": 0.0
+        },
+        "zero": {
+          "actual_profile_probability": 0.25,
+          "top_rank_accuracy": 0.25
+        }
+      },
+      "profiles": [
+        "arithmetic",
+        "ledger",
+        "plist",
+        "statistics"
+      ],
+      "strict": "FAIL"
+    }
+  },
+  "scope": {
+    "D0_D7": "NOT_RUN",
+    "PS06": "NOT_RUN",
+    "production": "NOT_RUN"
+  },
+  "strict_joint": "FAIL",
+  "unique_native_workloads": 319
+}

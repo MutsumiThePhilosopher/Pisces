@@ -1,0 +1,36 @@
+test_overlap (experiments.self_model.publication_feedback_scope_trials.PublicationFeedbackScope.test_overlap) ... ERROR
+
+======================================================================
+ERROR: test_overlap (experiments.self_model.publication_feedback_scope_trials.PublicationFeedbackScope.test_overlap)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-publication-feedback-scope-20261226.KlwwWJ/baseline/contrib/pisces-h01/experiments/self_model/publication_feedback_scope_trials.py", line 181, in test_overlap
+    self.exercise("overlap")
+  File "/workspace/scratch/pisces-publication-feedback-scope-20261226.KlwwWJ/baseline/contrib/pisces-h01/experiments/self_model/publication_feedback_scope_trials.py", line 176, in exercise
+    asyncio.run(asyncio.wait_for(run(), 120))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-publication-feedback-scope-20261226.KlwwWJ/baseline/contrib/pisces-h01/experiments/self_model/publication_feedback_scope_trials.py", line 154, in run
+    results = [await follow(host, task, path)
+               ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-publication-feedback-scope-20261226.KlwwWJ/baseline/contrib/pisces-h01/experiments/self_model/publication_feedback_scope_trials.py", line 118, in follow
+    job, = response.jobs
+    ^^^^
+ValueError: not enough values to unpack (expected 1, got 0)
+
+----------------------------------------------------------------------
+Ran 1 test in 19.686s
+
+FAILED (errors=1)
+Reaped 10 adopted children
+elapsed=20.264 user=14.045 sys=4.363
