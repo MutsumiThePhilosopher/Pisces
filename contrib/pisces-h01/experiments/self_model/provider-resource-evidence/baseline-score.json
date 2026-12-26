@@ -1,0 +1,115 @@
+{
+  "arms": {
+    "content_filter": {
+      "accounting": "known",
+      "calls": [
+        5,
+        0
+      ],
+      "elected": false,
+      "fresh_block": null,
+      "fresh_lane": "deepseek",
+      "fresh_usable": false,
+      "native_reason": "incomplete_content_filter",
+      "projected_health": "recent_closed_failure",
+      "signed_replay_matches": true
+    },
+    "full": {
+      "accounting": "known",
+      "calls": [
+        5,
+        0
+      ],
+      "elected": false,
+      "fresh_block": null,
+      "fresh_lane": "deepseek",
+      "fresh_usable": false,
+      "native_reason": "incomplete_insufficient_system_resource",
+      "projected_health": "recent_closed_failure",
+      "signed_replay_matches": true
+    },
+    "missing_usage": {
+      "accounting": "unknown",
+      "calls": [
+        1,
+        0
+      ],
+      "elected": false,
+      "fresh_block": "reconciliation_required",
+      "fresh_lane": null,
+      "fresh_usable": null,
+      "native_reason": "usage_incomplete",
+      "projected_health": null,
+      "signed_replay_matches": true
+    },
+    "no_broadcast": {
+      "accounting": "known",
+      "calls": [
+        5,
+        0
+      ],
+      "elected": false,
+      "fresh_block": null,
+      "fresh_lane": "deepseek",
+      "fresh_usable": false,
+      "native_reason": "incomplete_insufficient_system_resource",
+      "projected_health": "recent_closed_failure",
+      "signed_replay_matches": true
+    },
+    "no_interoception": {
+      "accounting": "known",
+      "calls": [
+        5,
+        0
+      ],
+      "elected": false,
+      "fresh_block": null,
+      "fresh_lane": "deepseek",
+      "fresh_usable": false,
+      "native_reason": "incomplete_insufficient_system_resource",
+      "projected_health": null,
+      "signed_replay_matches": true
+    },
+    "single_lane": {
+      "accounting": "known",
+      "calls": [
+        5,
+        0
+      ],
+      "elected": false,
+      "fresh_block": null,
+      "fresh_lane": "deepseek",
+      "fresh_usable": false,
+      "native_reason": "incomplete_insufficient_system_resource",
+      "projected_health": "recent_closed_failure",
+      "signed_replay_matches": true
+    },
+    "uncertain_http": {
+      "accounting": "unknown",
+      "calls": [
+        1,
+        0
+      ],
+      "elected": false,
+      "fresh_block": "reconciliation_required",
+      "fresh_lane": null,
+      "fresh_usable": null,
+      "native_reason": "http_503",
+      "projected_health": null,
+      "signed_replay_matches": true
+    }
+  },
+  "external_model_requests": 0,
+  "failures": [
+    "full: H02 health or its signed source differed",
+    "full: H03 elected a missing or inapplicable health proposal",
+    "full: fallback did not cite the original terminal",
+    "full: fresh request took an unexpected lane",
+    "full: recovered lane, receipts or request count differed",
+    "no_broadcast: H02 health or its signed source differed",
+    "single_lane: H02 health or its signed source differed",
+    "single_lane: H03 elected a missing or inapplicable health proposal"
+  ],
+  "real_model": "NOT_RUN",
+  "status": "FAIL"
+}

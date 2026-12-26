@@ -1,0 +1,25 @@
+{
+  "baseline-final": {
+    "elapsed": 22.909,
+    "sys": 6.274,
+    "user": 19.249
+  },
+  "current": {
+    "elapsed": 28.006,
+    "sys": 7.266,
+    "user": 22.116
+  },
+  "external_model_requests": 0,
+  "host_filesystem_changed": false,
+  "paid_provider_requests": 0,
+  "public-cold": {
+    "elapsed": 28.158,
+    "sys": 7.359,
+    "user": 22.266
+  },
+  "regression": {
+    "elapsed": 68.534,
+    "sys": 16.243,
+    "user": 52.369
+  }
+}
