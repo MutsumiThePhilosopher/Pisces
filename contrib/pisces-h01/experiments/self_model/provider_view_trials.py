@@ -76,7 +76,8 @@ class ProviderViewTrials(ResearchFixture):
                                     extra=(alt,), scheduling=cfg) as (j, pinned, g, original):
             g.providers["deepseek"] = DeepSeek(original.profile, http)
             grant = g.grant.fingerprint
-            target = Threads(j).open("Record health visible at dispatch", delta={"goal": "Store the presented classification."})
+            target = Threads(j).open("Record health visible at dispatch",
+                                     delta={"note": "Store the presented classification."})
             first = await g.submit(invoke(pinned, preferred_backend="deepseek"))
             refusal = j.get("unit", first.id, required=True)
             advance(PROTOCOL["projection_ms"])
