@@ -187,14 +187,27 @@ class Host:
         loop.add_reader(read, self._hint)
         self.n.env[HINT] = str(listener)
         self.n.lab_fds = (listener,)
+
+        def start():
+            self.g.controls.check(None)
+            self.n.start()
+
+        starting = asyncio.create_task(asyncio.to_thread(start))
         try:
-            await asyncio.to_thread(self.n.start)
+            await asyncio.shield(starting)
             self.pin = (self.n.run/"dispatcher.token").read_bytes()
+            await asyncio.to_thread(budget.activate, self.c.directory, self.g.controls)
+            self.g.controls.check(None)
         except BaseException:
-            loop.remove_reader(read)
-            os.close(read)
-            if self.n.running:
-                await asyncio.to_thread(self.n.stop)
+            # A cancelled await does not cancel the native startup thread.
+            await asyncio.gather(starting, return_exceptions=True)
+            try:
+                await asyncio.to_thread(budget.pause, self.c.directory)
+            finally:
+                loop.remove_reader(read)
+                os.close(read)
+                if self.n.running:
+                    await asyncio.to_thread(self.n.stop)
             raise
         finally:
             self.n.lab_fds = ()

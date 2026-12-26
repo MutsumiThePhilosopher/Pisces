@@ -19,7 +19,7 @@ FILENAME = "budget.sqlite"
 
 def create(directory, model, *, max_calls, max_seconds, max_output, seed=0,
            weights=None, interpreter=None, authorized=False, challenge=False, native_trial=False,
-           private_session=False, shared_output=None, shared_timeout=None):
+           private_session=False, shared_output=None, shared_timeout=None, managed=False):
     """Only pinned adapters. No model-selected commands or endpoints."""
     d = private(Path(directory).resolve(strict=True), True)
     mode = "offline"
@@ -34,7 +34,11 @@ def create(directory, model, *, max_calls, max_seconds, max_output, seed=0,
     if shared_timeout is not None:
         require(private_session is True, "not_private_session")
         number(shared_timeout, 1, limits.SHARED_SECONDS, integer=True)
-    if private_session:
+    if managed:
+        require(managed is True and not (private_session or native_trial or challenge)
+                and weights is None and interpreter is None and model == "h01-managed", "continuity_cap")
+        mode = "continuity_pending"
+    elif private_session:
         require(private_session is True and authorized is True and not native_trial and not challenge
                 and weights is None and interpreter is None and model in ("gpt-6.1-terra","gpt-offline-terra")
                 and max_calls <= 180 and max_seconds <= 10800 and max_output <= 2048, "private_cap")
@@ -86,7 +90,7 @@ def snapshot(directory):
         n = value(db, "SELECT count(*) FROM reservations")
     return dict(model=c["model"], mode=c["mode"], calls_used=n, calls_limit=c["max_calls"],
                 calls_remaining=c["max_calls"]-n, max_output=c["max_output"], expires=c["expires"],
-                paused=bool(c["paused"]), expired=millis() >= c["expires"] or
+                paused=bool(c["paused"]) or c["mode"] == "continuity_pending", expired=millis() >= c["expires"] or
                 time.monotonic_ns()//1000000 >= c["monotonic_end"])
 
 
@@ -101,7 +105,7 @@ def reserve(directory, model, requested_output, prompt_bytes, run, *, adapter_ar
         db.execute("BEGIN IMMEDIATE")
         cap = dict(db.execute("SELECT * FROM cap").fetchone())
         n = value(db, "SELECT count(*) FROM reservations")
-        require(cap["mode"] != "continuity" and cap["model"] == model, "model_mismatch")
+        require(cap["mode"] not in ("continuity", "continuity_pending") and cap["model"] == model, "model_mismatch")
         require(not cap["paused"], "paused")
         require(n < cap["max_calls"] and millis() < cap["expires"] and
                 time.monotonic_ns()//1000000 < cap["monotonic_end"], "budget_exhausted")
@@ -173,18 +177,32 @@ def provision(directory, controls):
     This is a fresh runtime directory. Never reset/reinterpret an old cap.
     """
     g = controls.grant
-    require(g.mode == "active" and controls.left()>0, "operator_grant")
-    create(directory, "offline-h01", max_calls=g.calls, max_output=g.ordinary_receive,
-           max_seconds=max(1, (controls.left()+999)//1000))
+    controls.check(None)
+    create(directory, "h01-managed", max_calls=g.calls, max_output=g.ordinary_receive,
+           max_seconds=max(1, (controls.left()+999)//1000), managed=True)
     with closing(connect(Path(directory)/FILENAME)) as db, db:
         db.execute("BEGIN IMMEDIATE")
-        db.execute("UPDATE cap SET model='h01-managed',mode='continuity',max_output=?,"
+        db.execute("UPDATE cap SET max_output=?,"
                    "expires=MIN(expires,?),monotonic_end=MIN(monotonic_end,?)",
                    (max(g.receive,g.ordinary_receive), g.until_ms, time.monotonic_ns()//1000000+controls.left()))
         db.execute("CREATE TABLE mirror (id TEXT PRIMARY KEY,ordinal INTEGER UNIQUE,policy TEXT,"
                    "provider TEXT,model TEXT,role TEXT,sha TEXT)")
         db.execute("CREATE TABLE owner (id TEXT PRIMARY KEY,policy TEXT)")
         db.execute("INSERT INTO owner VALUES(?,?)", (g.id,g.fingerprint))
+
+
+def activate(directory, controls):
+    """Arm only this pending mirror. An independent operator pause wins."""
+    g = controls.grant
+    with closing(connect(Path(directory) / FILENAME)) as db, db:
+        db.execute("BEGIN IMMEDIATE")
+        controls.check(None)
+        result = db.execute("""UPDATE cap SET mode='continuity'
+                              WHERE mode='continuity_pending' AND model='h01-managed' AND NOT paused
+                                AND expires>? AND monotonic_end>?
+                                AND EXISTS (SELECT 1 FROM owner WHERE id=? AND policy=?)""",
+                            (millis(), time.monotonic_ns()//1000000, g.id, g.fingerprint))
+        require(result.rowcount == 1, "not_permitted")
 
 
 def reserve_packet(directory, controls, packet):
