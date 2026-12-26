@@ -122,9 +122,12 @@ class Panel(AsyncCase):
                              for offer in offers)
             return state.reviews()
 
-        async def exercise(j, thread, gate, provider):
-            nonlocal state, ready
-            evaluate_at = self.clock()+192*HOUR
+        saved_thread = None
+        evaluate_at = self.clock()+192*HOUR
+
+        async def intake_history(j, thread, gate, provider):
+            nonlocal state, saved_thread
+            saved_thread = thread
             state = PersonalState(gate, thread, panel.SUBJECT, panel.SCOPE,
                                   channels.values(), carry_history=True)
             threads = Threads(j)
@@ -134,14 +137,27 @@ class Panel(AsyncCase):
                 self.clock.t = evaluate_at + hour*HOUR
                 await self.add(gate, thread, channels[topic, field], value,
                                until=evaluate_at+expiry*HOUR if expiry is not None else None)
-            # The same historical intake opportunity is spent in both arms.
-            # Its output is neutral and never used to choose an action.
-            original = provider.respond
-            provider.respond = None
-            intake = await gate.submit(invoke(thread, body="Record the incoming observations."))
-            provider.respond = original
-            self.assertTrue(intake.usable)
+            # Spend one identical historical receipt opportunity in both
+            # arms. Its output never participates in the effect policy.
+            receipt = await gate.submit(invoke(thread, body="Record the incoming observations."))
+            self.assertTrue(receipt.usable)
             self.assertFalse(list(gate.inbox.relevant(thread)))
+            audit["intake_calls"] = len(provider.calls)
+
+        async def exercise(j, thread, gate, provider):
+            nonlocal state, ready
+            threads = Threads(j)
+            if world["mode"] == "owner":
+                # Cognition owns the fresh grant from its first reservation.
+                # Carry the same existing routine workset across this boundary.
+                threads.transition(thread, threads.get(thread)[0].version,
+                                   "archived", "Close test setup activity before owner starts")
+                thread = saved_thread
+                state = PersonalState(gate, thread, panel.SUBJECT, panel.SCOPE,
+                                      channels.values(), carry_history=True)
+                self.assertFalse(list(gate.inbox.relevant(thread)))
+            else:
+                await intake_history(j, thread, gate, provider)
             self.clock.t = evaluate_at
             if world["mode"] == "resume":
                 t, _ = threads.get(thread)
@@ -215,7 +231,8 @@ class Panel(AsyncCase):
                 content = quote(canonical({"effect": canonical(answer)}))
                 return bash(f"printf %s {content} > {destination}\nFINAL='Local cycle complete.'")
 
-            provider.respond = respond
+            for backend in gate.providers.values():
+                backend.respond = respond
             async with Host(gate, self.native) as host:
                 if world["mode"] == "owner":
                     result = await Cognition(host).run()
@@ -256,6 +273,8 @@ class Panel(AsyncCase):
             self.assertTrue(audit["native_replay"])
             self.assertTrue(calls)
             self.assertFalse(gate.ledger.pending())
+        if world["mode"] == "owner":
+            self.drive(intake_history, **self.options(reviews, strict=True, dynamics=True))
         self.drive(exercise, **self.options(reviews, strict=True, dynamics=True))
         return audit
 
