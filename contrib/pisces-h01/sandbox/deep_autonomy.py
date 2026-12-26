@@ -33,18 +33,20 @@ WINDOW = 7_200
 SMOKE = 20
 GRANT_MARGIN = 30
 LAUNCH_MARGIN = 75
+MAX_LEASE = 10_800  # Existing Grant and sealed launcher ceiling.
 PEAK_CAP = 30_000_000
 NATIVE_CAPACITY = 180  # Existing Grant and sealed worker-pool capacity.
 
 
 def policy(ident, until, seconds, cap, *, live):
-    require(seconds == WINDOW or not live and seconds == SMOKE, "autonomy_duration")
+    require(seconds in (None, WINDOW) or not live and seconds == SMOKE, "autonomy_duration")
     integer(cap, 1, PEAK_CAP)
     quote = deep_trial.config("tools", live)
     calls = min(NATIVE_CAPACITY, cap // quote.price(quote.max_input, quote.max_output))
     require(calls > 0, "autonomy_budget")
     profile = replace(quote, limit=calls, cost_cap=cap)
-    return Grant(ident, until, (seconds + GRANT_MARGIN) * 1000, calls, "deepseek", (profile,),
+    duration = MAX_LEASE - GRANT_MARGIN if seconds is None else seconds + GRANT_MARGIN
+    return Grant(ident, until, duration * 1000, calls, "deepseek", (profile,),
                  mode="active", receive=wire.OUTPUT, inactivity_ms=180_000, rounds=36,
                  scheduling=Scheduling(listen_when_idle=True, projection_ms=60_000))
 
@@ -67,6 +69,8 @@ async def run_owner(native, control, grant, provider, seconds, emit, ready):
                 await asyncio.wait_for(recording_done.wait(), .5)
 
     async def expire(gate):
+        if seconds is None:
+            return
         await asyncio.sleep(seconds)
         expiry_started.set()
         await gate.control("pause")
@@ -120,7 +124,9 @@ class Authority(deep_trial.Authority):
     """Meter each HTTPS request through the unchanged fixed DeepSeek worker."""
 
     def __init__(self, folder, ident, seconds, cap, *, live):
-        grant = policy(ident, millis() + (seconds + GRANT_MARGIN + LAUNCH_MARGIN) * 1000,
+        self.span = MAX_LEASE if seconds is None else seconds + LAUNCH_MARGIN + GRANT_MARGIN
+        duration = self.span if seconds is not None else self.span - GRANT_MARGIN
+        grant = policy(ident, millis() + duration * 1000,
                        seconds, cap, live=live)
         super().__init__(folder, grant, deep_trial.config("tools", live), live,
                          time.monotonic() + LAUNCH_MARGIN, seed=None)
@@ -156,17 +162,18 @@ class Authority(deep_trial.Authority):
 
     async def run(self):
         case = "autonomy-paid" if self.live else "autonomy-dry"
-        span = self.seconds + LAUNCH_MARGIN + GRANT_MARGIN
         slots = min(NATIVE_CAPACITY, self.grant.calls * 4)
-        proc = await asyncio.create_subprocess_exec(*lab.command(case, span, slots),
+        unit = "pisces-h01-autonomy-" + self.grant.id if not os.geteuid() else None
+        proc = await asyncio.create_subprocess_exec(*lab.command(case, self.span, slots, unit=unit),
                     stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
                     env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}, start_new_session=True)
         try:
-            async with asyncio.timeout(span):
+            async with asyncio.timeout(self.span):
                 await wire.transmit(proc.stdin, b"G", dict(grant=asdict(self.grant), seconds=self.seconds, cap=self.cap))
                 hello = await asyncio.wait_for(wire.receive(proc.stdout), LAUNCH_MARGIN)
                 require(hello == (b"A", self.grant.id.encode()), "autonomy_owner_not_ready")
-                self.deadline = time.monotonic() + self.seconds
+                remaining = (self.grant.until_ms - millis()) / 1000 if self.seconds is None else self.seconds
+                self.deadline = time.monotonic() + remaining
                 self.ready = True
                 while True:
                     tag, raw = await self.receive(proc.stdout)
@@ -185,12 +192,21 @@ class Authority(deep_trial.Authority):
                 with suppress(ProcessLookupError):
                     os.killpg(proc.pid, signal.SIGKILL)
                 await proc.wait()
+                if unit:
+                    stop = await asyncio.create_subprocess_exec("/usr/bin/systemctl", "stop", unit,
+                                 stdout=asyncio.subprocess.DEVNULL, stderr=asyncio.subprocess.DEVNULL)
+                    try:
+                        await asyncio.wait_for(stop.wait(), 15)
+                    except TimeoutError:
+                        stop.kill()
+                        await stop.wait()
 
 
 async def session(folder, ident, seconds, cap, *, live):
     entry = Authority(folder, ident, seconds, cap, live=live)
     deep_trial.store(folder / "contract.json", grant=ident, policy=entry.grant.fingerprint,
-                     seconds=seconds, native_capacity=entry.grant.calls, cap_micro_cny=cap, live=live)
+                     requested_seconds=seconds, lease_until_ms=entry.grant.until_ms,
+                     native_capacity=entry.grant.calls, cap_micro_cny=cap, live=live)
     loop = asyncio.get_running_loop()
     task = asyncio.current_task()
     loop.add_signal_handler(signal.SIGTERM, task.cancel)
@@ -205,12 +221,16 @@ async def session(folder, ident, seconds, cap, *, live):
     finally:
         loop.remove_signal_handler(signal.SIGTERM)
     settled = [row for row in entry.rows if row.get("status") == "terminal" and row.get("usage")]
-    completed = (result is not None and (result.get("owner_elapsed_ms") or 0) >= seconds * 1000
-                 and not result["failures"] and result["phase"] == "pause"
-                 and result["model_input_presentations"] == len(settled) > 0
-                 and len(settled) == len(entry.rows))
-    status = ("PASS" if live else "SMOKE_PASS" if seconds == SMOKE else "OFFLINE_WINDOW_PASS") if completed else "PARTIAL"
-    report = dict(status=status, seconds=seconds, live=live, result=result, failure=failure,
+    clean = (result is not None and not result["failures"]
+             and result["model_input_presentations"] == len(settled) == len(entry.rows))
+    if seconds is None:
+        completed = clean and result["phase"] in ("expired", "budget", "rounds", "pause", "drain", "stop")
+        status = "ENDED" if completed else "PARTIAL"
+    else:
+        completed = (clean and len(settled) > 0 and result["phase"] == "pause"
+                     and (result.get("owner_elapsed_ms") or 0) >= seconds * 1000)
+        status = ("PASS" if live else "SMOKE_PASS" if seconds == SMOKE else "OFFLINE_WINDOW_PASS") if completed else "PARTIAL"
+    report = dict(status=status, requested_seconds=seconds, live=live, result=result, failure=failure,
                   request_reservations=len(entry.rows), settled_responses=len(settled),
                   external_completed=len(settled) if live else 0, reserved_micro_cny=entry.credit)
     deep_trial.store(folder / "report.json", **report)
@@ -224,12 +244,16 @@ def enter(args):
     group.add_argument("--offline", action="store_true")
     group.add_argument("--offline-window", action="store_true")
     group.add_argument("--authorize-flash-synthetic-only", nargs=2, metavar=("UUID", "MICRO_CNY"))
+    parser.add_argument("--minutes", type=int, choices=(120,))
     opts = parser.parse_args(args)
+    if opts.offline and opts.minutes:
+        parser.error("use --offline-window with --minutes")
+    seconds = WINDOW if opts.minutes else None
     os.umask(0o077)
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     if opts.offline or opts.offline_window:
         with tempfile.TemporaryDirectory() as folder:
-            return asyncio.run(session(Path(folder), uuid4(), WINDOW if opts.offline_window else SMOKE,
+            return asyncio.run(session(Path(folder), uuid4(), seconds if opts.offline_window else SMOKE,
                                        PEAK_CAP if opts.offline_window else deep_trial.CAP, live=False))
     ident, cap = opts.authorize_flash_synthetic_only
     require(not os.geteuid(), "autonomy_operator_required")
@@ -238,4 +262,4 @@ def enter(args):
     runpy.run_path(str(BASE / "deploy/sealed-lab"))["verify"]()
     require(runpy.run_path(str(BASE / "admin/deepseek-key"))["status"](), "credential_absent")
     folder = deep_trial.fresh_folder(ident)
-    return asyncio.run(session(folder, ident, WINDOW, int(cap), live=True))
+    return asyncio.run(session(folder, ident, seconds, int(cap), live=True))

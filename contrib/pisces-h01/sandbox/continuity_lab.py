@@ -55,13 +55,16 @@ def outer(case,seconds,slots,*,pipe=False):
         return pool.run(proc,until)
 
 
-def command(case,seconds,slots):
+def command(case,seconds,slots,*,unit=None):
     argv=[str(PROGRAM),"--sealed",case,str(seconds),str(slots)]
     if os.geteuid():
         return argv
     lab=runpy.run_path(str(BASE/"deploy/sealed-lab"))
     lab["verify"]()
-    return [*lab["unit"](max(130,seconds))[:-1],*argv]
+    pre=lab["unit"](max(130,seconds))[:-1]
+    if unit is not None:
+        pre[-1:-1]=["--unit="+unit]
+    return [*pre,*argv]
 
 
 async def check(n,c):

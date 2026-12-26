@@ -10,12 +10,25 @@ from deep_fixture import HTTP, chat
 from pisces_h01.codec import Rejected, millis
 from pisces_h01.continuity.journal import uuid4
 from pisces_h01.continuity.providers.deepseek import DeepSeek
-from sandbox.deep_autonomy import Authority, NATIVE_CAPACITY, PEAK_CAP, SMOKE, WINDOW, policy, run_owner
+from sandbox.deep_autonomy import (Authority, GRANT_MARGIN, MAX_LEASE, NATIVE_CAPACITY,
+                                   PEAK_CAP, SMOKE, WINDOW, policy, run_owner)
 from support import Case
 from test_managed_native import bash
 
 
 class Window(Case):
+    def test_without_requested_duration_the_authorized_lease_can_expire(self):
+        grant = policy(uuid4(), millis() + 20_000, None, 1_000_000, live=False)
+        transport = HTTP(lambda _: chat(bash("FINAL='completed local fixture'")))
+        provider = DeepSeek(grant.backends["deepseek"], transport)
+        trace = []
+        result = asyncio.run(run_owner(self.native, self.control, grant, provider, None,
+                                       trace.append, lambda: None))
+        self.assertEqual(result["phase"], "expired", result)
+        self.assertGreaterEqual(result["model_input_presentations"], 1)
+        self.assertEqual(trace[-1]["kind"], "runtime.stopped")
+        self.assertEqual(trace[-1]["details"]["pending"], [])
+
     def test_unassigned_autonomy_executes_and_reaches_signed_timeout(self):
         grant = policy(uuid4(), millis() + 60_000, SMOKE, 1_000_000, live=False)
         reply = bash("printf '%s' autonomous > autonomous.marker\nFINAL='local fixture'")
@@ -40,6 +53,15 @@ class Window(Case):
 
 
 class WireContract(TestCase):
+    def test_no_requested_duration_uses_existing_finite_lease(self):
+        with TemporaryDirectory() as folder:
+            entry = Authority(Path(folder), uuid4(), None, PEAK_CAP, live=False)
+            self.assertIsNone(entry.seconds)
+            self.assertEqual(entry.span, MAX_LEASE)
+            self.assertEqual(entry.grant.duration_ms, (MAX_LEASE - GRANT_MARGIN) * 1000)
+            self.assertTrue(entry.grant.scheduling.listen_when_idle)
+            self.assertTrue(entry.grant.scheduling.exploration)
+
     def test_live_shape_is_exactly_two_hours_at_existing_per_request_limits(self):
         grant = policy(uuid4(), millis() + 7_300_000, WINDOW, PEAK_CAP, live=False)
         route = grant.backends["deepseek"]
