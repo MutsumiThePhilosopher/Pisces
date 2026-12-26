@@ -148,6 +148,7 @@ async def run_owner(native, control, grant, provider, seconds, emit, ready, *, h
                     await gate.control("pause")
 
                 paired = await b9_flash.intake(host, b9_case) if b9_case is not None else None
+                verified_documents = b9_flash.verify_documents(native.work, b9_case) if paired else 0
                 ready()
                 monitor = asyncio.create_task(observe())
                 timer = asyncio.create_task(expire(gate))
@@ -182,6 +183,12 @@ async def run_owner(native, control, grant, provider, seconds, emit, ready, *, h
                 opening_events = bind(view, grant.id, b9_case)
             result["b9_flash"] = dict(opening_events=opening_events, transport="simulated_local",
                                       signed_replay=view.checksum()==journal.checksum())
+            if b9_case["local_documents"]:
+                file_readbacks = None
+                with suppress(OSError, Rejected):
+                    file_readbacks = b9_flash.readback(native, view, grant.id)
+                result["b9_flash"].update(verified_local_documents=verified_documents,
+                                          file_readbacks=file_readbacks)
         if help_pilot:
             expected = dict(path=stamp(os.fsencode(Path("workdir") / PILOT_RESULT)),
                             before=None, after=stamp(code.encode()))
@@ -430,10 +437,12 @@ async def session(folder, ident, seconds, cap, *, live, help_pilot=False, b9=Non
     clean = (receipts["status"] == "MATCHED" and type(result) is dict and result.get("failures") == []
              and result.get("model_input_presentations") == len(settled) == len(entry.rows))
     if b9:
-        expected = len(b9_flash.opening(b9["raw"].encode(), b9["sha256"])["paired_events_oldest_first"])
+        packet = b9_flash.opening(b9["raw"].encode(), b9["sha256"])
+        expected = len(packet["paired_events_oldest_first"])
         proof = (result or {}).get("b9_flash", {})
         completed = (clean and len(settled)>0 and proof.get("signed_replay") is True
-                     and proof.get("opening_events")==expected)
+                     and proof.get("opening_events")==expected
+                     and proof.get("verified_local_documents", 0)==len(packet["local_documents"]))
         status = "B9_OPENING_VERIFIED" if completed else "PARTIAL"
     elif help_pilot:
         completed = (clean and 2 <= len(settled) <= PILOT_CALLS and result["phase"] == "pause"

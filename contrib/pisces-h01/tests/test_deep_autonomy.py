@@ -9,9 +9,10 @@ from tempfile import TemporaryDirectory
 from unittest import TestCase
 from unittest.mock import patch
 
-from deep_fixture import HTTP, chat
+from deep_fixture import HTTP, call, chat
 from continuity_fixture import message
 from pisces_h01.codec import Rejected, canonical, millis
+from pisces_h01.config import Control
 from pisces_h01.continuity.cognitiond import Cognition
 from pisces_h01.continuity.gateway import Gateway
 from pisces_h01.continuity.journal import Journal, replay, uuid4
@@ -25,8 +26,49 @@ from pisces_h01.continuity.threads import Threads
 from sandbox import b9_flash, deep_autonomy
 from sandbox.deep_autonomy import (Authority, GRANT_MARGIN, MAX_LEASE, NATIVE_CAPACITY,
                                    PEAK_CAP, SMOKE, WINDOW, policy, run_owner)
+from sandbox.native import Native
 from support import Case
 from test_managed_native import bash
+
+
+class B9Readback(TestCase):
+    def test_b9_document_opening_and_output_are_read_back_on_the_same_owner(self):
+        async def run(native, control):
+            grant = policy(uuid4(), millis() + 90_000, b9_flash.CASE_SECONDS, 491_520,
+                           live=False, paired_b9=True)
+            case = dict(goal="", local_documents=[dict(title="Fictional shelf", value="fixture-417")],
+                        paired_events_oldest_first=[dict(sequence=1, source="synthetic",
+                                                        ref="fixture-1", text="The shelf entry is ready.")])
+            (native.work / "unrelated.txt").write_text("from outside the run")
+
+            def response(calls):
+                if len(calls) == 1:
+                    return chat(tools=(call("sandbox_job", "cat b9-documents/document-01.json > result.json"),))
+                return chat(bash("FINAL='Readback fixture'"))
+
+            provider = DeepSeek(grant.backends["deepseek"], HTTP(response))
+            result = await run_owner(native, control, grant, provider, None,
+                                     lambda _: None, lambda: None, b9_case=case)
+            proof = result["b9_flash"]
+            self.assertEqual(result["failures"], [])
+            self.assertEqual(proof["opening_events"], 1)
+            self.assertEqual(proof["verified_local_documents"], 1)
+            self.assertTrue(proof["signed_replay"])
+            view = replay(control)
+            self.assertEqual(len(proof["file_readbacks"]), 1,
+                             (result, [row.data for row in view.items("action").values()]))
+            readback, = proof["file_readbacks"]
+            self.assertEqual(readback["path_sha256"], sha256(b"workdir/result.json").hexdigest())
+            expected = (canonical(case["local_documents"][0]) + "\n").encode()
+            self.assertEqual(readback["sha256"], sha256(expected).hexdigest())
+            self.assertEqual(view.events[readback["action_ref"]]["grant"], grant.id)
+            (native.work / "result.json").write_text("modified after the signed publication")
+            self.assertEqual(b9_flash.readback(native, view, grant.id), [])
+
+        with TemporaryDirectory() as folder, Native(folder, personal=True) as native:
+            (native.id / "library").mkdir(mode=0o700)
+            control = Control.create(native.home / "private", native.id, native.root, dict(h01_enabled=True))
+            asyncio.run(run(native, control))
 
 
 class Window(Case):

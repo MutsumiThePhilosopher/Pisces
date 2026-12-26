@@ -1,0 +1,46 @@
+{"fingerprint": "cd623b7f2a7d4f8498fbb8504b6f07a46526cc5c99c26467a091663c42e50224", "kinds": ["self_report"], "records": 43, "sources": 1, "status": "structural_preflight"}
+test_bad_time_duplicate_keys_and_resurrection_are_rejected (experiments.personal_state.migration.test_migration.PacketTests.test_bad_time_duplicate_keys_and_resurrection_are_rejected) ... ok
+test_bridge_preserves_source_time_and_revision (experiments.personal_state.migration.test_migration.PacketTests.test_bridge_preserves_source_time_and_revision) ... ok
+test_independent_formation_decay_and_silence (experiments.personal_state.migration.test_migration.PacketTests.test_independent_formation_decay_and_silence) ... ok
+test_archive_gaps_do_not_replace_current_self_reports (experiments.personal_state.migration.test_migration.NativeTests.test_archive_gaps_do_not_replace_current_self_reports) ... ok
+test_forty_three_cards_mount_as_one_receipt_with_a_partial_source_gap (experiments.personal_state.migration.test_migration.NativeTests.test_forty_three_cards_mount_as_one_receipt_with_a_partial_source_gap) ... ok
+test_long_term_care_uses_same_h03_and_stops_on_refusal_or_revocation (experiments.personal_state.migration.test_migration.NativeTests.test_long_term_care_uses_same_h03_and_stops_on_refusal_or_revocation) ... ok
+test_mount_renewal_and_idempotent_retirement (experiments.personal_state.migration.test_migration.NativeTests.test_mount_renewal_and_idempotent_retirement) ... ok
+test_prior_refusal_is_a_durable_decision_not_a_current_fact (experiments.personal_state.migration.test_migration.NativeTests.test_prior_refusal_is_a_durable_decision_not_a_current_fact) ... ok
+test_local_archive_never_joins_private_provider_frame (experiments.personal_state.migration.test_migration.PrivateShape.test_local_archive_never_joins_private_provider_frame) ... ok
+test_scoped_live_paired_self_report_withdraws_without_archive_fallback (experiments.personal_state.migration.test_migration.PrivateShape.test_scoped_live_paired_self_report_withdraws_without_archive_fallback) ... ok
+test_private_refusal_and_reopening_require_fresh_independent_need (experiments.personal_state.migration.test_migration.PrivateShape.test_private_refusal_and_reopening_require_fresh_independent_need) ... ok
+test_private_h03_only_uses_separately_approved_alias (experiments.personal_state.migration.test_migration.PrivateShape.test_private_h03_only_uses_separately_approved_alias) ... ok
+test_explicit_time_interpretation (experiments.care_loop.test_personal_bootstrap.TestPersonalBootstrap.test_explicit_time_interpretation) ... ok
+test_future_revision_no_leak (experiments.care_loop.test_personal_bootstrap.TestPersonalBootstrap.test_future_revision_no_leak) ... ok
+test_hash_lock (experiments.care_loop.test_personal_bootstrap.TestPersonalBootstrap.test_hash_lock) ... ok
+test_revision (experiments.care_loop.test_personal_bootstrap.TestPersonalBootstrap.test_revision) ... ok
+test_revocation_dependency (experiments.care_loop.test_personal_bootstrap.TestPersonalBootstrap.test_revocation_dependency) ... ok
+test_role_bound (experiments.care_loop.test_personal_bootstrap.TestPersonalBootstrap.test_role_bound) ... ok
+test_time_bound (experiments.care_loop.test_personal_bootstrap.TestPersonalBootstrap.test_time_bound) ... ok
+test_blank_identity_requires_receipt (experiments.personal_state.impression_care.test_restore.ResumeTests.test_blank_identity_requires_receipt) ... ok
+test_cold_restore_preserves_provenance_and_refuses_scope_or_epoch_change (experiments.personal_state.impression_care.test_restore.ResumeTests.test_cold_restore_preserves_provenance_and_refuses_scope_or_epoch_change) ... ok
+test_one_native_slot_reconsiders_the_other_topic_after_completion (experiments.personal_state.impression_care.test_restore.ResumeTests.test_one_native_slot_reconsiders_the_other_topic_after_completion) ... ok
+test_pending_change_holds_only_the_matching_topic (experiments.personal_state.impression_care.test_restore.ResumeTests.test_pending_change_holds_only_the_matching_topic) ... ok
+test_waiting_revised_resolved_and_reopened_use_the_same_thread_and_sources (experiments.personal_state.impression_care.test_restore.ResumeTests.test_waiting_revised_resolved_and_reopened_use_the_same_thread_and_sources) ... ok
+test_current_review_expiry_and_low_confidence (experiments.personal_state.paired_history.test_review.HistoryReview.test_current_review_expiry_and_low_confidence) ... ok
+test_new_owner_must_authorize_carry_again (experiments.personal_state.paired_history.test_review.HistoryReview.test_new_owner_must_authorize_carry_again) ... ok
+test_signed_resolution_blocks_reissued_review (experiments.personal_state.paired_history.test_review.HistoryReview.test_signed_resolution_blocks_reissued_review) ... ok
+
+----------------------------------------------------------------------
+Ran 27 tests in 37.590s
+
+OK
+Reaped 0 adopted children
+test_digest_ambiguous_time_and_private_destination (experiments.personal_state.private_cold.test_private_cold.Intake.test_digest_ambiguous_time_and_private_destination) ... ok
+test_legacy_times_revisions_unknowns_and_open_items (experiments.personal_state.private_cold.test_private_cold.Intake.test_legacy_times_revisions_unknowns_and_open_items) ... ok
+test_r6_nominal_times_need_verified_source_times_for_real_cutover (experiments.personal_state.private_cold.test_private_cold.Intake.test_r6_nominal_times_need_verified_source_times_for_real_cutover) ... ok
+test_observe_only_current_gap_and_keep_recovery_receipt (experiments.personal_state.private_cold.test_private_cold.ColdHost.test_observe_only_current_gap_and_keep_recovery_receipt) ... ok
+test_restart_needs_exact_carry_approval_and_preserves_valid_self_report (experiments.personal_state.private_cold.test_private_cold.ColdHost.test_restart_needs_exact_carry_approval_and_preserves_valid_self_report) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 4.690s
+
+OK
+Reaped 0 adopted children
+elapsed=43.971 user=37.193 sys=11.966

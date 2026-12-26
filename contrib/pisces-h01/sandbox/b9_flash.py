@@ -1,10 +1,12 @@
 """Explicit synthetic B9 opening over the existing native paired event chain."""
 from hashlib import sha256
+import os
 import time
 
 from pisces_h01.codec import canonical, fields, parse, require
 from pisces_h01.config import write_private
 from pisces_h01.continuity.direct import Paired
+from pisces_h01.continuity.stage import content, inventory, stamp, verified_publication
 
 from .native import BASE
 from . import slack_pair
@@ -31,6 +33,32 @@ def opening(raw, digest):
     return packet
 
 
+def documents(work, packet):
+    for order, document in enumerate(packet["local_documents"], 1):
+        yield work / "b9-documents" / f"document-{order:02}.json", (canonical(document) + "\n").encode()
+
+
+def verify_documents(work, packet):
+    mount = list(documents(work, packet))
+    require(all(content(path) == expected for path, expected in mount), "b9_document_readback")
+    return len(mount)
+
+
+def readback(native, view, grant):
+    """Compare current synthetic workdir bytes with the last signed publication for each path."""
+    writes = sorted((view.events[row.ref]["seq"], row) for row in view.items("action").values()
+                    if view.events[row.ref]["grant"] == grant and verified_publication(row.data))
+    latest = {plan["path"]: (row.ref, plan["after"]) for _, row in writes for plan in row.data["published"]
+              if plan["after"] != "directory"}
+    if not latest:
+        return []
+    require(len(latest) <= 128, "b9_readback_limit")
+    observed = {stamp(os.fsencode(path)): value
+                for path, value in inventory(native.id, native.repo, folders=("workdir",)).items()}
+    return [dict(action_ref=ref, path_sha256=path, sha256=after)
+            for path, (ref, after) in sorted(latest.items()) if observed.get(path) == after]
+
+
 async def intake(host, packet):
     """Replay the approved synthetic opening. Only local simulated delivery is bound."""
     import sys
@@ -49,8 +77,8 @@ async def intake(host, packet):
     folder = host.n.work / "b9-documents"
     if packet["local_documents"]:
         folder.mkdir(mode=0o700)
-    for order, document in enumerate(packet["local_documents"], 1):
-        write_private(folder / f"document-{order:02}.json", (canonical(document) + "\n").encode())
+    for path, raw in documents(host.n.work, packet):
+        write_private(path, raw)
     for offset, event in enumerate(packet["paired_events_oldest_first"], 1):
         wire.items.append(dict(user=OWNER["user"], type="message", text=event["text"],
                                ts=f"{start+offset}.000123"))

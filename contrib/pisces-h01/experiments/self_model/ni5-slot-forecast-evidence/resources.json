@@ -1,0 +1,15 @@
+{
+  "CPU_seconds": 108.181601,
+  "batch_state_bytes": 8192,
+  "fit_seconds": 29.195815487997606,
+  "four_readout_arrays_bytes": 6016,
+  "gpu": false,
+  "host_peak_kib": 243988,
+  "model_api_calls": 0,
+  "per_arm_history_bytes": 64,
+  "query_bytes": 45312,
+  "raw_readout_bytes": 13312,
+  "sealed_workers": 486,
+  "wall_seconds": 108.62691885000095,
+  "worker_peak_kib": 243988
+}

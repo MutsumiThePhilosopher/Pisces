@@ -59,9 +59,9 @@ def prepared_file(parent, raw):
             path.unlink(missing_ok=True)
 
 
-def inventory(root, repo, *, copy=None, prepared=False):
+def inventory(root, repo, *, copy=None, prepared=False, folders=FOLDERS):
     tree, size = {}, 0
-    for folder in FOLDERS:
+    for folder in folders:
         here = root/folder
         require(here.resolve(strict=True)==here and here.is_dir(), "stage_root")
         if copy and prepared:
