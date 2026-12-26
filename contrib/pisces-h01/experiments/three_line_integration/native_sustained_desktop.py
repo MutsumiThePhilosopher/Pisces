@@ -194,7 +194,7 @@ class SustainedDesktop(AsyncCase):
                             if revoke:
                                 device_permitted = False
                                 self.assertFalse(bridge.allowed())
-                            if self.body_recovery:
+                            if self.body_recovery and not self.accepted_reelection:
                                 self.assertIsNotNone(await asyncio.to_thread(gate.dynamics.tick))
                             if self.reelection:
                                 await gate.compiler.workspace.update()
@@ -220,6 +220,7 @@ class SustainedDesktop(AsyncCase):
                                 path = receipts["target"]
                                 handoff["old_input_at_cancel"] = path.read_text() if path.is_file() else ""
                                 self.assertEqual(handoff["old_input_at_cancel"], "")
+                                self.assertIsNotNone(await asyncio.to_thread(gate.dynamics.tick))
                             return
                         current, _ = threads.get(stretch.thread)
                         threads.transition(stretch.thread, current.version, "archived", "fixture_finished")
