@@ -1,0 +1,29 @@
+#!/bin/bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "$0")" && pwd)
+python=${PISCES_PYTHON:-$(command -v python3)}
+phase=$1
+TIMEFORMAT='elapsed=%R user=%U sys=%S'
+{ time bwrap --unshare-all --die-with-parent --ro-bind / / --dev /dev --proc /proc \
+  --size 285212672 --tmpfs /tmp --bind "$root/rebuild" /mnt --chdir "$root/source" --clearenv \
+  --setenv PATH /usr/local/bin:/usr/bin:/bin --setenv LANG C.UTF-8 --setenv TMPDIR /tmp \
+  --setenv PYTHONHASHSEED 0 --setenv OPENBLAS_NUM_THREADS 1 --setenv OMP_NUM_THREADS 1 --setenv MKL_NUM_THREADS 1 \
+  -- /bin/bash -euo pipefail -c '
+    python=$1
+    phase=$2
+    sha256sum -c --quiet SHA256SUMS
+    printf "%s %s\n" "$phase" "$(date -u +%FT%TZ)"
+    "$python" -B nc/ni/ni5_sparse_calibration.py --phase "$phase" --out /mnt/result --parent parent
+    if [[ "$phase" != settle ]]; then
+      exit
+    fi
+    "$python" -B nc/ni/verify_ni5_sparse_calibration.py --out /mnt/result --parent parent
+    "$python" -B audit_cost_by_seed.py /mnt/result parent > /mnt/result/cost-by-seed.json
+    "$python" -B audit_catalog_incidence.py /mnt/result parent > /mnt/result/catalog-incidence-audit.json
+    "$python" -B verify_rebuild.py /mnt/result evidence/stable-signature.json
+    cmp /mnt/result/verified.json evidence/verified.json
+    cmp /mnt/result/cost-by-seed.json evidence/cost-by-seed.json
+    cmp /mnt/result/catalog-incidence-audit.json evidence/catalog-incidence-audit.json
+    "$python" -B measure_working.py /mnt/result parent > /mnt/result/numeric-resources.json
+  ' _ "$python" "$phase"; } >"$root/rebuild/$phase.log" 2>"$root/rebuild/$phase-resources.txt"
+cat "$root/rebuild/$phase.log" "$root/rebuild/$phase-resources.txt"

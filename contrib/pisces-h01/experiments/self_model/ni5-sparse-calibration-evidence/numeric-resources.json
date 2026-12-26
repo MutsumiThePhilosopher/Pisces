@@ -1,0 +1,30 @@
+{
+  "pack_cpu_ns": {
+    "p50": 3715492.5,
+    "p95": 10474915.399999993,
+    "p99": 17804169.029999956
+  },
+  "packages": {
+    "action_entries": 96,
+    "checkpoint_bytes": 7168,
+    "extra_peak_traced_bytes": 1201280,
+    "output_bytes": 55296,
+    "per_window_per_arm_bytes": 64,
+    "probe_entries": 24,
+    "query_bytes": 180480
+  },
+  "stdlib": {
+    "action_entries": 34,
+    "checkpoint_bytes": 7168,
+    "extra_peak_traced_bytes": 1201280,
+    "output_bytes": 55296,
+    "per_window_per_arm_bytes": 64,
+    "probe_entries": 24,
+    "query_bytes": 180480
+  },
+  "unpack_cpu_ns": {
+    "p50": 1251918.5,
+    "p95": 3419568.3499999996,
+    "p99": 6613893.809999986
+  }
+}

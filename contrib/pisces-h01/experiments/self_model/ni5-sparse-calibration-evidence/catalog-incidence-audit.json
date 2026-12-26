@@ -1,0 +1,20 @@
+{
+  "panels": {
+    "packages": {
+      "additive_mse": 0.026766666666666643,
+      "aligned_mse": 0.0,
+      "aligned_type_changes": 0,
+      "matching_frequency_cells": 1440,
+      "public_pair_cells": 1440
+    },
+    "stdlib": {
+      "additive_mse": 0.02606078431372547,
+      "aligned_mse": 0.0005863676470588238,
+      "aligned_type_changes": 0,
+      "matching_frequency_cells": 510,
+      "public_pair_cells": 510
+    }
+  },
+  "reference_sha256": "95389d2aff11b898faf6e873a8b3f25f9c4c80d052f2899b2a84938231f73de0",
+  "role": "post-lock interpretation using previous public records"
+}

@@ -1,0 +1,166 @@
+{
+  "actual_child_executions": 4320,
+  "catalog": {
+    "packages": {
+      "builder_bytes": 8058944,
+      "builder_reads": 448,
+      "bytes": 4029472,
+      "programs": 12,
+      "reads": 224
+    },
+    "stdlib": {
+      "builder_bytes": 2284220,
+      "builder_reads": 136,
+      "bytes": 1246948,
+      "programs": 12,
+      "reads": 74
+    }
+  },
+  "fixed_program_outcomes_match": true,
+  "full_calibration_reference": {
+    "packages": {
+      "bytes": 60442080,
+      "programs": 90,
+      "reads": 3360
+    },
+    "stdlib": {
+      "bytes": 18389706,
+      "programs": 90,
+      "reads": 1092
+    }
+  },
+  "full_noninferior_joint": "PASS",
+  "history": {
+    "packages": {
+      "bytes": 60442080,
+      "programs": 90,
+      "reads": 3360
+    },
+    "stdlib": {
+      "bytes": 18389706,
+      "programs": 90,
+      "reads": 1092
+    }
+  },
+  "per_horizon": {
+    "packages": {
+      "101": {
+        "sparse_extra_over_empty_from_zero": {
+          "bytes": 63393626,
+          "reads": 2841
+        },
+        "sparse_saving_over_empty": {
+          "bytes": 9136870,
+          "reads": 1191
+        },
+        "sparse_saving_over_full_with_startup": {
+          "bytes": 60602235,
+          "reads": 3377
+        }
+      },
+      "203": {
+        "sparse_extra_over_empty_from_zero": {
+          "bytes": 63377683,
+          "reads": 2836
+        },
+        "sparse_saving_over_empty": {
+          "bytes": 9152813,
+          "reads": 1196
+        },
+        "sparse_saving_over_full_with_startup": {
+          "bytes": 60606200,
+          "reads": 3383
+        }
+      },
+      "307": {
+        "sparse_extra_over_empty_from_zero": {
+          "bytes": 63651575,
+          "reads": 2804
+        },
+        "sparse_saving_over_empty": {
+          "bytes": 8878921,
+          "reads": 1228
+        },
+        "sparse_saving_over_full_with_startup": {
+          "bytes": 60375010,
+          "reads": 3402
+        }
+      },
+      "pooled_logical": {
+        "sparse_extra_over_empty_from_zero": {
+          "bytes": 45361892,
+          "reads": 417
+        },
+        "sparse_saving_over_empty": {
+          "bytes": 27168604,
+          "reads": 3615
+        },
+        "sparse_saving_over_full_with_startup": {
+          "bytes": 60699285,
+          "reads": 3442
+        }
+      }
+    },
+    "stdlib": {
+      "101": {
+        "sparse_extra_over_empty_from_zero": {
+          "bytes": 16657897,
+          "reads": 951
+        },
+        "sparse_saving_over_empty": {
+          "bytes": 5262977,
+          "reads": 351
+        },
+        "sparse_saving_over_full_with_startup": {
+          "bytes": 18410276,
+          "reads": 1095
+        }
+      },
+      "203": {
+        "sparse_extra_over_empty_from_zero": {
+          "bytes": 16594120,
+          "reads": 948
+        },
+        "sparse_saving_over_empty": {
+          "bytes": 5326754,
+          "reads": 354
+        },
+        "sparse_saving_over_full_with_startup": {
+          "bytes": 18401066,
+          "reads": 1096
+        }
+      },
+      "307": {
+        "sparse_extra_over_empty_from_zero": {
+          "bytes": 16548992,
+          "reads": 951
+        },
+        "sparse_saving_over_empty": {
+          "bytes": 5371882,
+          "reads": 351
+        },
+        "sparse_saving_over_full_with_startup": {
+          "bytes": 18495636,
+          "reads": 1094
+        }
+      },
+      "pooled_logical": {
+        "sparse_extra_over_empty_from_zero": {
+          "bytes": 5959261,
+          "reads": 246
+        },
+        "sparse_saving_over_empty": {
+          "bytes": 15961613,
+          "reads": 1056
+        },
+        "sparse_saving_over_full_with_startup": {
+          "bytes": 18527566,
+          "reads": 1101
+        }
+      }
+    }
+  },
+  "sealed_batches": 36,
+  "strict_joint": "FAIL",
+  "unique_waves": 1440
+}

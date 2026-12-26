@@ -1,0 +1,278 @@
+{
+  "packages": {
+    "101": {
+      "distinct_requests": 45,
+      "online": {
+        "additive": {
+          "bytes": 85446771,
+          "reads": 4246
+        },
+        "correct": {
+          "bytes": 82750402,
+          "reads": 3912
+        },
+        "empty": {
+          "bytes": 91887272,
+          "reads": 5103
+        },
+        "full_correct": {
+          "bytes": 82910557,
+          "reads": 3929
+        }
+      },
+      "sparse_extra_over_empty_from_zero": {
+        "bytes": 63393626,
+        "reads": 2841
+      },
+      "sparse_saving_over_empty": {
+        "bytes": 9136870,
+        "reads": 1191
+      },
+      "sparse_saving_over_full_with_startup": {
+        "bytes": 60602235,
+        "reads": 3377
+      },
+      "windows": 45
+    },
+    "203": {
+      "distinct_requests": 45,
+      "online": {
+        "additive": {
+          "bytes": 85436645,
+          "reads": 4243
+        },
+        "correct": {
+          "bytes": 82734459,
+          "reads": 3907
+        },
+        "empty": {
+          "bytes": 91887272,
+          "reads": 5103
+        },
+        "full_correct": {
+          "bytes": 82898579,
+          "reads": 3930
+        }
+      },
+      "sparse_extra_over_empty_from_zero": {
+        "bytes": 63377683,
+        "reads": 2836
+      },
+      "sparse_saving_over_empty": {
+        "bytes": 9152813,
+        "reads": 1196
+      },
+      "sparse_saving_over_full_with_startup": {
+        "bytes": 60606200,
+        "reads": 3383
+      },
+      "windows": 45
+    },
+    "307": {
+      "distinct_requests": 45,
+      "online": {
+        "additive": {
+          "bytes": 85469097,
+          "reads": 4246
+        },
+        "correct": {
+          "bytes": 83008351,
+          "reads": 3875
+        },
+        "empty": {
+          "bytes": 91887272,
+          "reads": 5103
+        },
+        "full_correct": {
+          "bytes": 82941281,
+          "reads": 3917
+        }
+      },
+      "sparse_extra_over_empty_from_zero": {
+        "bytes": 63651575,
+        "reads": 2804
+      },
+      "sparse_saving_over_empty": {
+        "bytes": 8878921,
+        "reads": 1228
+      },
+      "sparse_saving_over_full_with_startup": {
+        "bytes": 60375010,
+        "reads": 3402
+      },
+      "windows": 45
+    },
+    "pooled_logical": {
+      "distinct_requests": 45,
+      "online": {
+        "additive": {
+          "bytes": 256352513,
+          "reads": 12735
+        },
+        "correct": {
+          "bytes": 248493212,
+          "reads": 11694
+        },
+        "empty": {
+          "bytes": 275661816,
+          "reads": 15309
+        },
+        "full_correct": {
+          "bytes": 248750417,
+          "reads": 11776
+        }
+      },
+      "sparse_extra_over_empty_from_zero": {
+        "bytes": 45361892,
+        "reads": 417
+      },
+      "sparse_saving_over_empty": {
+        "bytes": 27168604,
+        "reads": 3615
+      },
+      "sparse_saving_over_full_with_startup": {
+        "bytes": 60699285,
+        "reads": 3442
+      },
+      "windows": 135
+    }
+  },
+  "stdlib": {
+    "101": {
+      "distinct_requests": 45,
+      "online": {
+        "additive": {
+          "bytes": 22690925,
+          "reads": 1332
+        },
+        "correct": {
+          "bytes": 21802309,
+          "reads": 1258
+        },
+        "empty": {
+          "bytes": 27065286,
+          "reads": 1609
+        },
+        "full_correct": {
+          "bytes": 21822879,
+          "reads": 1261
+        }
+      },
+      "sparse_extra_over_empty_from_zero": {
+        "bytes": 16657897,
+        "reads": 951
+      },
+      "sparse_saving_over_empty": {
+        "bytes": 5262977,
+        "reads": 351
+      },
+      "sparse_saving_over_full_with_startup": {
+        "bytes": 18410276,
+        "reads": 1095
+      },
+      "windows": 45
+    },
+    "203": {
+      "distinct_requests": 45,
+      "online": {
+        "additive": {
+          "bytes": 22779212,
+          "reads": 1333
+        },
+        "correct": {
+          "bytes": 21738532,
+          "reads": 1255
+        },
+        "empty": {
+          "bytes": 27065286,
+          "reads": 1609
+        },
+        "full_correct": {
+          "bytes": 21749892,
+          "reads": 1259
+        }
+      },
+      "sparse_extra_over_empty_from_zero": {
+        "bytes": 16594120,
+        "reads": 948
+      },
+      "sparse_saving_over_empty": {
+        "bytes": 5326754,
+        "reads": 354
+      },
+      "sparse_saving_over_full_with_startup": {
+        "bytes": 18401066,
+        "reads": 1096
+      },
+      "windows": 45
+    },
+    "307": {
+      "distinct_requests": 45,
+      "online": {
+        "additive": {
+          "bytes": 22776073,
+          "reads": 1333
+        },
+        "correct": {
+          "bytes": 21693404,
+          "reads": 1258
+        },
+        "empty": {
+          "bytes": 27065286,
+          "reads": 1609
+        },
+        "full_correct": {
+          "bytes": 21799334,
+          "reads": 1260
+        }
+      },
+      "sparse_extra_over_empty_from_zero": {
+        "bytes": 16548992,
+        "reads": 951
+      },
+      "sparse_saving_over_empty": {
+        "bytes": 5371882,
+        "reads": 351
+      },
+      "sparse_saving_over_full_with_startup": {
+        "bytes": 18495636,
+        "reads": 1094
+      },
+      "windows": 45
+    },
+    "pooled_logical": {
+      "distinct_requests": 45,
+      "online": {
+        "additive": {
+          "bytes": 68246210,
+          "reads": 3998
+        },
+        "correct": {
+          "bytes": 65234245,
+          "reads": 3771
+        },
+        "empty": {
+          "bytes": 81195858,
+          "reads": 4827
+        },
+        "full_correct": {
+          "bytes": 65372105,
+          "reads": 3780
+        }
+      },
+      "sparse_extra_over_empty_from_zero": {
+        "bytes": 5959261,
+        "reads": 246
+      },
+      "sparse_saving_over_empty": {
+        "bytes": 15961613,
+        "reads": 1056
+      },
+      "sparse_saving_over_full_with_startup": {
+        "bytes": 18527566,
+        "reads": 1101
+      },
+      "windows": 135
+    }
+  }
+}

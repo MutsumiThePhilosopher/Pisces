@@ -1,0 +1,11 @@
+{
+  "checkpoint_bytes": 7168,
+  "cpu_s": 40.539344,
+  "external_models": 0,
+  "gpu": false,
+  "host_peak_kib": 71464,
+  "n_closed": 36,
+  "state_bytes": 64,
+  "wall_s": 40.51936854800442,
+  "worker_peak_kib": 71464
+}

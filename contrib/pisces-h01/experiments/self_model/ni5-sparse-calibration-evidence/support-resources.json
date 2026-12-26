@@ -1,0 +1,10 @@
+{
+  "actual_workloads": 204,
+  "cpu_s": 34.280489,
+  "external_models": 0,
+  "gpu": false,
+  "host_peak_kib": 64668,
+  "new_composed_calibration_workloads": 0,
+  "wall_s": 12.225402471987763,
+  "worker_peak_kib": 64668
+}
