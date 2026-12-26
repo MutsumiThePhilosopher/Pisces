@@ -1,0 +1,64 @@
+{
+  "baseline": {
+    "checks": {
+      "exact_broker_parent": true,
+      "fresh_authority": true,
+      "fresh_soma": true,
+      "negative_controls": true,
+      "no_prior_receipts": true,
+      "old_cap_closed": true,
+      "old_soma_unknown": false,
+      "root_preserved": true,
+      "stopped_archive": true,
+      "work_preserved": true
+    },
+    "panel": true,
+    "passes": false
+  },
+  "baseline_runtime": "679832b9e0d7562adccbd79e1b9cc319b36c5cd4",
+  "candidate": "bcc7b6a6ea5c4eb4f03d92e38fce3e201c8af00f",
+  "corrected_cold": {
+    "checks": {
+      "exact_broker_parent": true,
+      "fresh_authority": true,
+      "fresh_soma": true,
+      "negative_controls": true,
+      "no_prior_receipts": true,
+      "old_cap_closed": true,
+      "old_soma_unknown": true,
+      "root_preserved": true,
+      "stopped_archive": true,
+      "work_preserved": true
+    },
+    "panel": true,
+    "passes": true
+  },
+  "cross_host": "NOT_RUN",
+  "joint_independent_reads": [
+    {
+      "ni5": false,
+      "results": [
+        "east"
+      ]
+    },
+    {
+      "ni5": true,
+      "results": [
+        "east"
+      ]
+    },
+    {
+      "ni5": true,
+      "results": [
+        "east",
+        "west"
+      ]
+    }
+  ],
+  "neoshoko": "NOT_RUN",
+  "official_model": "NOT_RUN",
+  "peer_b9": "patch_conflict_and_frozen_inputs_unavailable",
+  "peer_frames_score_sha256": "4ace27d03b6b33b09f9164731a1eaf8ebb9c99252e259a00d11888606b10adeb",
+  "peer_ps06_score_sha256": "2fe1ff0fe8e425c8ceb4165ddfa9470310eb9bd03ff3f4f6ddbc110dc5eadec0",
+  "prior_panel_exact_match": true
+}

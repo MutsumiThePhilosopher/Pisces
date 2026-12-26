@@ -1,0 +1,54 @@
+{
+  "environment": "disposable Linux CPU",
+  "external_model_calls": 0,
+  "external_provider_fees": 0,
+  "max_parallel_test_groups": 2,
+  "numbers": {
+    "baseline": {
+      "system_cpu_seconds": 7.84,
+      "user_cpu_seconds": 23.949,
+      "wall_seconds": 33.078
+    },
+    "corrected_checkout": {
+      "system_cpu_seconds": 20.825,
+      "user_cpu_seconds": 56.433,
+      "wall_seconds": 80.727
+    },
+    "joint_ni5": {
+      "system_cpu_seconds": 10.342,
+      "user_cpu_seconds": 32.17,
+      "wall_seconds": 43.588
+    },
+    "legacy_16": {
+      "system_cpu_seconds": 29.705,
+      "user_cpu_seconds": 86.514,
+      "wall_seconds": 132.619
+    },
+    "peer_frames": {
+      "system_cpu_seconds": 3.266,
+      "user_cpu_seconds": 32.858,
+      "wall_seconds": 36.424
+    },
+    "peer_ps06": {
+      "system_cpu_seconds": 1.947,
+      "user_cpu_seconds": 37.187,
+      "wall_seconds": 40.244
+    },
+    "peer_pty": {
+      "system_cpu_seconds": 13.413,
+      "user_cpu_seconds": 37.164,
+      "wall_seconds": 52.45
+    },
+    "rebuild": {
+      "system_cpu_seconds": 20.253,
+      "user_cpu_seconds": 58.451,
+      "wall_seconds": 83.386
+    }
+  },
+  "runtime": {
+    "frames_scipy": "1.17.0",
+    "main_python": "3.12.14",
+    "peer_numpy": "2.3.5",
+    "sealed_worker_python": "3.13.5"
+  }
+}
