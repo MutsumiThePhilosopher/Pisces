@@ -9,6 +9,7 @@ from shlex import quote
 import socket
 import time
 from unittest.mock import patch
+from uuid import uuid4
 
 from test_managed_native import bash, until
 from test_workspace import continuity
@@ -35,7 +36,7 @@ class AdvisoryFixture(ResearchFixture):
     notice_kind = "storage_margin"
     wall_correction = False
 
-    def trial(self, arm, *, reelection=None, check_stop_settlement=False):
+    def trial(self, arm, *, reelection=None, check_stop_settlement=False, disk_refresh=None):
         self.assertEqual({name for _, name in socket.if_nameindex()}, {"lo"})
         fs = filesystem(self.native.work)
         self.assertEqual((fs["kind"], fs["capacity"]), ("tmpfs", LIMITS["capacity_bytes"]))
@@ -74,7 +75,7 @@ class AdvisoryFixture(ResearchFixture):
                 def elapsed_ms():
                     return int((j.monotonic() - j.zero) * 1000)
 
-                def sample(*, relieved=False, force=True):
+                def sample(*, relieved=False, force=True, sample_owner=owner):
                     self.clock.advance(3)
                     sensor_control = nullcontext()
                     if simulated:
@@ -86,14 +87,17 @@ class AdvisoryFixture(ResearchFixture):
                         reads = {name: dict(value=amount, sensor=CGROUP_SENSORS[name]) for name, amount in injected.items()}
                         sensor_control = patch.object(soma, "host_readings", lambda: host_readings() | reads)
                     with sensor_control, self.open() as runtime:
-                        ref = soma.sample(runtime, owner=owner, force=force)
-                        signed = observed(runtime, owner=owner)
+                        ref = soma.sample(runtime, owner=sample_owner, force=force)
+                        signed = observed(runtime, owner=sample_owner)
                     actual = signed["readings"]["free_bytes"]
                     independent = filesystem(self.native.work)["available"]
                     self.assertEqual((ref, signed["id"], signed["simulated"], actual["sensor"]),
                                      (ref, ref, False, "statvfs"))
                     self.assertLessEqual(abs(actual["value"] - independent), LIMITS["maximum_measurement_difference_bytes"])
                     result = dict(ref=ref, free=actual["value"], independent=independent)
+                    if disk_refresh:
+                        result.update(at=signed["ts"], sensor=actual["sensor"],
+                                      owner_matches=signed["readings"]["sample_owner"]["value"] == list(owner))
                     if self.wall_correction:
                         result.update(ts=signed["ts"], eligible=signed["id"], elapsed_ms=elapsed_ms())
                     if simulated:
@@ -103,6 +107,12 @@ class AdvisoryFixture(ResearchFixture):
 
                 def relieve():
                     nonlocal recovery, correction
+                    if disk_refresh == "steady":
+                        recovery = sample()
+                        return
+                    if disk_refresh == "other_owner":
+                        recovery = sample(sample_owner=(str(uuid4()), owner[1], owner[2]))
+                        return
                     if not simulated:
                         ballast.unlink()
                     if self.wall_correction:
@@ -240,6 +250,9 @@ class AdvisoryFixture(ResearchFixture):
                                     replay_matches=replay(self.control).checksum()==j.checksum(), external_calls=0)
                     if self.wall_correction:
                         evidence.update(correction=correction, floor=floor, interval=interval, wire_calls=count)
+                    if disk_refresh:
+                        evidence.update(arm=disk_refresh, floor=floor,
+                                        measurement_tolerance=LIMITS["maximum_measurement_difference_bytes"])
                     if reelection:
                         evidence.update(variant=reelection, reelection=refresh,
                                         stopped_before_response=stopped_before_response)
@@ -277,6 +290,17 @@ class StorageAdvisoryPresentation(AdvisoryFixture):
 
 class CgroupAdvisoryPresentation(StorageAdvisoryPresentation):
     notice_kind = CGROUP_MARGIN
+
+
+class SteadyDiskAdvisory(AdvisoryFixture):
+    def test_steady(self):
+        self.trial("superseded_before_send", disk_refresh="steady")
+
+    def test_recovered(self):
+        self.trial("superseded_before_send", disk_refresh="recovered")
+
+    def test_other_owner(self):
+        self.trial("superseded_before_send", disk_refresh="other_owner")
 
 
 class ClockRollbackAdvisoryPresentation(StorageAdvisoryPresentation):
