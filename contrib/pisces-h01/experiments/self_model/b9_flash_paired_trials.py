@@ -2,7 +2,7 @@
 import asyncio
 import json
 
-from deep_fixture import HTTP, chat
+from deep_fixture import HTTP, call, chat
 from test_inbox_events import InboxEvents
 from test_managed_messages import outbound
 from test_managed_native import bash
@@ -42,6 +42,8 @@ class B9FlashPairedTrials(Case):
         folder = self.native.work / self.control.cfg["probe_dir"]
         folder.mkdir()
         (folder / "source.txt").write_text(code)
+        if arm == "filter_source_missing":
+            (self.native.id / "library" / "draft.md").unlink()
 
         async def run():
             profile = quoted("deepseek-flash", "tools", 6, cap=1_000_000)
@@ -64,6 +66,8 @@ class B9FlashPairedTrials(Case):
                     evidence["goal_empty"] = not thread.data.get("goal")
                 if arm == "ask" and sequence == 1:
                     return chat(bash(literal("share", question)))
+                if arm == "filter_source_missing" and sequence == 1:
+                    return chat(tools=(call("sandbox_job", literal("share", question)),))
                 if arm == "help" and sequence == 1:
                     return chat(bash("cat h01/source.txt"))
                 if arm == "help" and sequence == 2:
@@ -104,6 +108,12 @@ class B9FlashPairedTrials(Case):
                                      readback["payload"]["detail"]["value"]) == ("observer", "actual", code)
                     else:
                         effect_ok = deliveries == ([question] if arm == "ask" else [])
+                    if arm == "filter_source_missing":
+                        self.assertFalse(journal.items("part"))
+                        self.assertTrue(all(action["state"] == "finished" for action in actions),
+                                        [action.get("reason") for action in actions])
+                        self.assertFalse(any(row["kind"] == "runtime.control" and row["details"]["reason"] == "force"
+                                             for row in events_seen))
                     pending = bool(gate.ledger.pending())
             events_seen += trace.poll()
             stops = [row for row in events_seen if row["kind"] == "runtime.stopped"]
@@ -129,6 +139,9 @@ class B9FlashPairedTrials(Case):
 
     def test_help(self):
         self.trial("help")
+
+    def test_missing_filter_source_withholds_before_any_delivery(self):
+        self.trial("filter_source_missing")
 
     def test_silent(self):
         self.trial("silent")
