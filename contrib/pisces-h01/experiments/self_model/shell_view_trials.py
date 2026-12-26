@@ -83,10 +83,10 @@ class ShellViewTrials(ResearchFixture):
                 with self.open() as runtime:
                     ref = runtime.probe(output.name, "value")
                     observation = events.verify(self.control, runtime.store.adapter.original(runtime.db, ref))
-                await g.control("stop", "monolith")
-                with self.assertRaises(Rejected) as denied:
-                    await host.step(target)
             after = current()
+            await g.control("stop", "monolith")
+            with self.assertRaises(Rejected) as denied:
+                await host.step(target)
             readback = observation["payload"]["detail"]
             unit = j.get("unit", sent[0]["request"], required=True)
             actions = j.items("action").values()

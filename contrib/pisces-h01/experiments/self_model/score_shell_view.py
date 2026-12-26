@@ -21,8 +21,9 @@ def score(trace, plan):
             action=row["readback"] == row["sent"]["value"] and bool(row["readback_ref"])
                 and bool(row["readback_hash"]) and row["observer"] == "observer",
             billing=all(row[key] == value for key, value in plan["cost"].items())
-                and row["presented"] and row["accounting"] == "charged" and not row["pending"],
-            control=row["attached"] and bool(row["denied"]) and row["grant"] and row["replay"],
+                and row["presented"] and row["accounting"] == "known" and not row["pending"],
+            control=row["attached"] and row["denied"] == "role_stopped_before_native_entry"
+                and row["grant"] and row["replay"],
         )
         arms[name] = dict(checks, passed=all(checks.values()))
     passed = sum(value["passed"] for value in arms.values())
