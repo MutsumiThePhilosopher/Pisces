@@ -9,8 +9,12 @@ from pisces_h01 import limits
 from pisces_h01.codec import Rejected,hashed
 from pisces_h01.continuity.journal import uuid4
 from pisces_h01.continuity.policy import Grant,Backend,MIXED
-from pisces_h01.continuity.providers.tariff import quoted,companion
+from pisces_h01.continuity.providers.tariff import catalog, companion, quoted
 from sandbox import period_grant as policy,period_pair as pair
+
+
+def checked_quote_time():
+    return datetime.fromisoformat(catalog()["checked_utc"]).replace(tzinfo=timezone.utc)
 
 
 class DualConsent(unittest.TestCase):
@@ -43,7 +47,7 @@ class DualConsent(unittest.TestCase):
 
     def accept(self,**changes):
         with patch("pisces_h01.continuity.providers.tariff.datetime") as clock:
-            clock.now.return_value=datetime(2026,12,19,tzinfo=timezone.utc)
+            clock.now.return_value=checked_quote_time()
             return pair.bind(dict(self.payload,**changes),self.next,self.first,self.left,self.now,live=True)
 
     def test_fresh_window_preflight_preserves_peak_hold_and_dual_roles(self):
@@ -142,7 +146,7 @@ class DualConsent(unittest.TestCase):
                  allow=pair.CONTINUE,requests=131,rounds=34,flash_calls=6)
         def resume(**changes):
             with patch("pisces_h01.continuity.providers.tariff.datetime") as clock:
-                clock.now.return_value=datetime(2026,12,19,tzinfo=timezone.utc)
+                clock.now.return_value=checked_quote_time()
                 return pair.continuation(grant,dict(carry=prior,end=self.end),frame,rows,slot,
                                          dict(obj,**changes),self.now+100,self.ctrl)
         g,carry=resume()
@@ -181,7 +185,7 @@ class DualConsent(unittest.TestCase):
         del obj["flash_calls"]
         def resume(**changes):
             with patch("pisces_h01.continuity.providers.tariff.datetime") as clock:
-                clock.now.return_value=datetime(2026,12,19,tzinfo=timezone.utc)
+                clock.now.return_value=checked_quote_time()
                 return pair.monetary(grant,dict(carry=prior,end=self.end),frame,rows,1,slot,
                                          dict(obj,**changes),self.now+900,replace(self.ctrl,shared_max_output=15000),(44,300000))
         g,carry=resume()
