@@ -1,0 +1,64 @@
+{
+  "confusion": {
+    "digest_only": {
+      "false_negative": 0,
+      "false_positive": 32,
+      "true_negative": 28,
+      "true_positive": 12
+    },
+    "full": {
+      "false_negative": 0,
+      "false_positive": 0,
+      "true_negative": 60,
+      "true_positive": 12
+    },
+    "off": {
+      "false_negative": 12,
+      "false_positive": 0,
+      "true_negative": 60,
+      "true_positive": 0
+    }
+  },
+  "external_model_calls": 0,
+  "failures": [],
+  "model_fixture_calls": 16,
+  "positive_by_category": {
+    "bound": {
+      "digest_only": 12,
+      "full": 12,
+      "off": 0
+    },
+    "denied": {
+      "digest_only": 0,
+      "full": 0,
+      "off": 0
+    },
+    "different_bytes_other_action": {
+      "digest_only": 0,
+      "full": 0,
+      "off": 0
+    },
+    "operator_file": {
+      "digest_only": 0,
+      "full": 0,
+      "off": 0
+    },
+    "prior_owner": {
+      "digest_only": 12,
+      "full": 0,
+      "off": 0
+    },
+    "revoked": {
+      "digest_only": 12,
+      "full": 0,
+      "off": 0
+    },
+    "same_bytes_other_action": {
+      "digest_only": 8,
+      "full": 0,
+      "off": 0
+    }
+  },
+  "status": "PASS",
+  "worlds": 4
+}

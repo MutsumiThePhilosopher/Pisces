@@ -1,0 +1,10 @@
+test_native_read_positive_and_wrong_source_controls (experiments.self_model.restart_trials.BrokerAttribution.test_native_read_positive_and_wrong_source_controls) ... ok
+test_failed_worker_keeps_live_file (experiments.self_model.file_publication_trials.FilePublicationTrials.test_failed_worker_keeps_live_file) ... ok
+test_publication_readbacks_and_scope (experiments.self_model.file_publication_trials.FilePublicationTrials.test_publication_readbacks_and_scope) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 41.958s
+
+OK
+Reaped 25 adopted children
+elapsed=42.714 user=29.940 sys=8.901

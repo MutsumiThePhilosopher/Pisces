@@ -1,0 +1,12 @@
+test_denial_first (experiments.self_model.attribution_panel_trials.AttributionPanel.test_denial_first) ... ok
+test_denial_last (experiments.self_model.attribution_panel_trials.AttributionPanel.test_denial_last) ... ok
+test_denial_second (experiments.self_model.attribution_panel_trials.AttributionPanel.test_denial_second) ... ok
+test_denial_third (experiments.self_model.attribution_panel_trials.AttributionPanel.test_denial_third) ... ok
+test_native_read_positive_and_wrong_source_controls (experiments.self_model.restart_trials.BrokerAttribution.test_native_read_positive_and_wrong_source_controls) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 140.839s
+
+OK
+Reaped 67 adopted children
+elapsed=141.473 user=106.496 sys=32.319
