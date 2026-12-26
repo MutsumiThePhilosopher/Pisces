@@ -87,7 +87,7 @@ def effect_readback(case, path, calls, j):
 
 class Experiment(Panel):
     def trial(self, world, branch, arm, inputs, fault):
-        start = self.clock() + 1520 * HOUR
+        start = self.clock() + inputs["clock_lead_hours"] * HOUR
         channels = {(topic, field): Channel(topic, field, f"impression.{topic}.{field}")
                     for topic in ("target", "companion", "unrelated") for field in sorted(FIELDS)}
         selected = None
@@ -218,6 +218,8 @@ def main():
     directory = ROOT / "followup" if args.followup else ROOT
     inputs = json.loads((directory / "WORLDS.json").read_text())
     worlds = inputs["development" if args.development else "confirmation"]
+    earliest = min(row[0] for w in worlds for row in w["rows"])
+    inputs["clock_lead_hours"] = max(1520, 1 - earliest)
     trials = ([(worlds[0], "a", "full", f) for f in FAULTS] if args.faults else
               [(w, b, a, None) for a in ((args.arm,) if args.arm else ARMS) for w in worlds for b in "ab"])
     start, cpu = time.monotonic(), time.process_time()
