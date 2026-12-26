@@ -59,6 +59,53 @@ class HistoryReview(panel.AsyncCase):
 
         self.drive(exercise, **self.options(lambda: source.reviews() if source else (), strict=True))
 
+    def test_new_owner_must_authorize_carry_again(self):
+        source = None
+        original_thread = None
+        original_evidence = None
+        goal = "Prepare the saved reading list"
+        purpose = Channel("desk", "goal", "history.owner.goal")
+
+        async def authorize(j, thread, gate, revision):
+            segment, effect = care.authority_coordinate(thread, panel.SUBJECT, panel.SCOPE, goal)
+            value = dict(schema="pisces.care.synthetic-review/1", grant=j.grant, epoch=j.epoch,
+                         thread=thread, subject=panel.SUBJECT, scope=panel.SCOPE, goal=goal,
+                         allowed=True, generation=revision, history=True)
+            obs = Observation(care.REVIEW_SOURCE, segment, revision, self.clock(), canonical(value),
+                              "synthetic", coverage="covered", threads=(thread,), effects=(effect,),
+                              phase="final" if revision == 1 else "edited")
+            await gate.inbox.receive(obs)
+
+        async def initial(j, thread, gate, _provider):
+            nonlocal source, original_thread, original_evidence
+            original_thread = thread
+            source = PersonalState(gate, thread, panel.SUBJECT, panel.SCOPE, (purpose,), carry_history=True)
+            original_evidence = await self.add(gate, thread, purpose, goal)
+            await authorize(j, thread, gate, 1)
+            self.assertTrue(care.candidates(gate.compiler.workspace, self.clock()))
+
+        def options():
+            return self.options(lambda: source.reviews() if source else (), strict=True)
+
+        self.drive(initial, **options())
+        source = None
+        self.clock.advance(48*HOUR)
+
+        async def resumed(j, _new_thread, gate, _provider):
+            nonlocal source
+            thread = original_thread
+            source = PersonalState(gate, thread, panel.SUBJECT, panel.SCOPE, (purpose,), carry_history=True)
+            board = gate.compiler.workspace
+            self.assertEqual(source.read().knowledge[purpose.label].ref, original_evidence)
+            self.assertFalse(care.candidates(board, self.clock()))
+            await authorize(j, thread, gate, 2)
+            card, = care.candidates(board, self.clock())
+            self.assertEqual(card["refs"][0], original_evidence)
+            self.assertEqual(replay(self.control).checksum(), j.checksum())
+            self.assertFalse(j.items("action"))
+
+        self.drive(resumed, **options())
+
     def test_signed_resolution_blocks_reissued_review(self):
         source = None
 
