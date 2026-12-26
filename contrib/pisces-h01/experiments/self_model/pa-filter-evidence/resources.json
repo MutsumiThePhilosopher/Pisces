@@ -1,0 +1,15 @@
+{
+  "controls_ns_median": 306887.5,
+  "cpu_s": 26.929923317,
+  "host_kib": 192084,
+  "output_b": 16,
+  "query_b": 256,
+  "read_extra_b": 1108,
+  "readout_ns_median": 7626.0,
+  "state_b": 192,
+  "wall_s": 35.27548456600198,
+  "worker_kib": 128412,
+  "write_full_b": 2192,
+  "write_ns_median": 134344.0,
+  "writer_basis_b": 256
+}

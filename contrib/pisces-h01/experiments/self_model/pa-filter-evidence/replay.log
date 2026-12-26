@@ -1,0 +1,4 @@
+evidence/holdout.seed: OK
+{"pairs": 2560, "seals": 80, "joint": false, "gates": {"causal": 5, "stable": 2}}
+Verified bundled cold rebuild and sealed numeric identity
+elapsed=41.521 user=38.542 sys=2.696

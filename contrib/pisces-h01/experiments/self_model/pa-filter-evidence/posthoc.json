@@ -1,0 +1,122 @@
+{
+  "article/masked_drift/late_shift": {
+    "identical": 36,
+    "pairs": 160,
+    "same_observation_pair_upper_bound": 0.8875,
+    "worlds_with_masked_receipts": 160
+  },
+  "article/masked_drift/revert": {
+    "identical": 0,
+    "pairs": 160,
+    "same_observation_pair_upper_bound": 1.0,
+    "worlds_with_masked_receipts": 160
+  },
+  "article/masked_drift/shift": {
+    "identical": 4,
+    "pairs": 160,
+    "same_observation_pair_upper_bound": 0.9875,
+    "worlds_with_masked_receipts": 160
+  },
+  "article/masked_drift/stable": {
+    "identical": 0,
+    "pairs": 160,
+    "same_observation_pair_upper_bound": 1.0,
+    "worlds_with_masked_receipts": 160
+  },
+  "article/standard/late_shift": {
+    "blind_known_generator": 221,
+    "identical": 9,
+    "known_cohort": 258,
+    "pairs": 160,
+    "prior_dual_window": 9,
+    "same_observation_pair_upper_bound": 0.971875,
+    "worlds_with_masked_receipts": 0
+  },
+  "article/standard/revert": {
+    "blind_known_generator": 294,
+    "identical": 0,
+    "known_cohort": 320,
+    "pairs": 160,
+    "prior_dual_window": 302,
+    "same_observation_pair_upper_bound": 1.0,
+    "worlds_with_masked_receipts": 0
+  },
+  "article/standard/shift": {
+    "blind_known_generator": 293,
+    "identical": 0,
+    "known_cohort": 311,
+    "pairs": 160,
+    "prior_dual_window": 193,
+    "same_observation_pair_upper_bound": 1.0,
+    "worlds_with_masked_receipts": 0
+  },
+  "article/standard/stable": {
+    "blind_known_generator": 296,
+    "identical": 0,
+    "known_cohort": 320,
+    "pairs": 160,
+    "prior_dual_window": 319,
+    "same_observation_pair_upper_bound": 1.0,
+    "worlds_with_masked_receipts": 0
+  },
+  "desktop/masked_drift/late_shift": {
+    "identical": 49,
+    "pairs": 160,
+    "same_observation_pair_upper_bound": 0.846875,
+    "worlds_with_masked_receipts": 160
+  },
+  "desktop/masked_drift/revert": {
+    "identical": 0,
+    "pairs": 160,
+    "same_observation_pair_upper_bound": 1.0,
+    "worlds_with_masked_receipts": 160
+  },
+  "desktop/masked_drift/shift": {
+    "identical": 8,
+    "pairs": 160,
+    "same_observation_pair_upper_bound": 0.975,
+    "worlds_with_masked_receipts": 160
+  },
+  "desktop/masked_drift/stable": {
+    "identical": 0,
+    "pairs": 160,
+    "same_observation_pair_upper_bound": 1.0,
+    "worlds_with_masked_receipts": 160
+  },
+  "desktop/standard/late_shift": {
+    "blind_known_generator": 226,
+    "identical": 4,
+    "known_cohort": 270,
+    "pairs": 160,
+    "prior_dual_window": 7,
+    "same_observation_pair_upper_bound": 0.9875,
+    "worlds_with_masked_receipts": 0
+  },
+  "desktop/standard/revert": {
+    "blind_known_generator": 278,
+    "identical": 0,
+    "known_cohort": 320,
+    "pairs": 160,
+    "prior_dual_window": 297,
+    "same_observation_pair_upper_bound": 1.0,
+    "worlds_with_masked_receipts": 0
+  },
+  "desktop/standard/shift": {
+    "blind_known_generator": 298,
+    "identical": 0,
+    "known_cohort": 310,
+    "pairs": 160,
+    "prior_dual_window": 213,
+    "same_observation_pair_upper_bound": 1.0,
+    "worlds_with_masked_receipts": 0
+  },
+  "desktop/standard/stable": {
+    "blind_known_generator": 304,
+    "identical": 0,
+    "known_cohort": 320,
+    "pairs": 160,
+    "prior_dual_window": 320,
+    "same_observation_pair_upper_bound": 1.0,
+    "worlds_with_masked_receipts": 0
+  }
+}

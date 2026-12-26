@@ -1,0 +1,14 @@
+test_disabled (experiments.self_model.cgroup_memory_trials.CgroupMemoryTrials.test_disabled) ... ok
+test_full (experiments.self_model.cgroup_memory_trials.CgroupMemoryTrials.test_full) ... ok
+test_hierarchy_and_missing_sources (experiments.self_model.cgroup_memory_trials.CgroupMemoryTrials.test_hierarchy_and_missing_sources) ... ok
+test_disabled (experiments.self_model.process_memory_trials.ProcessMemoryTrials.test_disabled) ... ok
+test_full (experiments.self_model.process_memory_trials.ProcessMemoryTrials.test_full) ... ok
+test_full_affinity_view (experiments.self_model.affinity_trials.AffinityTrials.test_full_affinity_view) ... ok
+test_no_self_model_affinity_control (experiments.self_model.affinity_trials.AffinityTrials.test_no_self_model_affinity_control) ... ok
+
+----------------------------------------------------------------------
+Ran 7 tests in 17.250s
+
+OK
+Reaped 0 adopted children
+elapsed=17.609 user=15.259 sys=4.411

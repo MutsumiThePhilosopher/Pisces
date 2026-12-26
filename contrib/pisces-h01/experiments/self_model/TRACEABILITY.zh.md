@@ -2,7 +2,7 @@
 
 | 需求或实验 | 已验证路径 | 未覆盖或证据性质 |
 | --- | --- | --- |
-| PS-26 内感知 | `soma.host_readings`、`dynamics_soma.latest`、`self_model.assess`。进程、宿主、分区、授权额度、后端健康分别有来源，旧所有者的样本拒绝进入当前评估。[真实 CPU 亲和复验](AFFINITY.zh.md)验证线程掩码变化和采样缓冲。[进程地址空间复验](PROCESS-MEMORY.zh.md)验证用量、有限软上限及其估计余量 | cgroup 和实际工具进程的内存额度、能源及 CPU 吞吐待测。工作空间低内存故障恢复待验 |
+| PS-26 内感知 | `soma.host_readings`、`dynamics_soma.latest`、`self_model.assess`。进程、宿主、分区、授权额度、后端健康分别有来源，旧所有者的样本拒绝进入当前评估。[真实 CPU 亲和复验](AFFINITY.zh.md)核对线程掩码变化，[进程地址空间复验](PROCESS-MEMORY.zh.md)核对有限软上限及估计余量，[可见 cgroup 内存复验](CGROUP-MEMORY.zh.md)核对独立内核计数与 H02 范围 | 不可见祖先、实际嵌套 cgroup 压力、能源及 CPU 吞吐待测。真实模型依据新读数调整决策待验 |
 | PS-26 实际决策 | `common_workspace.pool` 选举同一内部候选，`Cognition.opportunity` 只推迟可选活动。实际磁盘压力下，完整组推迟可选活动，正常采样后继续。高输出估计与最新实测冲突时，H03 仍递送有据可查的提示，调度恢复可选活动。明确任务由独立探针核对。[真实容量干预](STORAGE-PRESSURE.zh.md) · [输出量与选择](OUTPUT-COST.zh.md) · [近期用量冲突](OUTPUT-DRIFT.zh.md) | 输出量使用合成服务帧。持续低移减少一个误推迟，回升增加一个漏推迟，两组历史点估计保持不变。[C10 复验](TARGET-FEEDBACK.zh.md)中首次下轮选择的冻结阈值未通过 |
 | PS-27 许可与预算 | `Controls`、`Ledger.reserve`、`Cognition.stop_reason` 负责准入。完整回执替换自主窗口的峰值预留，缺用量或用量超界保留占款。金额耗尽、槽位耗尽与人工控制有独立记录。[自主金额准入](AUTONOMY-MONEY.zh.md) · [金额预测与晚到待办](MONEY-VIEW.zh.md) · [空闲控制复验](grounded-autonomy-evidence/README.zh.md) | 自主入口仍受既有单次工作槽容量约束。新金额逻辑已完成本地原生复验，付费实验未重新启动 |
 | PS-27 降级与恢复 | `self_model.recovery_lane` 在可行新任务中选择已有额度的其他后端。回执过期或被更新终态取代时，旧建议退出当前选举和派送。不能自行对账时，签名关闭关联未结算的证据，并保留人工停止优先级。原生未派送动作在失去 Relay 后收尾。附件压力下的工作空间消费及工具触发的原生 `ENOMEM` 已复验，失败回滚后独立任务同授权继续。[协议终态](PROVIDER-RESOURCE.zh.md) · [后端建议](PROVIDER-ADVISORY.zh.md) · [操作者对账](OPERATOR-REVIEW.zh.md) · [冷恢复](RESTART.zh.md) · [E11](OWNER-CLOCK-DELIVERY.zh.md) · [附件压力](ATTACHMENT-PRESSURE.zh.md) · [工具内存拒绝](WORKER-MEMORY.zh.md) | 模型为固定替身。整机内存压力、生产故障、跨机恢复和长期带任务稳态待验 |
@@ -12,6 +12,6 @@
 | EX-15 | 工具派送边界撤权无副作用，后端更换隔离旧历史。原生工具已经成功退出并记录发布意图时，作用域停止、全局暂停与到期均阻止发布，显式新授权下独立任务可以继续。四个本地身份另进行 72 次工程归因比较，完整组 12 次正确关联、60 次正确拒绝，仅摘要组 32 次误归因。[发布闸门复验](PUBLICATION-FENCE.zh.md) · [冻结面板与归因矩阵](ATTRIBUTION-PANEL.zh.md) | 原生 Broker、签名观察和实际本地文件替换，网络与模型使用替身。最后一次闸门检查后的竞态、真实模型归因、跨物理宿主迁移待验 |
 | EX-20 | 先选议程、暂停和终止，检查末次许可、无重复派送，并复查冷重放。合成响应预检记录到选题、原生动作与独立文件读回。隔离 DeepSeek 待命得到 180 次真实结算，在 23 分 30 秒由 `budget` 收尾。[合成预检](REAL-AUTONOMY.zh.md) · [独立运行记录](OWNER-CLOCK-DELIVERY.zh.md) · [逐笔收尾核对](AUTONOMY-RECEIPTS.zh.md) · [B9 配对收件接续](B9-PAIRED-STANDBY.zh.md) · [B9 单案送达读回](B9-CASE-RECEIPTS.zh.md) | 两小时真实模型评分为 `PARTIAL`，正式长期自我维持和正式部署资格待验 |
 | PS-26 探测对照 | [NI-2 独立模拟复验](NI2-ACTIVE-PROBES.zh.md)在四组匹配实际探测回执后观察到历史改变路线结果。固定探测预算的择点效用与择点历史因果各 0/4。共同探测与移动预算下择时门 4/4，精确回执共同非劣及联合门仍 0/4 | 此项属于离线对照。H03 注意力竞争、真实资源与模型的主动探测效用待测 |
-| PS-26 注意选择对照 | [PA 规则切换独立复验](PA-REGIME.zh.md)复放原 H03 选择器的合成广播。稳定非劣与规则切换历史因果均 2/2，切换效用 0/2 | 双窗在切换组显著落后于 Delta 及固定近期读出，保留离线证据 |
+| PS-26 注意选择对照 | [PA 规则切换独立复验](PA-REGIME.zh.md)复放原 H03 选择器的合成广播。双窗的稳定非劣与规则切换历史因果均 2/2，切换效用 0/2。[PA 连续跟踪](PA-FILTER.zh.md)将持久状态缩小至 192 B，历史因果 5/8，联合门仍未通过 | 两候选在标准切换组落后于原 Delta，保留离线证据，真实字段迁移待验 |
 | H01、H02、H03、CWM、Care、文字桌面、NI‑5 | 唯一 Journal 和工作空间经原生 Inbox/Host、桌面权限与固定 NI-5 只读审计联合验证。[后续复验](followup-evidence/README.zh.md)覆盖旧签名重复输入、桌面事件缺口及只读评分的暂停、到期和退出边界 | 正式 CWM、A–E，以及七天迁移均为 `NOT_RUN` |
 | NI-5 未完成请求影子 | 固定公开 SGD 独立复跑 672 段确认、162 个封闭批次。扩充校准队列后另复跑 656 段确认、219 个封闭批次。两轮同容量精确回执分别非劣 3/3 和 2/2。现有六标签原生适配回归 10/10。[独立复验](NI5-REQUEST-OBLIGATIONS.zh.md) | 两轮历史效用分别为 0/3 和 0/2，第二轮 Brier 校准门 0/2，新领域及行动收益为 `NOT_RUN` |

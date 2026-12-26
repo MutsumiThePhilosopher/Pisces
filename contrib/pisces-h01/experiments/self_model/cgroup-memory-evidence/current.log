@@ -1,0 +1,10 @@
+test_disabled (experiments.self_model.cgroup_memory_trials.CgroupMemoryTrials.test_disabled) ... ok
+test_full (experiments.self_model.cgroup_memory_trials.CgroupMemoryTrials.test_full) ... ok
+test_hierarchy_and_missing_sources (experiments.self_model.cgroup_memory_trials.CgroupMemoryTrials.test_hierarchy_and_missing_sources) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 5.594s
+
+OK
+Reaped 0 adopted children
+elapsed=5.929 user=5.001 sys=1.693
