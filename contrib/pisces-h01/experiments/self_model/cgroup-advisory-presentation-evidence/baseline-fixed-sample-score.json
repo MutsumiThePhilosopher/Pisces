@@ -1,0 +1,26 @@
+{
+  "arms": {
+    "fresh": {
+      "admission": true,
+      "continuation": false,
+      "controls": true,
+      "effect": false,
+      "pressure": false
+    },
+    "superseded_after_present": {
+      "admission": true,
+      "continuation": false,
+      "controls": true,
+      "effect": false,
+      "pressure": false
+    },
+    "superseded_before_send": {
+      "admission": false,
+      "continuation": true,
+      "controls": true,
+      "effect": true,
+      "pressure": false
+    }
+  },
+  "status": "FAIL"
+}

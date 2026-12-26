@@ -1,0 +1,23 @@
+{
+  "study": "NI5-ABCD-Action-Forecast-v1",
+  "source": "ASAPP Research Action-Based Conversations Dataset 1.1 at 6b8700ce67c6b37b062dd7a60abc76d7ef832a97, MIT. Human-to-human conversations in fictional service scenarios. Official train/dev/test splits.",
+  "seeds": [101, 203, 307],
+  "minimum_prior_buttons": 3,
+  "roster_seed": 286419,
+  "min_confirmation": 96,
+  "min_calibration_each": 16,
+  "min_known_button": 24,
+  "fit_ridge": 0.006,
+  "fit_steps": 300,
+  "bootstrap_seed": 423179,
+  "bootstrap_draws": 6000,
+  "probability_gain": 0.002,
+  "attention_gain": 0.02,
+  "min_swap_coverage": 0.9,
+  "exact_margin": 0.005,
+  "fixed_release": "20e814b924233ad01ac061196651cd1bbbe2d2cb956192619667c706e9f86eaa",
+  "time": "One eligible human turn per independent conversation selected online by a per-dialogue predetermined skip of zero, one, or two eligible turns after at least three previously executed actions and only requiring existence of a following turn. Compute exact transcript digests for fold deduplication using delexicalized text and role, without copying transcripts into the inference or publication bundle. Public splits held, no fixture data mixed into them. Fit on train, score dev with frozen model before dev outcomes, freeze dev calibration then score official test before late independent target settlement.",
+  "observations": "The current speaker, latest three delexicalized human messages, immediately previous event role, visible phase, and the latest executed button are shared across every arm. The state archives up to eight earlier executed button labels, with no visible utterances archived. Never load hidden user intent, scenario, original or delexicalized values into the core. Only take_action labels on already observed action rows write history. The next event has WAIT on non-action, its actual observed button on the top 24 training vocabulary, or OTHER on out-of-vocabulary actions. No task-specific future intent or template is provided.",
+  "mechanism": "64 B history, four 16 B signed recent-to-older button count lanes. Reuse residual readout and frozen closed numeric interface. Fit four heads for projected history, order-agnostic projected history, equal-capacity exact button counts and current-only. Intervention arms change history only. Swap within current speaker and the same currently visible last button, using deterministic adjacent stage donors. Zero, frozen earlier half and coordinate permutation use the same head. Fit same-speaker monotonic temperature and action offset on dev only, or identity if insufficient as registered.",
+  "gates": "Separate current-agent and current-customer panels. Require over current-only, matched swap and same-speaker development prior by >=.002 joint Brier, positive paired lower interval, all seeds direction positive and at least 90% matched donor coverage. Separately score binary next-action Brier, conditional button rank with known action outcomes, and exact control utility with -.005 lower Brier noninferiority margin. Record holdout support and negative results. This is locked retrospective shadow prediction of observed actions in public human conversations; formal actions and seven-day transfer remain NOT_RUN."
+}

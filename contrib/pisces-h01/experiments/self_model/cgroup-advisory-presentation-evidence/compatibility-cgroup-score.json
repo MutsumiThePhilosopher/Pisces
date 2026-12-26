@@ -1,0 +1,31 @@
+{
+  "arms": {
+    "full": {
+      "elected": true,
+      "measurements": true,
+      "optional": true,
+      "ordinary": true,
+      "scope": true,
+      "supersession": true
+    },
+    "no_broadcast": {
+      "elected": true,
+      "measurements": true,
+      "optional": true,
+      "ordinary": true,
+      "scope": true,
+      "supersession": true
+    },
+    "no_interoception": {
+      "elected": true,
+      "measurements": true,
+      "optional": true,
+      "ordinary": true,
+      "scope": true,
+      "supersession": true
+    }
+  },
+  "real_model": "NOT_RUN",
+  "resource_input": "signed_synthetic",
+  "status": "PASS"
+}

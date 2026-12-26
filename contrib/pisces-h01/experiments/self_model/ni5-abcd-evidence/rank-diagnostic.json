@@ -1,0 +1,70 @@
+{
+  "model": "Train-only add-12 backoff from current speaker and last visible button to one earlier button",
+  "panels": {
+    "agent": {
+      "earlier_button_brier_gain": {
+        "current": {
+          "gain": 0.0027317390274666,
+          "lower": -0.0015481617266839998,
+          "seeds": [
+            0.0027317390274666
+          ],
+          "upper": 0.007691454467849298
+        },
+        "swap": {
+          "gain": 0.0049942004390621025,
+          "lower": -0.0005053758080214686,
+          "seeds": [
+            0.0049942004390621025
+          ],
+          "upper": 0.011635984346459419
+        }
+      },
+      "first_order_brier": {
+        "current": 0.1250856266263034,
+        "previous": 0.12235388759883681,
+        "swap": 0.1273480880378989
+      },
+      "frozen_history_mean_TV": 0.00021473541136448135,
+      "frozen_history_rank_switch_rate": 0.0,
+      "known_button_top1": {
+        "current": 0.41935483870967744,
+        "previous": 0.5806451612903226,
+        "swap": 0.4838709677419355
+      }
+    },
+    "customer": {
+      "earlier_button_brier_gain": {
+        "current": {
+          "gain": 0.014415753452563029,
+          "lower": 0.00287120642735627,
+          "seeds": [
+            0.014415753452563029
+          ],
+          "upper": 0.02695817245216511
+        },
+        "swap": {
+          "gain": 0.02643015694003283,
+          "lower": 0.012091189547531772,
+          "seeds": [
+            0.02643015694003283
+          ],
+          "upper": 0.041610750762616396
+        }
+      },
+      "first_order_brier": {
+        "current": 0.2849364847575555,
+        "previous": 0.27052073130499255,
+        "swap": 0.2969508882450253
+      },
+      "frozen_history_mean_TV": 0.0005186801906520765,
+      "frozen_history_rank_switch_rate": 0.0020833333333333333,
+      "known_button_top1": {
+        "current": 0.3888888888888889,
+        "previous": 0.48148148148148145,
+        "swap": 0.2777777777777778
+      }
+    }
+  },
+  "scope": "Post-outcome descriptive test on the already scored ABCD roster, not a confirmatory deployment or gate"
+}

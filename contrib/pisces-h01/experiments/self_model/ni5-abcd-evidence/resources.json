@@ -1,0 +1,14 @@
+{
+  "batch_state_b": 9216,
+  "external_model_calls": 0,
+  "fit_and_roster_s": 26.202450001001125,
+  "gpu": false,
+  "history_b": 64,
+  "host_peak_kib": 813344,
+  "n_closed": 297,
+  "query_b": 45312,
+  "result_b": 14976,
+  "summ_cpu_s": 75.907015,
+  "wall_s": 76.1467757529972,
+  "worker_peak_kib": 813248
+}

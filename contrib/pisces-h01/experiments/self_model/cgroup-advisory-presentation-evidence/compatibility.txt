@@ -1,0 +1,22 @@
+test_full (experiments.self_model.cgroup_choice_trials.CgroupChoiceTrials.test_full) ... ok
+test_no_broadcast (experiments.self_model.cgroup_choice_trials.CgroupChoiceTrials.test_no_broadcast) ... ok
+test_no_interoception (experiments.self_model.cgroup_choice_trials.CgroupChoiceTrials.test_no_interoception) ... ok
+test_selected_internal_advisory_shares_cwm_request_with_measured_world (experiments.self_model.replay.CwmSelfAdvisory.test_selected_internal_advisory_shares_cwm_request_with_measured_world) ... ok
+test_expired (experiments.self_model.provider_advisory_trials.ProviderAdvisoryTrials.test_expired) ... ok
+test_no_broadcast (experiments.self_model.provider_advisory_trials.ProviderAdvisoryTrials.test_no_broadcast) ... ok
+test_recovered (experiments.self_model.provider_advisory_trials.ProviderAdvisoryTrials.test_recovered) ... ok
+test_unchanged (experiments.self_model.provider_advisory_trials.ProviderAdvisoryTrials.test_unchanged) ... ok
+test_C05_C09_projection_only_uuid_cannot_mask_a_belief_or_hide_personal_data (test_workspace.Board.test_C05_C09_projection_only_uuid_cannot_mask_a_belief_or_hide_personal_data) ... ok
+test_C05_projection_change_during_model_fences_proposal (test_workspace.Board.test_C05_projection_change_during_model_fences_proposal) ... ok
+test_C09_forecast_changes_local_clock_no_permit (test_workspace.Board.test_C09_forecast_changes_local_clock_no_permit) ... ok
+test_M12_C09_C16_prediction_drives_native_step_and_independent_recall (test_workspace.Board.test_M12_C09_C16_prediction_drives_native_step_and_independent_recall) ... ok
+test_M12_deadline_age_and_dependency_changes (test_workspace.Board.test_M12_deadline_age_and_dependency_changes) ... ok
+test_M14_quiet_is_a_proposal_and_refused_material_does_not_stage (test_workspace.Board.test_M14_quiet_is_a_proposal_and_refused_material_does_not_stage) ... ok
+test_generated_pointers_in_nominations_do_not_hide_author_fields (test_workspace.Board.test_generated_pointers_in_nominations_do_not_hide_author_fields) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 119.883s
+
+OK
+Reaped 49 adopted children
+elapsed=120.428 user=89.944 sys=29.030
