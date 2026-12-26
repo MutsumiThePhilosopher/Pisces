@@ -36,6 +36,7 @@ COMPUTE_EVENTS = {
     "compute.reserved", "compute.started", "input.presented", "compute.terminal",
     "compute.unknown", "compute.reconciled",
 }
+CORRESPONDENCE = {"reply", "part", "followup"}
 
 
 def select(data, keys):
@@ -69,6 +70,29 @@ class ObservationStream:
                 self.elected = selected
                 return dict(elected=changed, retired=retired) if changed or retired else None
         return None
+
+    def correspondence(self, payload, event):
+        records = []
+        event_parents = set(parents(event, payload))
+        for change in payload["changes"]:
+            collection, row = change["collection"], change["data"]
+            if collection not in CORRESPONDENCE:
+                continue
+            if (row["grant"], row["epoch"]) != (event["grant"], event["epoch"]):
+                continue
+            record = dict(id=change["id"], kind=collection, state=row["state"])
+            if collection == "reply":
+                record.update(select(row, ("source", "thread", "unit", "completed_parts")))
+                record["purpose"] = "reply"
+            elif collection == "part":
+                record.update(select(row, ("group", "index", "total", "thread", "request", "purpose")))
+            else:
+                record.update(select(row, ("reply", "thread")))
+            notice = row.get("notice")
+            if row["state"] in ("sent", "simulated") and notice in event_parents:
+                record["delivery_ref"] = notice
+            records.append(record)
+        return {"correspondence": records} if records else None
 
     def continuity_record(self, ref):
         e = self.view.events[ref]
@@ -108,6 +132,8 @@ class ObservationStream:
                                 for c in payload["changes"] if c["collection"] == "unit"]}
             if kind == "input.presented":
                 detail["inputs"] = payload["facts"].get("inputs", [])
+        elif kind.partition(".")[0] in CORRESPONDENCE:
+            detail = self.correspondence(payload, e)
         elif kind in ("action.dispatching", "action.terminal", "action.rejected", "action.unknown", "action.reconciled"):
             actions = []
             action_parents = parents(e, payload)
