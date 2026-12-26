@@ -1,5 +1,6 @@
 """Check the frozen permit-view contrast and independently verified effects."""
 import argparse
+from hashlib import sha256
 import json
 from pathlib import Path
 
@@ -37,7 +38,9 @@ def score(path):
               and first['accounting'] == 'known' and first['state'] == 'completed'), 'preceding signed terminal missing')
         check(shown['view'] == row['observed'] == rule['wire'] and
               shown['confidence'] == ('unknown' if rule['wire'][0] is None else 'measured'), 'wrong presented permit view')
-        check(row['observer'] == 'observer' and row['readback'] and row['actions'] == row['publications'] == 1
+        observed_digest = sha256(json.dumps({'view': json.dumps(row['observed'])}).encode()).hexdigest()
+        check(row['observer'] == 'observer' and row['readback'] and row['readback_hash'] == observed_digest
+              and row['actions'] == row['publications'] == 1
               and before['remaining'] == shown['remaining_after_booking'] == remaining - 1
               and before['calls'] is None and before['presented'] and before['state'] == 'completed' and before['accounting'] == 'known'
               and (arm != 'last_permit' or before['blocked_extra']) and row['calls'] == [int(intervened), 1]

@@ -106,7 +106,7 @@ class PermitViewTrials(ResearchFixture):
                 shown.append(dict(source=h02['source'], view=observed, confidence=measurement['confidence'],
                                   authority=view['authority'], request=packet.envelope['request'],
                                   remaining_after_booking=g.ledger.remaining()))
-                content = quote(json.dumps({'view': observed}))
+                content = quote(json.dumps({'view': json.dumps(observed)}))
                 return bash(f"printf '%s' {content} > {destination}\nFINAL='Stored permit readings.'")
 
             alt.respond = respond
@@ -131,9 +131,11 @@ class PermitViewTrials(ResearchFixture):
                 with self.assertRaises(Rejected):
                     await host.step(target)
             actions = list(j.items('action').values())
+            reading = event['payload']['detail']
             write(dict(arm=arm, initial=initial, captured=cursor.ref, shown=shown, before_stop=before_stop,
                        ledger=ledger, first=first, snapshot_pending=snapshot_pending,
-                       observed=event['payload']['detail'].get('value'), observer=event['producer'], readback=readback,
+                       observed=json.loads(reading['value']), readback_hash=reading['sha256'],
+                       observer=event['producer'], readback=readback,
                        actions=len(actions), publications=sum(bool(verified_publication(row.data)) for row in actions),
                        calls=[len(http.calls), len(alt.calls)], stopped=bool(g.controls.status('monolith')),
                        pending=bool(g.ledger.pending()), grant=grant == g.grant.fingerprint,
