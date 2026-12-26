@@ -547,8 +547,20 @@ class CwmSelfAdvisory(unittest.TestCase):
         self.assertEqual(review["self_advisory"]["need"], "storage_margin")
         self.assertIsNone(review["authority"])
         self.assertTrue(review["observations"] or review["measurements"])
-        self.assertIsNotNone(packet.validate(case.g.grant.backends["codex"]))
+        profile = case.g.grant.backends["codex"]
+        self.assertIsNotNone(packet.validate(profile))
+        snapshot = data["h02_state"]["self_snapshot"]
+        self.assertEqual(snapshot["continuity"]["membership"], "persistent_state")
+        self.assertEqual(snapshot["providers"]["codex"]["membership"], "external_service")
+        self.assertEqual(snapshot["providers"]["codex"]["ownership"], "unknown")
+        self.assertEqual(snapshot["instruments"]["local_shell"]["membership"], "tool")
+        self.assertEqual(snapshot["device"]["membership"], "device")
+        self.assertIsNone(snapshot["authority"])
+        from pisces_h01.continuity.dynamics_view import present
+        other_role, part = present(case.g, case.tid, profile.domains)
+        self.assertNotIn("self_snapshot", other_role)
+        self.assertNotIn("self_snapshot", part)
         write(dict(arm="full", scenario="cwm_shared_input", trace=[
             dict(stage="real_host_threshold", free_bytes=bytes_free, ref=advisory["refs"][0],
-                 advisory=review["self_advisory"], authority=review["authority"],
+                 advisory=review["self_advisory"], authority=review["authority"], snapshot=snapshot,
                  world_count=len(review.get("observations", ()))+len(review.get("measurements", ())))]))

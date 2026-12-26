@@ -20,7 +20,34 @@ def scope_binding(manifest):
         lineage.append(hashed(manifest["cwm_witnesses"]))
     return lineage
 
-def payload(j,ref,thread,allowed):
+def self_snapshot(model):
+    """Compact capability and resource view for the authorized monolith only."""
+    observed = {}
+    for metric in ("cpu_affinity", "memory_available", "free_bytes", "model_health",
+                   "permits_remaining", "energy"):
+        reading = model["metrics"][metric]
+        observed[metric] = {k: reading[k] for k in ("value", "confidence", "unit")}
+    providers = {
+        name: {k: lane[k] for k in ("membership", "ownership", "control", "model",
+                                  "permit_available", "health")}
+        for name, lane in model["profiles"].items()}
+    continuity = {k: model["continuity"][k] for k in ("membership", "ownership", "control")}
+    return dict(continuity=continuity, components=model["components"], providers=providers,
+                instruments=model["actions"], device=model["host"], other_subjects=model["other_subjects"],
+                resource_readings=observed, authority=None)
+
+
+def view_lineage(data, node):
+    snapshot = data.get("self_snapshot")
+    if snapshot is None:
+        return lineage(node)
+    # When a dependency, health claim or capability changes, retire the
+    # corresponding warm context. Ordinary numeric samples can advance.
+    stable = {k: v for k, v in snapshot.items() if k != "resource_readings"}
+    return hashed([lineage(node), stable])
+
+
+def payload(j,ref,thread,allowed,*,include_self=False):
     e=j.events.get(ref)
     if not e or e["kind"]!="runtime.clock" or not set(e["domains"])<=set(allowed):
         return None
@@ -29,11 +56,12 @@ def payload(j,ref,thread,allowed):
     detail=j.detail(ref)
     if not detail["facts"].get("h02_dynamics"):
         return None
-    matches=[x["data"]["state"] for x in detail["changes"] if x["collection"]=="cursor"
+    matches=[x["data"] for x in detail["changes"] if x["collection"]=="cursor"
              and x["data"].get("schema")=="pisces.dynamics/1"]
     if len(matches)!=1:
         return None
-    s=matches[0]
+    cursor, = matches
+    s=cursor["state"]
     n=next((x for x in s["nodes"] if x["id"]==thread),None)
     if not n:
         return None
@@ -43,6 +71,11 @@ def payload(j,ref,thread,allowed):
               resource={k:s.get(k) for k in ("load","occupancy","budget_risk","disk_risk")},
               current_thread={k:n.get(k) for k in ("activation","saturation","progress",
                                                    "uncertainty","information_value")})
+    if include_self:
+        model = cursor.get("self_model")
+        if not model or model.get("schema") != "pisces.self-model/1":
+            return None
+        data["self_snapshot"] = self_snapshot(model)
     return data,n
 
 def live(g,part,thread,allowed):
@@ -50,10 +83,13 @@ def live(g,part,thread,allowed):
     if len(refs)!=1 or part.get("thread")!=thread:
         return False
     try:
-        x=payload(g.j,refs[0],thread,allowed)
+        include_self = part.get("self_snapshot") is True
+        if include_self and not g.cfg.self_model:
+            return False
+        x=payload(g.j,refs[0],thread,allowed,include_self=include_self)
         if not x:return False
         data,n=x
-        if hashed(data)!=part.get("hash") or lineage(n)!=part.get("lineage") or not g.image_cognition.fresh_refs(n["refs"],allowed):
+        if hashed(data)!=part.get("hash") or view_lineage(data,n)!=part.get("lineage") or not g.image_cognition.fresh_refs(n["refs"],allowed):
             return False
         if any(not feedback_ref_current(g.j,r,allowed) for r in n.get("feedback_refs",())):
             return False
@@ -64,7 +100,7 @@ def live(g,part,thread,allowed):
     except (ValueError,KeyError,TypeError):
         return False
 
-def present(g,thread,allowed):
+def present(g,thread,allowed,*,include_self=False):
     if not g.dynamics or g.dynamics.degraded:
         return None
     if set(allowed)!={"synthetic"} and not (g.grant.research_inbox
@@ -72,8 +108,12 @@ def present(g,thread,allowed):
         return None
     row=g.j.get("cursor",g.dynamics.id)
     if not row:return None
-    x=payload(g.j,row.ref,thread,allowed)
+    include_self = include_self and g.cfg.self_model and "self_model" in row.data
+    x=payload(g.j,row.ref,thread,allowed,include_self=include_self)
     if not x:return None
     data,n=x
-    part=dict(kind="h02_state",thread=thread,refs=[row.ref],hash=hashed(data),lineage=lineage(n),domains=list(row.domains))
+    part=dict(kind="h02_state",thread=thread,refs=[row.ref],hash=hashed(data),
+              lineage=view_lineage(data,n),domains=list(row.domains))
+    if include_self:
+        part["self_snapshot"] = True
     return (data,part) if live(g,part,thread,allowed) else None

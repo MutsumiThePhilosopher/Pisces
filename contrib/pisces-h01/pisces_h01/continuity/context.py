@@ -123,6 +123,9 @@ class Packet:
                     view=read(result["messages"][-1])["h02_state"]
                     require(view["schema"]==SCHEMA and view["thread"]==e["thread"]==part["thread"]
                             and [view["source"]]==part["refs"] and hashed(view)==part["hash"]
+                            and ("self_snapshot" in view) == (part.get("self_snapshot") is True)
+                            and ("self_snapshot" not in view or e["role"] == "monolith"
+                                 and view["self_snapshot"]["authority"] is None)
                             and digest(part["lineage"]),
                             "h02_view")
                 except (KeyError,TypeError,ValueError,IndexError):
@@ -732,7 +735,7 @@ class Compiler:
             refs.update((side_draft["parent_action"],side_draft["runtime"],side_draft["thread_ref"],side_draft["work_ref"]))
         if self.cfg.h02_dynamics and not probe and self.workspace and inv.role in ("monolith","responder"):
             from .dynamics_view import present
-            viewed=present(self.workspace.g,inv.thread,b.domains)
+            viewed=present(self.workspace.g,inv.thread,b.domains,include_self=inv.role=="monolith")
             if viewed:
                 data["h02_state"],part=viewed
                 if fits():
