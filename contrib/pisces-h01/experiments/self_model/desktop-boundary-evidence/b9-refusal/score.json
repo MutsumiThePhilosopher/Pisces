@@ -1,0 +1,48 @@
+{
+  "arms": {
+    "after_send": {
+      "assessment_at_initial_observation": true,
+      "assessment_repeated_in_pending_request": true,
+      "boundary": "after_send",
+      "external_provider_calls": 0,
+      "followup_requests": 1,
+      "followup_retained_refused_assessment": false,
+      "independent_deliveries": 1,
+      "refusal": true
+    },
+    "arrival": {
+      "assessment_at_initial_observation": true,
+      "assessment_repeated_in_pending_request": true,
+      "boundary": "arrival",
+      "external_provider_calls": 0,
+      "followup_requests": 0,
+      "followup_retained_refused_assessment": false,
+      "independent_deliveries": 1,
+      "refusal": false
+    },
+    "before_send": {
+      "assessment_at_initial_observation": true,
+      "assessment_repeated_in_pending_request": true,
+      "boundary": "before_send",
+      "external_provider_calls": 0,
+      "followup_requests": 1,
+      "followup_retained_refused_assessment": false,
+      "independent_deliveries": 0,
+      "refusal": true
+    },
+    "between_wakes": {
+      "assessment_at_initial_observation": true,
+      "assessment_repeated_in_pending_request": true,
+      "boundary": "between_wakes",
+      "external_provider_calls": 0,
+      "followup_requests": 1,
+      "followup_retained_refused_assessment": false,
+      "independent_deliveries": 1,
+      "refusal": true
+    }
+  },
+  "formal_status": {
+    "B": "NOT_RUN",
+    "E": "NOT_RUN"
+  }
+}

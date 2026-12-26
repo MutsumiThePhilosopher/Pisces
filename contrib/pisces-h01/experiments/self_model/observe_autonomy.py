@@ -1,0 +1,170 @@
+"""Stream a scoped read-only evidence view of a signed autonomy run."""
+import argparse
+import json
+from pathlib import Path
+import time
+
+from pisces_h01 import events
+from pisces_h01.adapter import Adapter
+from pisces_h01.codec import hashed, uid
+from pisces_h01.config import Control
+from pisces_h01.continuity.journal import View, parents
+from pisces_h01.runtime import reading
+from pisces_h01.store import References
+
+
+CARE_CARDS = {"common_care_concern", "common_self_regulation"}
+DETAILS = {
+    "thread.created": ("thread",),
+    "thread.resumed": ("thread", "reason"),
+    "workset.committed": ("thread", "changed"),
+    "focus.acquired": ("thread", "role"),
+    "focus.yielded": ("thread", "role", "reason"),
+    "runtime.control": ("reason", "role"),
+    "runtime.stopped": ("used", "remaining", "pending"),
+}
+READBACKS = {
+    "observation.recorded": "observer",
+    "prediction.resolved": "engine",
+    "issue.changed": "engine",
+}
+
+
+def select(data, keys):
+    return {key: data[key] for key in keys if key in data}
+
+
+class ObservationStream:
+    def __init__(self, control, grant):
+        self.control = control
+        self.grant = uid(grant)
+        self.adapter = Adapter(control)
+        self.view = View(control)
+        self.scope = None
+        self.stopped = False
+        self.offset = 0
+        self.care = {}
+        self.elected = {}
+
+    def concerns(self, changes):
+        for change in changes:
+            if change["collection"] == "workspace":
+                data = change["data"]["content"]
+                if data["kind"] in CARE_CARDS:
+                    self.care[change["id"]] = dict(kind=data["kind"], target=data["target"],
+                                                  refs=data["refs"], content_digest=hashed(data["data"]))
+            if change["collection"] == "cursor" and change["id"] == "board":
+                selected = {i: self.care[i] for i in change["data"]["selected"] if i in self.care}
+                changed = {i: v for i, v in selected.items() if self.elected.get(i) != v}
+                retired = sorted(self.elected.keys() - selected.keys())
+                self.elected = selected
+                return dict(elected=changed, retired=retired) if changed or retired else None
+        return None
+
+    def continuity_record(self, ref):
+        e = self.view.events[ref]
+        scope = (e["boot"], e["epoch"], e["grant"])
+        kind = e["kind"]
+        if self.scope is None and kind == "runtime.opened" and e["grant"] == self.grant:
+            self.scope = scope
+        if scope != self.scope:
+            # A newer owner closes the observation window even if the
+            # previous runtime did not publish a normal stop.
+            self.stopped = self.scope is not None and kind == "runtime.opened"
+            return None
+        payload = self.view.detail(ref)
+        if kind in ("workspace.selected", "workspace.broadcast"):
+            detail = self.concerns(payload["changes"])
+        elif kind == "focus.arbitration":
+            detail = {"choices": [
+                select(c["data"], ("subject", "lease", "state", "opportunity"))
+                for c in payload["changes"] if c["collection"] == "runtime"
+            ], "reason": payload["facts"].get("decision", {}).get("reason")}
+        elif kind in ("compute.started", "compute.terminal"):
+            detail = {"units": [select(c["data"], ("role", "thread", "state", "provider", "accounting")) |
+                                {"request": c["id"], "receipt": select(c["data"].get("receipt") or {},
+                                 ("model", "state", "usage", "remote_end", "harness_end"))}
+                                for c in payload["changes"] if c["collection"] == "unit"]}
+        elif kind in ("action.dispatching", "action.terminal", "action.unknown", "action.reconciled"):
+            detail = {"actions": [select(c["data"], ("thread", "request", "capability", "state", "rc",
+                                                      "attempts")) |
+                                  {"action": c["id"], "effects": [
+                                      select(effect, ("operation", "receipt")) for effect in c["data"].get("effects", [])
+                                  ]}
+                                  for c in payload["changes"] if c["collection"] == "action"]}
+        elif kind == "runtime.opened":
+            detail = {"started": True}
+        elif kind in DETAILS:
+            detail = select(payload["facts"], DETAILS[kind])
+        else:
+            return None
+        if kind == "runtime.stopped":
+            self.stopped = True
+        if detail is None:
+            return None
+        return dict(source="continuity", kind=kind, ref=ref, at_ms=e["ingested"],
+                    grant=self.grant, refs=parents(e, payload), details=detail)
+
+    def readback_record(self, row, db):
+        e = events.verify(self.control, self.adapter.original(db, row["id"]))
+        if e["mode"] != "actual" or e["producer"] != READBACKS.get(e["kind"].removeprefix("h01.")):
+            return None
+        payload = e["payload"]
+        detail = select(payload, ("covered", "matcher", "status", "prediction", "issue"))
+        if payload.get("actual") in ("yes", "no"):
+            detail["actual"] = payload["actual"]
+        if isinstance(payload.get("detail"), dict) and "value" in payload["detail"]:
+            detail["value_digest"] = hashed(payload["detail"]["value"])
+        return dict(source="native_observation", kind=e["kind"], ref=e["event_id"], at_ms=e["observed_at"],
+                    grant=self.grant, refs=e["causal_refs"], details=detail)
+
+    def poll(self):
+        if self.stopped or not self.control.view.exists():
+            return []
+        result = []
+        with reading(self.control) as db:
+            self.view.consume(References(self.adapter, db))
+            rows = db.execute(
+                "SELECT s.id, s.kind, e.kind AS observed_kind FROM steps s "
+                "LEFT JOIN events e ON e.id=s.id WHERE s.branch=? AND s.visible=1 AND s.seq>? AND s.seq<=? "
+                "AND (s.kind='continuity.event' OR e.kind IN (?, ?, ?)) ORDER BY s.seq",
+                (self.control.root, self.offset, self.view.cursor, *READBACKS),
+            )
+            for row in rows:
+                if row["kind"] == "continuity.event":
+                    event = self.continuity_record(row["id"])
+                elif self.scope:
+                    event = self.readback_record(row, db)
+                else:
+                    event = None
+                if event is not None:
+                    result.append(event)
+                if self.stopped:
+                    break
+            self.offset = self.view.cursor
+        return result
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--control", type=Path, required=True)
+    parser.add_argument("--grant", required=True)
+    parser.add_argument("--seconds", type=int, default=7290, metavar="1..7290")
+    parser.add_argument("--once", action="store_true")
+    args = parser.parse_args()
+    if not 1 <= args.seconds <= 7290:
+        parser.error("observation window must be between 1 and 7290 seconds")
+    stream = ObservationStream(Control(args.control), args.grant)
+    deadline = time.monotonic() + args.seconds
+    while True:
+        for event in stream.poll():
+            print(json.dumps(event, sort_keys=True), flush=True)
+        remaining = deadline - time.monotonic()
+        if args.once or stream.stopped or remaining <= 0:
+            break
+        time.sleep(min(2, remaining))
+    return 0 if stream.stopped or args.once and stream.scope else 1
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

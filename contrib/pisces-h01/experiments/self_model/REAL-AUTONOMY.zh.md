@@ -10,4 +10,20 @@
 
 ## 当前启动状态
 
-当前隔离主机的 Codex CLI 检查显示已有 ChatGPT 登录。Pisces 的原生真实模型适配器要求独立的受限服务及相应的运行授权。无付费预检复现了现有合成身份上真实 Terra 的拒绝，同时确认本机缺少受限的 provider 服务配置、所需的命名空间和后代追踪环境。预检零调用。真实模型试验为 `NOT_RUN`。
+本轮真实模型指定为 DeepSeek。当前 Cloud 缺少 Pisces 原生 DeepSeek worker 所需的 systemd 运行环境及独立凭据服务。仓库现有的 DeepSeek 合成入口用于最多十五分钟的指定诊断，其试验形状与两小时自主运行不同。现有图示认知也有外部服务和身份隔离校验。无付费预检验证了这些边界，本次真实模型试验为 `NOT_RUN`。
+
+## 实时记录入口
+
+以下命令仅在已有授权的运行目录上读取签名 Journal 和现有 H01 投影。记录器的等待窗口包括原有的结算余量，启动、暂停和截止仍由运行控制器负责。输出保存在获准的本地目录。
+
+```sh
+cd contrib/pisces-h01
+umask 077
+PYTHONPATH=. python3 -B -m experiments.self_model.observe_autonomy \
+  --control /absolute/path/to/isolated-control --grant authorized-grant-id \
+  > /absolute/path/to/new-evidence/autonomy.jsonl
+```
+
+每次读到已提交的变化就刷新输出。焦点选择、请求终态、关切入选和退出、派送、动作终态、独立签名观察使用不同记录类型。观察条目保留值摘要及来源引用，原文保留在已获准的源 Journal。一个录制流绑定单一运行授权，换代或终止后结束观察。缺少签名来源的结果由后续验收记为缺测。
+
+离线实测覆盖两条路径。真实桌面撤回和本机文件操作分别留下活动、动作终态和独立观察记录。B9 夹具留下关切入选、拒绝后退出和零动作。另在已停止的 Journal 重放确认：使用无关授权得到零记录，正确授权读到完整起止，SQLite 投影字节保持一致。 [观察器与工程记录](live-observer-evidence/)

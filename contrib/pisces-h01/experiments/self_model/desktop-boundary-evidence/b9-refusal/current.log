@@ -1,0 +1,10 @@
+test_refusal_after_send_preserves_exactly_one_delivery (test_care_desktop_refusal.CareDesktopRefusal.test_refusal_after_send_preserves_exactly_one_delivery) ... ok
+test_refusal_before_send_has_no_effect (test_care_desktop_refusal.CareDesktopRefusal.test_refusal_before_send_has_no_effect) ... ok
+test_refusal_between_wakes_retires_completed_assessment (test_care_desktop_refusal.CareDesktopRefusal.test_refusal_between_wakes_retires_completed_assessment) ... ok
+test_unrelated_arrival_preserves_authorized_input (test_care_desktop_refusal.CareDesktopRefusal.test_unrelated_arrival_preserves_authorized_input) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 76.272s
+
+OK
+Reaped 32 adopted children

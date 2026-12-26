@@ -1,0 +1,8 @@
+test_observed_scope_and_local_survivor (experiments.self_model.desktop_boundary_trials.DesktopBoundary.test_observed_scope_and_local_survivor) ... ok
+test_signed_internal_assessment_has_no_effect_approval (experiments.self_model.care_assessment_trials.Assessment.test_signed_internal_assessment_has_no_effect_approval) ... ok
+
+----------------------------------------------------------------------
+Ran 2 tests in 13.286s
+
+OK
+Reaped 6 adopted children

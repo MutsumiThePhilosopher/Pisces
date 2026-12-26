@@ -1,0 +1,21 @@
+{
+  "arms": {
+    "black_room": {
+      "last_sample_s": 1141.1446794559997,
+      "max_sample_gap_s": 60.07647994299987,
+      "samples": 20
+    },
+    "grounded": {
+      "last_sample_s": 1141.1446794559997,
+      "max_sample_gap_s": 60.07647994299987,
+      "samples": 20
+    }
+  },
+  "duration_s": 7200,
+  "failures": [],
+  "observed_shared_cpu_s": 16.399978,
+  "observed_shared_disk_bytes": 1600242,
+  "observed_shared_rss_bound_kib": 68856,
+  "real_model_evaluation": "NOT_RUN",
+  "status": "RUNNING"
+}

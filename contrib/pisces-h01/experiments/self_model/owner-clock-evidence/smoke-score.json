@@ -1,0 +1,33 @@
+{
+  "arms": {
+    "black_room": {
+      "actions": 0,
+      "last_sample_s": 12.006639706998612,
+      "last_signed_event": "runtime.stopped",
+      "max_sample_gap_s": 2.0076394290008466,
+      "model_units": 0,
+      "samples": 7,
+      "signed_max_gap_s": 6.29,
+      "signed_tick_span_s": 6.29,
+      "signed_ticks": 2
+    },
+    "grounded": {
+      "actions": 0,
+      "last_sample_s": 12.006639706998612,
+      "last_signed_event": "runtime.stopped",
+      "max_sample_gap_s": 2.0076394290008466,
+      "model_units": 0,
+      "samples": 7,
+      "signed_max_gap_s": 6.283,
+      "signed_tick_span_s": 6.283,
+      "signed_ticks": 2
+    }
+  },
+  "duration_s": 12,
+  "failures": [],
+  "observed_shared_cpu_s": 5.873717,
+  "observed_shared_disk_bytes": 1345965,
+  "observed_shared_rss_bound_kib": 60688,
+  "real_model_evaluation": "NOT_RUN",
+  "status": "SMOKE_PASS"
+}

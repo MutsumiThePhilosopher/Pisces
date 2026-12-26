@@ -1,0 +1,19 @@
+{
+  "array_upper_includes_fixed_policies": false,
+  "external_model_calls": 0,
+  "historical_B": 24,
+  "mode": {
+    "contingent": {
+      "median_cpu_ns": 1876752.0,
+      "peak_delta_b": 239352,
+      "samples": 80
+    },
+    "fixed": {
+      "median_cpu_ns": 318528.5,
+      "peak_delta_b": 43460,
+      "samples": 80
+    }
+  },
+  "nominal_single_value_table_B": 37632,
+  "remaining_blocked_value_upper_B": 451584
+}

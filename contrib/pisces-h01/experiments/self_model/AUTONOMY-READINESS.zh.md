@@ -4,6 +4,16 @@
 
 本机隔离运行于 2026-12-26 03:32 UTC 启动，候选为 `bd85b524836bad176a8ccaf1ec5d893d44592fbb`。12 秒预检的有输入组和空环境组均完成签名更新、终点暂停与重放，零模型调用。两小时运行沿用 60 秒观察窗口及既有本地上限，使用系统单调时钟。须达到完整 7,200 秒、整组正常暂停并独立重放后才能计为通过。当前为 `RUNNING`。此前中断于 118 分 5.590 秒的结果保持 `PARTIAL`。真实模型自主活动是另一项待验行为。 [E11 冻结判据与历史记录](../h03_attention/H03_H02_RC_MATRIX.md)
 
+独立评分入口读取监控记录，在执行器退出后再从原始签名轨迹重放两个 Journal。核对同一所有者代次、签名计时、全局暂停和零使用量的终止回执。监控中的终点摘要取自最后一条停止回执追加之前，因此复验同时比较对应的已签名前缀。公开证据只保留统计和判定，原始身份目录留在本机。 [独立评分器](../h02/score_owner_clock.py)
+
+```sh
+cd contrib/pisces-h01
+PYTHONPATH=. python3 -B experiments/h02/score_owner_clock.py /absolute/path/to/run
+PYTHONPATH=. python3 -B experiments/h02/score_owner_clock.py /absolute/path/to/run --stopped
+```
+
+第二条命令用于执行器退出后的验收。12 秒预检的独立结果为 `SMOKE_PASS`。六项负对照覆盖摘要变化、签名暂停过早、监控中断、出现模型调用、实际墙时不足及重复终止记录。 [预检及中途采样](owner-clock-evidence/)
+
 ## 正式七天阶段的启动条件
 
 正式七天自主生活实验当前为 `NOT_RUN`。可在正式部署、真实模型及隔离宿主获授权，短时稳定性验收通过且第零天状态封存后启动。启动时间取决于上述条件的实际满足时间。

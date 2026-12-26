@@ -1,0 +1,19 @@
+{
+  "commit": "7ef25dbe0bb26a3a88f1b0234b31d291f0a55f61",
+  "donor_zip_sha256": "6848fb63eb920d197f6eb7a368763ee899ea76b6e71cd012f2242793031ddfc2",
+  "model_api_calls": 0,
+  "runs": {
+    "current": {
+      "wall_s": 76.797,
+      "user_cpu_s": 55.987,
+      "system_cpu_s": 21.353,
+      "tests": 4
+    },
+    "cold": {
+      "wall_s": 82.97,
+      "user_cpu_s": 58.931,
+      "system_cpu_s": 22.718,
+      "tests": 4
+    }
+  }
+}
