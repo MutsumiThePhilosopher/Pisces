@@ -1,0 +1,14 @@
+{
+  "baseline": "147a07d8320472012a06914bcf67ab45f693efb3",
+  "tmpfs_bytes": 285212672,
+  "payload_bytes": 6291456,
+  "address_space_headroom_bytes": 1048576,
+  "arms": {
+    "normal": "No resource injection. A verified original file and measured storage result are expected.",
+    "limited": "Use a real Linux soft RLIMIT_AS only during optional readback. The kernel denies an independent full-file map; the optional measurement must still complete with bounded reads.",
+    "estimate_unavailable": "Inject MemoryError in the optional estimate before publication. Expect publication with no estimate.",
+    "measure_unavailable": "Inject MemoryError in the optional file read after the physical-effect receipt. Expect publication with no measurement.",
+    "external_change": "Independently change the published file's bytes without changing its length before optional verification. Preserve the historical publication and omit the comparison."
+  },
+  "threshold": "The first genuine publication is finished, signed and not repeated in each arm. Direct file reads match expected source identity. Ordinary continuation executes once. Missing optional observations do not become publish refusals, repeated effects, private data or permission. The stopped runtime dispatches zero extra requests."
+}
