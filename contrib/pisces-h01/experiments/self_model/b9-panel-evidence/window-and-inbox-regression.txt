@@ -1,0 +1,22 @@
+test_checked_terra_subwindow_keeps_owl_and_flash_scope (test_period_epoch.Epoch.test_checked_terra_subwindow_keeps_owl_and_flash_scope) ... ok
+test_expired_predecessor_requires_new_approval_and_preserves_profile (test_period_epoch.Epoch.test_expired_predecessor_requires_new_approval_and_preserves_profile) ... ok
+test_maintenance_neither_refunds_use_nor_extends_clock (test_period_epoch.Epoch.test_maintenance_neither_refunds_use_nor_extends_clock) ... ok
+test_old_amounts_bind_receipt_and_all_previous_generations (test_period_epoch.Epoch.test_old_amounts_bind_receipt_and_all_previous_generations) ... ok
+test_ordinary_events_require_matching_explicit_terms_and_no_legacy_upgrade (test_period_epoch.Epoch.test_ordinary_events_require_matching_explicit_terms_and_no_legacy_upgrade) ... ok
+test_owl_requires_named_explicit_authority_and_retains_pair_limits (test_period_epoch.Epoch.test_owl_requires_named_explicit_authority_and_retains_pair_limits) ... ok
+test_separate_exact_decimal_terra_target (test_period_epoch.Epoch.test_separate_exact_decimal_terra_target) ... ok
+test_unified_needs_explicit_authority (test_period_epoch.Epoch.test_unified_needs_explicit_authority) ... ok
+test_verbatim_device_requires_new_explicit_terms_same_owner_and_no_inferred_upgrade (test_period_epoch.Epoch.test_verbatim_device_requires_new_explicit_terms_same_owner_and_no_inferred_upgrade) ... ok
+test_arrival_during_flash_does_not_invoke_a_reply (test_inbox_period.InboxPeriod.test_arrival_during_flash_does_not_invoke_a_reply) ... ok
+test_arrival_then_one_explicit_share (test_inbox_period.InboxPeriod.test_arrival_then_one_explicit_share) ... ok
+test_joined_author_can_volunteer_one_share (test_inbox_period.InboxPeriod.test_joined_author_can_volunteer_one_share) ... ok
+test_joined_inbox_competes_without_forcing_reply (test_inbox_period.InboxPeriod.test_joined_inbox_competes_without_forcing_reply) ... ok
+test_joined_new_subject_uses_second_lane_without_moving_first (test_inbox_period.InboxPeriod.test_joined_new_subject_uses_second_lane_without_moving_first) ... ok
+test_only_exact_repeat_may_acknowledge_same_revision (test_inbox_period.InputReceipts.test_only_exact_repeat_may_acknowledge_same_revision) ... ok
+
+----------------------------------------------------------------------
+Ran 15 tests in 451.009s
+
+OK
+Reaped 128 adopted children
+elapsed=451.507 user=148.453 sys=36.571

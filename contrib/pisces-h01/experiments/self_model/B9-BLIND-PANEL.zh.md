@@ -30,3 +30,5 @@ python3 -B experiments/self_model/review_b9_panel.py "$AUTHORIZED_PREPARED" "$PR
 ArcServer 只读清点发现 66 个受管槽位和 24 条带结束时限的已启动记录，记录中的时限均已截止。已检查的路径里尚无 B9 标记的授权文件。现行配对发行为 `17032d777e9412b23ada44d8d596d79c992ee8be`。该次清点时，新 B9 候选已完成本地导出。槽位、时段、两路实际可用额度、工具许可和原开场装载路径需由同一已有授权绑定后，在正式入口执行 `--check-until`。预检回执目前待提供。[现有受控安装说明](../../docs/operations.md#限制非特权命名空间的主机) · [启动凭据](b9-panel-evidence/arcserver-release-readiness.json)
 
 2026-12-26 08:49 UTC，公开候选已放入 ArcServer 独立发行目录。服务器复核压缩包摘要及完整发行清单，返回 `verified=true` 和 `started=false`。原续段合同继承既有截止。签发有效新时段仍需绑定获准的隔离配对、相应额度和原材料范围，当前 `--check-until` 与正式 18 案均为 `NOT_RUN`。[主机落盘回执](b9-panel-evidence/arcserver-staged-release.json)
+
+总整合提交 `0730865eb1e38b527de82cebfa5c049c4d5df0a8` 的既有时段和配对收件回归在无网络环境通过 15/15，包含过期前序、保留原账额度、显式分享与新话题第二后端切换。最初的干净归档缺少回归依赖的祖先提交。随后带 Git 历史的试跑在 272 MiB 临时文件系统遇到五次 `storage_margin` 拒绝。最终使用现有本地内存中的 1.25 GiB 临时文件系统通过，产品的容量要求照常执行。全轮用固定替身，耗时 451.507 秒，无真实模型调用。[回归输出与开销](b9-panel-evidence/window-and-inbox-regression.txt)
