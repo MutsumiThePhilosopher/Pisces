@@ -1,0 +1,15 @@
+{
+  "cpu_s": 86.874493,
+  "external_models": 0,
+  "fallback_reads": 10115,
+  "forecast_s": 84.41888971899607,
+  "g35": 28,
+  "gpu": false,
+  "host_peak_kib": 90168,
+  "native_primary": 31680,
+  "state_bytes": 4018,
+  "static_bytes": 1992,
+  "wall_s": 86.07541922499513,
+  "worker_peak_kib": 77812,
+  "world_seed_rows": 480
+}

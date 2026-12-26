@@ -1,0 +1,9 @@
+{
+  "forecasts.jsonl.gz": "85391e4b859d25c1f2bb6fee6c0de92a5b81dc34e1905ef0017e98b54cfaa39c",
+  "g35-sealed-witnesses": "69ea17e4045d5c3b6d6f2d3efb7e39d18f83919e2ae08eb2c73f79cda0dc6356",
+  "native-fixtures": "5afe89d850b6aac7b6f8c956da7bd31d492ea3d27b48e2bf671b5ffa0769ca2b",
+  "numeric-fixtures.json": "9c70c3f4695686682bafc6dc8118ee8e87015ccaead14a8f70afc073f6a42b3e",
+  "outcomes.jsonl.gz": "82d3f2066612053b3e4bb5ad7355e12970f625776a5dcee5a38f33da865e1d8c",
+  "profile.npz": "746861c018f11f279721c5b6eaca27828c620e087c6aac252aca511a0fb4bf11",
+  "verified.json": "74265d57f07f455486b7f1121d6424d43162e5623bba119e9a9af861ae7e319e"
+}

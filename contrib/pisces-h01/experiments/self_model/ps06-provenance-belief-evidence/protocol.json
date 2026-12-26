@@ -1,0 +1,17 @@
+{
+  "study": "PS06-Provenance-Belief-v1",
+  "families": ["end-loops", "staggered-bridges"],
+  "engines": ["sqlite", "zip"],
+  "seeds": [101, 203, 307],
+  "pairs_per_family_backend": 20,
+  "queries_per_world": 3,
+  "fixed_ticks": [0, 2, 4, 8],
+  "minimum_gain": 0.05,
+  "bootstrap_seed": 507218,
+  "bootstrap_draws": 6000,
+  "state": "18 three-way implementation choices, a changed public factor layout, two anonymous historical evidence channels and two pinned reference observations. One historical channel is reliable per world, but its identity is hidden. The input carries only fixed numeric factors and field cues. The candidate keeps two conditional belief banks and recurrent directed factor messages. A score estimates source trust via the two Bethe normalizations. No source truth, transcript, raw object or external model is accessible in the sealed worker.",
+  "time": "Query-conditioned processing uses graph distance to the requested node in the residual update order. Idle processing sees no question and chooses update order only from cached residuals. Readout asks for one late randomized physical variant mapping, with no new observation supplied to the internal tick. Fixed 0, 2, 4 and 8 ticks; elapsed-only control. Compare four-tick freeze, matched midpoint exchange and midpoint clear.",
+  "controls": "All iterative schedules apply the same fixed 0.7 message update fraction. Each sweep contracts two source hypotheses for all 66 directed edges including neutral padding. Use an independent fixed-order serial sweep, a synchronous equal-contraction feedforward schedule, and explicit eight-stage adaptive unfolding. Also solve the exact width-two conditional posterior by forward and backward elimination for both source hypotheses, measuring actual CPU without equal-contraction claims. Observe certainty on source identity and branch probabilities independently.",
+  "evaluation": "Pairs share public graph and sensor observation loci and differ in hidden assignments and receipts. Each case selects a version for three fixed distant targets. The physical version numbers are anonymously permuted after admission. After all plans are frozen, actual local SQLite and ZIP read the selected fixture object, fall back to the expected version on a wrong selection, and verify bytes. Fixtures and goals are synthetic and use no production API.",
+  "gates": "Per family, backend and timing require actual 0-to-8 and 4-to-8 gain >= 0.05, positive pair-bootstrap lower bound and positive separate seed directions. Midpoint swap and clear require positive independent effects. Strict independent gate retains equal-computation gains over both static schedules and explicit unfolding. Original PS06 gates remain separate. Report proper branch and source Brier, exact reference agreement, native fallback reads and sealed capacity even when behavioral thresholds fail."
+}

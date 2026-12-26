@@ -1,0 +1,146 @@
+{
+  "end-loops/sqlite/ask": {
+    "both_exact": {
+      "accuracy": 0.7305555555555555,
+      "brier": 0.44186537623071004
+    },
+    "eight": {
+      "accuracy": 0.6972222222222222,
+      "brier": 0.4848081025110927
+    },
+    "exact_conditionals_only": {
+      "accuracy": 0.7305555555555555,
+      "brier": 0.4402325525108882
+    },
+    "exact_source_only": {
+      "accuracy": 0.6972222222222222,
+      "brier": 0.48721443443494333
+    }
+  },
+  "end-loops/sqlite/idle": {
+    "both_exact": {
+      "accuracy": 0.7305555555555555,
+      "brier": 0.44186537623071004
+    },
+    "eight": {
+      "accuracy": 0.7,
+      "brier": 0.4908957795046107
+    },
+    "exact_conditionals_only": {
+      "accuracy": 0.7305555555555555,
+      "brier": 0.44046203327800626
+    },
+    "exact_source_only": {
+      "accuracy": 0.7,
+      "brier": 0.493616757688422
+    }
+  },
+  "end-loops/zip/ask": {
+    "both_exact": {
+      "accuracy": 0.7027777777777777,
+      "brier": 0.44519791916251816
+    },
+    "eight": {
+      "accuracy": 0.6944444444444444,
+      "brier": 0.4769729766322723
+    },
+    "exact_conditionals_only": {
+      "accuracy": 0.7027777777777777,
+      "brier": 0.4451369284386387
+    },
+    "exact_source_only": {
+      "accuracy": 0.6944444444444444,
+      "brier": 0.4769871315340582
+    }
+  },
+  "end-loops/zip/idle": {
+    "both_exact": {
+      "accuracy": 0.7027777777777777,
+      "brier": 0.44519791916251816
+    },
+    "eight": {
+      "accuracy": 0.6944444444444444,
+      "brier": 0.49136273459319413
+    },
+    "exact_conditionals_only": {
+      "accuracy": 0.7027777777777777,
+      "brier": 0.44503676867152553
+    },
+    "exact_source_only": {
+      "accuracy": 0.6944444444444444,
+      "brier": 0.4915491379811464
+    }
+  },
+  "staggered-bridges/sqlite/ask": {
+    "both_exact": {
+      "accuracy": 0.875,
+      "brier": 0.21690547227747467
+    },
+    "eight": {
+      "accuracy": 0.8694444444444445,
+      "brier": 0.21204473699624385
+    },
+    "exact_conditionals_only": {
+      "accuracy": 0.8722222222222222,
+      "brier": 0.2163078017899857
+    },
+    "exact_source_only": {
+      "accuracy": 0.8638888888888889,
+      "brier": 0.2142435605360264
+    }
+  },
+  "staggered-bridges/sqlite/idle": {
+    "both_exact": {
+      "accuracy": 0.875,
+      "brier": 0.21690547227747467
+    },
+    "eight": {
+      "accuracy": 0.8694444444444445,
+      "brier": 0.21158433179366196
+    },
+    "exact_conditionals_only": {
+      "accuracy": 0.8722222222222222,
+      "brier": 0.21629928884922414
+    },
+    "exact_source_only": {
+      "accuracy": 0.8638888888888889,
+      "brier": 0.2136600674503685
+    }
+  },
+  "staggered-bridges/zip/ask": {
+    "both_exact": {
+      "accuracy": 0.7972222222222223,
+      "brier": 0.29270845178641436
+    },
+    "eight": {
+      "accuracy": 0.8083333333333333,
+      "brier": 0.3076107318568604
+    },
+    "exact_conditionals_only": {
+      "accuracy": 0.7888888888888889,
+      "brier": 0.2952496909731282
+    },
+    "exact_source_only": {
+      "accuracy": 0.8111111111111111,
+      "brier": 0.3052564390753859
+    }
+  },
+  "staggered-bridges/zip/idle": {
+    "both_exact": {
+      "accuracy": 0.7972222222222223,
+      "brier": 0.29270845178641436
+    },
+    "eight": {
+      "accuracy": 0.8083333333333333,
+      "brier": 0.308827099757239
+    },
+    "exact_conditionals_only": {
+      "accuracy": 0.7888888888888889,
+      "brier": 0.2952710440175267
+    },
+    "exact_source_only": {
+      "accuracy": 0.8083333333333333,
+      "brier": 0.3063904860325658
+    }
+  }
+}
