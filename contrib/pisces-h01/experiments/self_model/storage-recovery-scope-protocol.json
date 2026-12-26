@@ -1,0 +1,15 @@
+{
+  "baseline": "b317e8313baa8de0facb9d6ff62c5a8b46067bb1",
+  "tmpfs_bytes": 285212672,
+  "wanted_bytes": 98304,
+  "space_at_preparation": 49152,
+  "compact_allocation": 4096,
+  "ordinary_allocation": 69632,
+  "arms": {
+    "same_retry": "The original task repeats exactly the signed publication plan after actual space release.",
+    "different_target": "The original task writes identical bytes to a different destination.",
+    "other_task": "A different task executes the original exact plan."
+  },
+  "clearance": "Only a newer, verified Broker publication of the same complete plan under the same task, owner and scope can retire the original fresh storage refusal. Raw history and already presented contexts are retained.",
+  "threshold": "Every arm has a real ENOSPC with no side effects, a verified later publication, and one signed follow-up readback. Only same_retry withdraws the stale refusal at first presentation and writes the ordinary result."
+}
