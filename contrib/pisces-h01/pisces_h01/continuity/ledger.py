@@ -309,8 +309,14 @@ class Ledger:
     def pending(self):
         return {k: deepcopy(r) for k, r in self._units().items() if self._pending(r.data)}
 
-    def report(self):
+    def report(self, *, before_reservation=None):
         snapshot = self._units()
+        # A packet's self-view describes the ledger before its own booking.
+        # The comparison never changes the booked unit or admission capacity.
+        row = snapshot.get(before_reservation)
+        if (row and row.data["grant"] == self.grant.id and row.data["state"] == "reserved"
+                and row.data.get("presented") is None):
+            del snapshot[before_reservation]
         rows = [r.data for r in snapshot.values() if r.data["grant"] == self.grant.id]
         remaining = self.grant.calls-len(rows)
         pending = [k for k, r in snapshot.items() if self._pending(r.data)]

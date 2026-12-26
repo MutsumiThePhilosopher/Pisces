@@ -175,7 +175,47 @@ def _mask_provider_health(snapshot, names):
         providers[name]["health"] = "unknown"
     return True
 
-def live(g,part,thread,allowed,*,before_dispatch=False):
+
+def _stale_permits(g, snapshot, reservation):
+    from .self_model import permit_available
+
+    if not snapshot:
+        return []
+    ledger = g.ledger.report(before_reservation=reservation)
+    count = snapshot.get("resource_readings", {}).get("permits_remaining", {}).get("value")
+    stale = ["permits_remaining"] if count is not None and count != ledger["remaining"] else []
+    for name, lane in sorted(snapshot.get("providers", {}).items()):
+        claim = lane["permit_available"]
+        if claim is None:
+            continue
+        if name not in ledger["providers"]:
+            stale.append(name)
+            continue
+        try:
+            choices = g.grant.choices(name, "monolith")
+        except Rejected:
+            choices = None
+        if claim != permit_available(g.grant, name, ledger, choices):
+            stale.append(name)
+    return stale
+
+
+def _mask_permits(snapshot, names):
+    if type(names) is not list:
+        return False
+    providers = snapshot.get("providers", {})
+    readings = snapshot.get("resource_readings", {})
+    for name in names:
+        if name == "permits_remaining" and readings.get(name, {}).get("value") is not None:
+            readings[name] = dict(readings[name], value=None, confidence="unknown")
+        elif type(name) is str and name in providers and providers[name]["permit_available"] is not None:
+            providers[name]["permit_available"] = None
+        else:
+            return False
+    return True
+
+
+def live(g,part,thread,allowed,*,before_dispatch=False,reservation=None):
     refs=part.get("refs",())
     if len(refs)!=1 or part.get("thread")!=thread:
         return False
@@ -188,6 +228,8 @@ def live(g,part,thread,allowed,*,before_dispatch=False):
         data,n,model=x
         snapshot = data.get("self_snapshot", {})
         if not _mask_provider_health(snapshot, part.get("provider_health_omitted", [])):
+            return False
+        if not _mask_permits(snapshot, part.get("permit_view_omitted", [])):
             return False
         for key in ("publication_storage", "storage_refusal"):
             if part.get(f"{key}_omitted") is True and not snapshot.pop(key, None):
@@ -212,6 +254,8 @@ def live(g,part,thread,allowed,*,before_dispatch=False):
         from .self_model import desktop_capability, storage_publication_current, storage_refusal_active
         if _stale_provider_health(g, snapshot, model):
             raise SelfSnapshotChanged("provider_health_changed")
+        if _stale_permits(g, snapshot, reservation):
+            raise SelfSnapshotChanged("permit_view_changed")
         if (proof := snapshot.get("storage_refusal")) and not storage_refusal_active(g, thread, proof["receipt"]):
             raise SelfSnapshotChanged("storage_refusal_changed")
         if (proof := snapshot.get("publication_storage")) and not storage_publication_current(g, thread, proof["receipt"]):
@@ -244,6 +288,8 @@ def present(g,thread,allowed,*,include_self=False):
     snapshot = data.get("self_snapshot", {})
     omitted_health = _stale_provider_health(g, snapshot, model)
     _mask_provider_health(snapshot, omitted_health)
+    omitted_permits = _stale_permits(g, snapshot, None)
+    _mask_permits(snapshot, omitted_permits)
     omit_refusal = False
     if proof := snapshot.get("storage_refusal"):
         from .self_model import storage_refusal_active
@@ -260,6 +306,8 @@ def present(g,thread,allowed,*,include_self=False):
         part["self_snapshot"] = True
     if omitted_health:
         part["provider_health_omitted"] = omitted_health
+    if omitted_permits:
+        part["permit_view_omitted"] = omitted_permits
     if omit_refusal:
         part["storage_refusal_omitted"] = True
     if omit_publication:

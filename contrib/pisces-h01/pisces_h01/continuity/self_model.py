@@ -181,6 +181,17 @@ def desktop_capability(g):
                 available=allowed is True and device.fault is None), device.permit.thread
 
 
+def permit_available(grant, name, ledger, choices):
+    """Read recorded permit and peak quote headroom for a monolith request."""
+    profile = grant.backends[name]
+    lane = ledger["providers"][name]
+    if (lane["left"] <= 0 or ledger["remaining"] <= 0 or ledger["pending"]
+            or "monolith" not in grant.enabled_roles(name)):
+        return False
+    return (profile.cost_cap is None or choices is None
+            or lane["committed"] + profile.price(profile.max_input, choices["receive"]) <= profile.cost_cap)
+
+
 def storage_refusal_current(j, event):
     limit = 2 * j.control.cfg["sample_interval_seconds"] * 1000
     elapsed = int((j.monotonic() - j.zero) * 1000)
@@ -225,25 +236,24 @@ def assess(g, opening, occupancy):
             roots.append(health_ref)
         route = dict(membership="external_service", ownership="unknown",
                      control="request_only", model=profile.model, mode=profile.mode,
-                     permit_available=lane["left"] > 0 and ledger["remaining"] > 0
-                     and not ledger["pending"] and "monolith" in g.grant.enabled_roles(name),
                      health=health, health_ref=health_ref, committed=lane["committed"],
                      latest_comparable_output=observation(unit="tokens"))
         try:
             choices = g.grant.choices(name, "monolith")
         except Rejected:
+            choices = None
             route["output_tokens"] = None
         else:
             estimate = forecast_output(g, profile, choices, rows)
             route["output_tokens"] = estimate
             if money := forecast_money(profile, choices, lane, estimate, units_by_ref):
                 route["money"] = money
-                route["permit_available"] &= money["remaining"] >= money["next_hold"]
             roots.extend(estimate["refs"])
             if estimate["refs"]:
                 ref = estimate["refs"][0]
                 amount = units_by_ref[ref]["receipt"]["usage"]["out_tok"]
                 route["latest_comparable_output"] = observation(amount, ref, "measured", "tokens")
+        route["permit_available"] = permit_available(g.grant, name, ledger, choices)
         profiles[name] = route
 
     operation = recent_operation(g)

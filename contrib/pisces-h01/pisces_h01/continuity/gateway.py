@@ -346,7 +346,8 @@ class Gateway:
                     continue
                 try:
                     if not h02_live(self,part,e["thread"],unit.data["manifest"]["domains"],
-                                    before_dispatch=unit.data.get("presented") is None):
+                                    before_dispatch=unit.data.get("presented") is None,
+                                    reservation=e["request"]):
                         return False
                 except SelfSnapshotChanged:
                     if report_snapshot_change:
