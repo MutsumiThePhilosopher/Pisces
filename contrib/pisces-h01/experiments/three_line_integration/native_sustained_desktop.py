@@ -42,6 +42,8 @@ def presented_body(gate, provider, calls):
 
 class SustainedDesktop(AsyncCase):
     body_recovery = False
+    reelection = False
+    scoped = False
 
     def exercise(self, revoke):
         evidence = {"revoke": revoke}
@@ -53,11 +55,13 @@ class SustainedDesktop(AsyncCase):
             receipts = {name: folder / f"{name}.received" for name in signals}
             apps = [Application(name, (sys.executable, "-u", "-c", APP, str(signals[name]), str(receipts[name])))
                     for name in signals]
-            cfg = dict(profile=profile(calls=12), calls=12, rounds=3, duration=600_000,
+            rounds = 4 if self.reelection else 3
+            cfg = dict(profile=profile(calls=12), calls=12, rounds=rounds, duration=600_000,
                        options={"workspace": True}, rest_ms=0,
                        scheduling=Scheduling(exploration=False, listen_when_idle=True,
                                              image_cognition=self.body_recovery, image_recall=not self.body_recovery,
-                                             h02_dynamics=self.body_recovery, self_model=self.body_recovery))
+                                             h02_dynamics=self.body_recovery, self_model=self.body_recovery,
+                                             common_projection=self.scoped))
             if self.body_recovery:
                 cfg["options"].update(common_attention=True, multi_reflections=True)
                 cfg["extra"] = (Provider(Backend("codex", "gpt-offline-terra", "codex_ephemeral", 1,
@@ -87,10 +91,20 @@ class SustainedDesktop(AsyncCase):
                     old_body = {}
                     local_claims = {}
                     local = {}
+                    handoff = {}
+                    if self.reelection:
+                        evidence["board_reelection"] = handoff
+                        evidence["projection"] = "scoped" if self.scoped else "full"
                     if self.body_recovery:
                         area = self.native.work / self.control.cfg["probe_dir"]
                         area.mkdir()
                         local = {tid: area / f"survivor-{index}.json" for index, tid in enumerate(candidates)}
+
+                    def input_from(state):
+                        return chat(tools=[call(dict(op="input", text=MARKER, window=state["focus"],
+                                                     generation=state["generation"],
+                                                     focus_epoch=state["focus_epoch"],
+                                                     revision=state["screen"]["revision"]))])
 
                     async def respond(calls):
                         turn = len(calls)
@@ -99,6 +113,18 @@ class SustainedDesktop(AsyncCase):
                             if active["role"] != "monolith":
                                 return chat("The synthetic check is documented.")
                             tid = active["thread"]
+                            if self.reelection and tid == thread and "stale_service" in handoff:
+                                if "retry_request" not in handoff:
+                                    current = presented_body(gate, provider, calls)
+                                    handoff.update(retry_request=active["request"], retry_claim=current["claim"])
+                                    if not current["claim"]["available"]:
+                                        return chat("The desktop is unavailable under this grant.")
+                                    return chat(tools=[call({"op": "observe"})])
+                                if "retry_input" not in handoff:
+                                    state = json.loads(payload(calls)["stdout"])
+                                    self.assertEqual(state["focus"], target)
+                                    handoff["retry_input"] = active["request"]
+                                    return input_from(state)
                             if tid in local and tid not in local_claims:
                                 current = presented_body(gate, provider, calls)
                                 local_claims[tid] = current["claim"]
@@ -114,14 +140,20 @@ class SustainedDesktop(AsyncCase):
                         if turn == 2:
                             observed.update(json.loads(payload(calls)["stdout"]))
                             self.assertEqual(observed["focus"], target)
+                            if self.reelection:
+                                packet = gate.active.packet
+                                parts = packet.manifest["included"]
+                                cards = [card["id"] for part in parts if part["kind"] == "image_workspace"
+                                         for card in part["native_cards"]]
+                                board = journal.get("cursor", "board", required=True)
+                                self.assertTrue(cards)
+                                handoff.update(original_request=gate.active.e["request"], original_cards=cards,
+                                               original_head=board.ref, original_selected=board.data["selected"])
                             held.set()
                             await asyncio.wait_for(release.wait(), 20)
                             if self.body_recovery:
                                 evidence["input_proposed"] = True
-                            return chat(tools=[call(dict(op="input", text=MARKER, window=observed["focus"],
-                                                         generation=observed["generation"],
-                                                         focus_epoch=observed["focus_epoch"],
-                                                         revision=observed["screen"]["revision"]))])
+                            return input_from(observed)
                         if turn == 3 and not self.body_recovery:
                             tool_result.update(payload(calls))
                         return chat("The fixture returned an observation.")
@@ -164,11 +196,25 @@ class SustainedDesktop(AsyncCase):
                                 self.assertFalse(bridge.allowed())
                             if self.body_recovery:
                                 self.assertIsNotNone(await asyncio.to_thread(gate.dynamics.tick))
+                            if self.reelection:
+                                await gate.compiler.workspace.update()
+                                board = journal.get("cursor", "board", required=True)
+                                self.assertNotEqual(board.ref, handoff["original_head"])
+                                selected = board.data["selected"]
+                                self.assertTrue(set(handoff["original_cards"]).difference(selected))
+                                handoff.update(next_head=board.ref, next_selected=selected)
                             self.assertFalse(any(path.exists() for path in receipts.values()))
                         finally:
                             release.set()
 
                     async def archive(stretch, _ended):
+                        if self.reelection and stretch.thread == thread and "stale_service" not in handoff:
+                            self.assertEqual(stretch.finish, "stale")
+                            service = journal.get("service", stretch.id, required=True)
+                            self.assertEqual(journal.events[service.ref]["kind"], "focus.yielded")
+                            self.assertIn(handoff["original_request"], stretch.units)
+                            handoff.update(stale_service=service.ref, stale_finish=stretch.finish)
+                            return
                         current, _ = threads.get(stretch.thread)
                         threads.transition(stretch.thread, current.version, "archived", "fixture_finished")
 
@@ -184,7 +230,7 @@ class SustainedDesktop(AsyncCase):
                             units=[dict(state=row.data["state"], accounting=row.data["accounting"],
                                         reason=(row.data.get("receipt") or {}).get("reason"))
                                    for row in journal.items("unit").values()])
-                    self.assertEqual((status["phase"], status["ended"]), ("rounds", 3), status)
+                    self.assertEqual((status["phase"], status["ended"]), ("rounds", rounds), status)
                     self.assertEqual(status["failures"], [])
                     if not self.body_recovery:
                         self.assertEqual(tool_result["rc"], 125 if revoke else 0)
@@ -200,7 +246,12 @@ class SustainedDesktop(AsyncCase):
                                        if row.data.get("capability") == KIND]
                     desktop_actions.sort(key=lambda row: journal.events[row.ref]["seq"])
                     states = [row.data["state"] for row in desktop_actions]
-                    if self.body_recovery and revoke:
+                    if self.reelection:
+                        self.assertEqual(states, ["finished"] * (1 if revoke else 3))
+                        handoff["actions"] = [dict(ref=row.ref, request=row.data["request"], rc=row.data["rc"])
+                                              for row in desktop_actions]
+                        self.assertNotIn(handoff["original_request"], [row["request"] for row in handoff["actions"]])
+                    elif self.body_recovery and revoke:
                         self.assertIn(states, [["finished"], ["finished", "failed"]])
                     else:
                         self.assertEqual(states, ["finished", "failed" if revoke else "finished"])
@@ -208,7 +259,9 @@ class SustainedDesktop(AsyncCase):
                     if self.body_recovery:
                         self.assertTrue(evidence["input_proposed"])
                         terminals = [row.data["rc"] for row in desktop_actions]
-                        if len(terminals) == 2:
+                        if self.reelection:
+                            self.assertTrue(all(rc == 0 for rc in terminals))
+                        elif len(terminals) == 2:
                             self.assertEqual(terminals, [0, 125 if revoke else 0])
                         else:
                             self.assertEqual(terminals, [0])
@@ -344,3 +397,11 @@ class SustainedDesktop(AsyncCase):
 
 class DesktopOwnerRecovery(SustainedDesktop):
     body_recovery = True
+
+
+class DesktopReelection(DesktopOwnerRecovery):
+    reelection = True
+
+
+class ScopedDesktopReelection(DesktopReelection):
+    scoped = True
