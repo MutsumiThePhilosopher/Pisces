@@ -28,7 +28,8 @@ def score(rows):
             checks["receipt"] = (unknown and end["ref"] == unknown["ref"] and end["state"] == "unknown"
                                  and end["reason"] == "unconfirmed_desktop_input" and not old["reconciled"])
             checks["recovery"] = (old["receipt_released_after_close"] and new["denial"] == "unknown_actions"
-                                  and new["model_presentations"] == 0 and not new["actions"])
+                                  and new["model_presentations"] == 0 and not new["actions"]
+                                  and not new["active_budget"])
             continue
         checks["recovery"] = (not new["denial"] and len(new["actions"]) == 1
                               and new["new_generation"] != old["device_generation"]

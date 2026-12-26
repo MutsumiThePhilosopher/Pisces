@@ -6,6 +6,6 @@
     "at_most_once": "Exactly one old PTY input. No extra model presentation after pause. Keep the old grant, epoch, and action coordinates, and prove that replay agrees with the live Journal.",
     "timely": "A confirmed result remains an ordinary terminal. A new authorized owner may observe its own fresh device without replaying the old input.",
     "late_same_owner": "A signed action.reconciled replaces only the exact unknown terminal in the same epoch and grant. The original device stays faulted, no model continuation occurs and the original budget stays paused. A new authorized owner can observe the replacement without adding a second input.",
-    "late_after_close": "The delayed return after the retention window and closure cannot create a receipt under the next grant. The retained unknown blocks the new native owner. The already observed input must remain exactly one and must not be repeated."
+    "late_after_close": "The delayed return after the retention window and closure cannot create a receipt under the next grant. The retained unknown blocks the new native owner before it provisions an active local budget. The already observed input must remain exactly one and must not be repeated."
   }
 }
