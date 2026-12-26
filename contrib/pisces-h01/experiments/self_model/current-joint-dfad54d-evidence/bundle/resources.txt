@@ -1,0 +1,11 @@
+test_at_boundary (experiments.self_model.provider_cadence_trials.ProviderCadenceTrials.test_at_boundary) ... ok
+test_cooling (experiments.self_model.provider_cadence_trials.ProviderCadenceTrials.test_cooling) ... ok
+test_first_request (experiments.self_model.provider_cadence_trials.ProviderCadenceTrials.test_first_request) ... ok
+test_opens_after_projection (experiments.self_model.provider_cadence_trials.ProviderCadenceTrials.test_opens_after_projection) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 43.869s
+
+OK
+Reaped 20 adopted children
+elapsed=44.362 user=0.003 sys=0.000
