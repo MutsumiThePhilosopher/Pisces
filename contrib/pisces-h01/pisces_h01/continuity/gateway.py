@@ -71,7 +71,7 @@ class Activity:
         try:
             self.gate.controls.check(self.e["role"], self.e["fence"])
             require(not self.stopped and not self.terminal and self.gate.active is self
-                    and self.gate.valid(self.e, allow_pending=True), "stale_before_dispatch")
+                    and self.gate.valid(self.e, allow_pending=True, report_desktop_change=True), "stale_before_dispatch")
             if self.read_loan:self.read_loan.check(self.gate,envelope=self.e,manifest=self.packet.manifest)
         except Rejected as exc:
             # This exact trusted adapter-side check can attest no egress
@@ -281,7 +281,7 @@ class Gateway:
         return (type(owner) is Host and owner.g is self and owner.outer is None and not owner.closed
                 and getattr(self.mirror, "__func__", None) is Host.before)
 
-    def valid(self, e, *, allow_pending=False, effect=True):
+    def valid(self, e, *, allow_pending=False, effect=True, report_desktop_change=False):
         role = e["role"]
         migrating=self.j.get("migration",e["thread"])
         testing=bool(migrating and migrating.data["state"]=="prepared")
@@ -336,9 +336,17 @@ class Gateway:
                 if not found or found[2]!=part["refs"] or hashed(found[0])!=part["hash"]:
                     return False
         if self.cfg.h02_dynamics:
-            from .dynamics_view import live as h02_live
+            from .dynamics_view import DesktopSnapshotChanged, live as h02_live
             for part in unit.data["manifest"]["included"]:
-                if part["kind"]=="h02_state" and not h02_live(self,part,e["thread"],unit.data["manifest"]["domains"]):
+                if part["kind"] != "h02_state":
+                    continue
+                try:
+                    if not h02_live(self,part,e["thread"],unit.data["manifest"]["domains"],
+                                    before_dispatch=unit.data.get("presented") is None):
+                        return False
+                except DesktopSnapshotChanged:
+                    if report_desktop_change:
+                        raise
                     return False
         if effect and self.cfg.shared_mind:
             from .cognitive_view import live as shared_live
@@ -643,8 +651,12 @@ class Gateway:
                                       activity=None,usage=None,calls=0)
                 else:
                     task = asyncio.create_task(active.backend.run(p, active))
-            except Rejected:
-                if loan and task is None and active.ticket is None:
+            except Rejected as exc:
+                from .dynamics_view import DesktopSnapshotChanged
+                local_desktop_change = (isinstance(exc, DesktopSnapshotChanged) and task is None
+                                        and "outer" not in (active.ticket or {}))
+                if local_desktop_change or loan and task is None and active.ticket is None:
+                    # This branch has no adapter task or outer withdrawal obligation.
                     rec=bound_receipt(p,"rejected",reason="changed_before_send",activity=None,usage=None,calls=0)
                 elif not (active.ticket and "outer" in active.ticket and hasattr(active.backend,"withdraw")):
                     raise

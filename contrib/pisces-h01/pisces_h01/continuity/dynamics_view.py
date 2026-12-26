@@ -3,12 +3,17 @@
 No state mutation, new source authority or effect permission. Dynamic numeric
 changes after capture do not invalidate the historical observed snapshot.
 """
-from ..codec import hashed
+from ..codec import Rejected, hashed
 from .grounded_motivation import feedback_ref_current
 from .journal import parents
 from .stage import verified_publication
 
 SCHEMA="pisces.h02-view/1"
+
+
+class DesktopSnapshotChanged(Rejected):
+    """The captured device capability changed before first presentation."""
+
 
 def lineage(n):
     # Same verified source history permits normal numeric evolution in a
@@ -21,6 +26,13 @@ def scope_binding(manifest):
     if "cwm_witnesses" in manifest:
         lineage.append(hashed(manifest["cwm_witnesses"]))
     return lineage
+
+def _desktop_for_thread(desktop, scope, thread):
+    if desktop.get("permission_state") != "thread_scoped":
+        return desktop
+    same_thread = scope == thread
+    return dict(desktop, permission_state="current_thread" if same_thread else "other_thread",
+                available=desktop["available"] and same_thread)
 
 def self_snapshot(model, thread):
     """Compact capability and resource view for the authorized monolith only."""
@@ -36,11 +48,7 @@ def self_snapshot(model, thread):
         for name, lane in model["profiles"].items()}
     continuity = {k: model["continuity"][k] for k in ("membership", "ownership", "control")}
     instruments = model["actions"].copy()
-    desktop = instruments["desktop"]
-    if desktop.get("permission_state") == "thread_scoped":
-        same_thread = model["desktop_scope"] == thread
-        instruments["desktop"] = dict(desktop, permission_state="current_thread" if same_thread else "other_thread",
-                                      available=desktop["available"] and same_thread)
+    instruments["desktop"] = _desktop_for_thread(instruments["desktop"], model["desktop_scope"], thread)
     snapshot = dict(continuity=continuity, components=model["components"], providers=providers,
                     instruments=instruments, device=model["host"], other_subjects=model["other_subjects"],
                     resource_readings=observed, authority=None)
@@ -118,7 +126,7 @@ def payload(j,ref,thread,allowed,*,include_self=False):
             data["self_snapshot"]["publication"] = publication
     return data,n
 
-def live(g,part,thread,allowed):
+def live(g,part,thread,allowed,*,before_dispatch=False):
     refs=part.get("refs",())
     if len(refs)!=1 or part.get("thread")!=thread:
         return False
@@ -142,9 +150,15 @@ def live(g,part,thread,allowed):
         if n.get("prediction_refs"):
             from .dynamics_prediction import current
             if not current(g.j,n["prediction_refs"]):return False
-        return True
     except (ValueError,KeyError,TypeError):
         return False
+    if include_self and before_dispatch:
+        from .self_model import desktop_capability
+        desktop, scope = desktop_capability(g)
+        claimed = data["self_snapshot"]["instruments"]["desktop"]
+        if claimed != _desktop_for_thread(desktop, scope, thread):
+            raise DesktopSnapshotChanged("desktop_snapshot_changed")
+    return True
 
 def present(g,thread,allowed,*,include_self=False):
     if not g.dynamics or g.dynamics.degraded:
@@ -169,4 +183,7 @@ def present(g,thread,allowed,*,include_self=False):
               lineage=view_lineage(data,n),domains=list(row.domains))
     if include_self:
         part["self_snapshot"] = True
-    return (data,part) if live(g,part,thread,allowed) else None
+    try:
+        return (data,part) if live(g,part,thread,allowed,before_dispatch=True) else None
+    except DesktopSnapshotChanged:
+        return None
