@@ -101,10 +101,10 @@ class Panel(AsyncCase):
         historical_inputs = history(world, branch, arm, auxiliary)
 
         def reviews():
-        if not ready or arm == "no_broadcast":
+            if not ready or arm == "no_broadcast":
                 return ()
-        if arm == "clear":
-            return state._reviews(replace(state.read(with_thinking=False), concerns={}))
+            if arm == "clear":
+                return state._reviews(replace(state.read(with_thinking=False), concerns={}))
             if arm == "portrait":
                 return state._reviews(state.read(fields={"biography"}, with_thinking=False))
             if arm == "reminder":
