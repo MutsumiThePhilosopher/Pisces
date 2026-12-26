@@ -146,6 +146,15 @@ def verified_publication(action):
     return dict(kind="verified_broker_publication", files=len(paths)-directories, directories=directories)
 
 
+def storage_refused(action):
+    """A native preparation refusal, with no visible or unresolved effect."""
+    return (action.get("reason") == "storage_exhausted" and action.get("state") == "cancelled"
+            and action.get("capability") == "staged_local" and action.get("rc") == 0
+            and action.get("attempts") == 1 and action.get("started") is not None
+            and action.get("pending") is None and not action.get("partial")
+            and action.get("effects") == [] and not action.get("published"))
+
+
 class Stage:
     def __init__(self, control, repo, path, *, prepared=False):
         self.c, self.repo, self.root = control, repo, path

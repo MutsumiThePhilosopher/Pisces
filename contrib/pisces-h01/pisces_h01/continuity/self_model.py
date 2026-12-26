@@ -6,7 +6,7 @@ from ..codec import Rejected, key
 from ..runtime import reading
 from .dynamics_soma import latest
 from .journal import parents
-from .stage import verified_publication
+from .stage import storage_refused, verified_publication
 
 SCHEMA = "pisces.self-model/1"
 KIND = "common_self_regulation"
@@ -210,6 +210,13 @@ def assess(g, opening, occupancy):
     if operation:
         roots.append(operation["receipt"])
         roots.extend(operation["effect"].get("refs", ()))
+    storage_refusal = None
+    if j._domain == "synthetic":
+        storage_refusal = next((row.ref for event, row in _recent_actions(g)
+                                if 0 <= j.clock() - event["ingested"] <= interval
+                                and storage_refused(row.data)), None)
+        if storage_refusal:
+            roots.append(storage_refusal)
 
     host = getattr(g, "self_model_host", None)
     attached = bool(host and not host.closed and host.pin)
@@ -256,6 +263,8 @@ def assess(g, opening, occupancy):
                                      control="none", available=None),
                  fence=g.controls.fence("monolith"), sample=x["id"] if x else None,
                  next_call_permits=max(0, left - 1) if left else None, demand=demand)
+    if storage_refusal:
+        model["storage_refusal"] = storage_refusal
     return model, list(dict.fromkeys(roots))
 
 
@@ -410,12 +419,13 @@ def recovery_lane(g, choices):
     return alternate
 
 
-def recent_operation(g):
+def _recent_actions(g):
     """Inspect a bounded tail of the current owner's existing action journal."""
     j = g.j
     for ref in islice(reversed(j.order), 64):
         event = j.events[ref]
-        if event["kind"] != "action.terminal" or event["epoch"] != j.epoch:
+        if (event["kind"] != "action.terminal" or event["epoch"] != j.epoch
+                or event["boot"] != j.boot or event["grant"] != j.grant):
             continue
         if set(event["domains"]) != {j._domain}:
             continue
@@ -427,12 +437,17 @@ def recent_operation(g):
         unit = j.get("unit", row.data["request"])
         if not unit or unit.data.get("fence") != row.data["fence"]:
             continue
-        operation = dict(state=row.data["state"], receipt=ref)
+        yield event, row
+
+
+def recent_operation(g):
+    for _, row in _recent_actions(g):
+        operation = dict(state=row.data["state"], receipt=row.ref)
         if publication := verified_publication(row.data):
             operation["publication"] = publication
         for effect in row.data.get("effects", ()):
             read_ref = (effect.get("read") or {}).get("ref")
-            if read_ref and (result := directly_read_effect(g, ident, read_ref)):
+            if read_ref and (result := directly_read_effect(g, row.data["id"], read_ref)):
                 return dict(operation, effect=result)
         unstarted = row.data.get("attempts") == 0 and row.data.get("reason") == "unstarted_slice_closed"
         return dict(operation, effect={"attribution":"none_dispatched" if unstarted else "unbound"})

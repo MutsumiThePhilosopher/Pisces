@@ -21,6 +21,38 @@ from .storage_pressure_trials import filesystem
 from .worker_memory_trials import terminal
 
 
+def watch_publication(fixture, exhausted):
+    """Fill the isolated filesystem only during destination preparation."""
+    ballast = fixture.home / "operator-allocation"
+    fixture.assertEqual(ballast.parent.stat().st_dev, fixture.target.parent.stat().st_dev)
+    reached = []
+    kernel = dict(errno=None, free_bytes=None)
+    original = Stage.publish
+
+    def run_publication(stage, plan, fence, **kwargs):
+        target = stage.c.identity / plan.key
+        if target != fixture.target:
+            return original(stage, plan, fence, **kwargs)
+        reached.append(plan.key)
+        if not exhausted:
+            return original(stage, plan, fence, **kwargs)
+        available = filesystem(target.parent)["available"]
+        try:
+            with ballast.open("xb") as stream:
+                os.posix_fallocate(stream.fileno(), 0, available - PROTOCOL["target_free_bytes"])
+                kernel["free_bytes"] = filesystem(target.parent)["available"]
+                try:
+                    return original(stage, plan, fence, **kwargs)
+                except (OSError, Rejected) as error:
+                    source = error.__cause__ if isinstance(error, Rejected) else error
+                    kernel["errno"] = source.errno if isinstance(source, OSError) else None
+                    raise
+        finally:
+            ballast.unlink(missing_ok=True)
+
+    return patch.object(Stage, "publish", run_publication), kernel, reached
+
+
 class StoragePublicationTrials(FilePublicationFixture):
     settings = dict(max_probe_bytes=PROTOCOL["payload_bytes"])
 
@@ -28,33 +60,6 @@ class StoragePublicationTrials(FilePublicationFixture):
         self.assertTrue(all(name == "lo" for _, name in socket.if_nameindex()))
         initial_fs = filesystem(self.native.work)
         self.assertEqual((initial_fs["kind"], initial_fs["capacity"]), ("tmpfs", PROTOCOL["tmpfs_bytes"]))
-        ballast = self.home / "operator-allocation"
-        self.assertEqual(ballast.parent.stat().st_dev, self.target.parent.stat().st_dev)
-        reached = []
-        kernel = dict(errno=None, free_bytes=None)
-        original = Stage.publish
-
-        def run_publication(stage, plan, fence, **kwargs):
-            target = stage.c.identity / plan.key
-            if target != self.target:
-                return original(stage, plan, fence, **kwargs)
-            reached.append(plan.key)
-            if arm != "actual_enospc":
-                return original(stage, plan, fence, **kwargs)
-            available = filesystem(target.parent)["available"]
-            try:
-                with ballast.open("xb") as stream:
-                    os.posix_fallocate(stream.fileno(), 0, available - PROTOCOL["target_free_bytes"])
-                    kernel["free_bytes"] = filesystem(target.parent)["available"]
-                    try:
-                        return original(stage, plan, fence, **kwargs)
-                    except (OSError, Rejected) as error:
-                        source = error.__cause__ if isinstance(error, Rejected) else error
-                        kernel["errno"] = source.errno if isinstance(source, OSError) else None
-                        raise
-            finally:
-                ballast.unlink(missing_ok=True)
-
         relative = quote(str(self.target.relative_to(self.native.work)))
         next_path = self.area / "next.json"
         next_relative = quote(str(next_path.relative_to(self.native.work)))
@@ -81,7 +86,7 @@ class StoragePublicationTrials(FilePublicationFixture):
                 provider.respond = respond
                 before = self.observe()
                 async with Host(gate, self.native) as host:
-                    with patch.object(Stage, "publish", run_publication):
+                    with publication:
                         first_run = await host.step(thread)
                     first = terminal(journal, first_run.jobs[0])
                     after = self.observe()
@@ -109,6 +114,7 @@ class StoragePublicationTrials(FilePublicationFixture):
                            replay_matches=replay(self.control).checksum()==journal.checksum(),
                            fixture_calls=len(provider.calls), external_model_calls=0))
 
+        publication, kernel, reached = watch_publication(self, arm == "actual_enospc")
         asyncio.run(asyncio.wait_for(run(), timeout=100))
 
     def test_actual_enospc(self):
