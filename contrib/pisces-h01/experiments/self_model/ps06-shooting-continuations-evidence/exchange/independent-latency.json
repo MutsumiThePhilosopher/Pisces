@@ -1,0 +1,17 @@
+{
+  "ask": {
+    "extra_traced_peak_bytes": 15187,
+    "fixtures": 8,
+    "median_cpu_us": 4174.3975
+  },
+  "diagnostic_batch": {
+    "extra_traced_peak_bytes": 65467,
+    "fixtures": 8,
+    "median_cpu_us": 5449.1514375
+  },
+  "idle": {
+    "extra_traced_peak_bytes": 16331,
+    "fixtures": 8,
+    "median_cpu_us": 12644.523125
+  }
+}

@@ -1,0 +1,22 @@
+predict 2026-12-26T19:08:24Z
+native settlement 2026-12-26T19:09:25Z
+{
+  "resources": {
+    "active_numeric_upper_bytes": 5148,
+    "closed_worker_peak_rss_kib": 33104,
+    "persistent_bytes": 2452,
+    "query_scratch_bytes": 204,
+    "witnesses": 40
+  },
+  "signature": {
+    "eval-lock.json": "9050111cff6c50b238a9d1cef3d63e5fbb8e25d8ae98797941409a6c8fe8e0f4",
+    "forecasts.jsonl.gz": "a6b0a22705aa057c8d61166f545abc89b7aadf653cac4112643fa9c7423243a3",
+    "freeze.json": "307af1c1dd7231088af064a9d1fdf79dad1dc729605db83d61172b4e780b26fb",
+    "native-actions.jsonl.gz": "b99c0c4b61f6df621659e749fd2983a2c80f73767f4f25b524bfcae1dda99d8f",
+    "profile.npz": "83e486c834bca7b74f08e4f3fd6d1011aebc1b5fdc139cec17aa67c76959089a",
+    "public-inputs.jsonl.gz": "a34cbfaddd9a05f6e8f1b803e84da3fcab2b7951393289273fbdfb03b1f36a8c",
+    "sealed/normalized": "db4374cb2222f5fa118b746d83f72fc8e98ecac83d422d0159f96766432ba580",
+    "verified.json": "cee6cf8a71d72edf2bed83a44190a401193ca9c758a3f5f970ae9eabccd4b6f5"
+  }
+}
+/mnt/result/budget-audit.json evidence/budget-audit.json differ: byte 246, line 6

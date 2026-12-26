@@ -1,0 +1,18 @@
+{
+  "candidate_midpoint": 211,
+  "donor_midpoint": 211,
+  "idle_multiplier": 3,
+  "independent_start_scores": 2,
+  "trajectories_by_arm": {
+    "adaptive-private": 194,
+    "adaptive-share": 194,
+    "alternate-private": 194,
+    "alternate-share": 194,
+    "clear": 194,
+    "fixed": 194,
+    "freeze": 194,
+    "own": 194,
+    "swap": 194
+  },
+  "unfolded_continuation_excluding_shared_start": 192
+}

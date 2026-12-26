@@ -1,0 +1,9 @@
+{
+  "batched_arm_trajectories": 1728,
+  "common_initializer_trajectories_per_source_goal": 19,
+  "continuation_trajectories_per_arm_goal": 192,
+  "first_four_trajectories_per_source_goal": 192,
+  "materialization_trajectories_per_source_goal": 1,
+  "predecessor_matched_plans": 48,
+  "predecessor_plan_max_abs_difference": 0.0
+}

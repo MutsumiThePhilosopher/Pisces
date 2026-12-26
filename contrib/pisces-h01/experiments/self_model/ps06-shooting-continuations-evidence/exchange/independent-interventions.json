@@ -1,0 +1,126 @@
+{
+  "ask_idle_plans_match": true,
+  "forecasts": 2304,
+  "native_steps": 405408,
+  "native_unique": 8446,
+  "panels": {
+    "high-momentum/ask": {
+      "factorial_means": {
+        "error": 0.002170138888888895,
+        "proposal": 0.051649305555555525,
+        "proposal-error": -0.0026041666666667407,
+        "proposal-trajectory": -0.20920138888888884,
+        "trajectory": 0.0881076388888889,
+        "trajectory-error": -0.00954861111111116
+      },
+      "matching_all_losses": {
+        "nearby": 0.010416666666666666,
+        "reflected": 0.2673611111111111
+      },
+      "panel_rows": 576,
+      "rates": {
+        "all": 0.7621527777777778,
+        "clear": 0.8819444444444444,
+        "error": 0.9079861111111112,
+        "four": 0.8524305555555556,
+        "own": 0.9010416666666666,
+        "proposal": 0.9583333333333334,
+        "proposal-error": 0.9565972222222222,
+        "proposal-trajectory": 0.7673611111111112,
+        "trajectory": 0.9253472222222222,
+        "trajectory-error": 0.9166666666666666,
+        "unfold": 0.9010416666666666
+      }
+    },
+    "high-momentum/idle": {
+      "factorial_means": {
+        "error": 0.002170138888888895,
+        "proposal": 0.051649305555555525,
+        "proposal-error": -0.0026041666666667407,
+        "proposal-trajectory": -0.20920138888888884,
+        "trajectory": 0.0881076388888889,
+        "trajectory-error": -0.00954861111111116
+      },
+      "matching_all_losses": {
+        "nearby": 0.010416666666666666,
+        "reflected": 0.2673611111111111
+      },
+      "panel_rows": 576,
+      "rates": {
+        "all": 0.7621527777777778,
+        "clear": 0.8819444444444444,
+        "error": 0.9079861111111112,
+        "four": 0.8524305555555556,
+        "own": 0.9010416666666666,
+        "proposal": 0.9583333333333334,
+        "proposal-error": 0.9565972222222222,
+        "proposal-trajectory": 0.7673611111111112,
+        "trajectory": 0.9253472222222222,
+        "trajectory-error": 0.9166666666666666,
+        "unfold": 0.9010416666666666
+      }
+    },
+    "low-authority/ask": {
+      "factorial_means": {
+        "error": -0.0008680555555555525,
+        "proposal": 0.05989583333333334,
+        "proposal-error": 0.00347222222222221,
+        "proposal-trajectory": -0.1527777777777778,
+        "trajectory": 0.10677083333333334,
+        "trajectory-error": 0.00347222222222221
+      },
+      "matching_all_losses": {
+        "nearby": 0.052083333333333336,
+        "reflected": 0.2743055555555556
+      },
+      "panel_rows": 576,
+      "rates": {
+        "all": 0.3194444444444444,
+        "clear": 0.3871527777777778,
+        "error": 0.4826388888888889,
+        "four": 0.3697916666666667,
+        "own": 0.4826388888888889,
+        "proposal": 0.5,
+        "proposal-error": 0.4982638888888889,
+        "proposal-trajectory": 0.3125,
+        "trajectory": 0.453125,
+        "trajectory-error": 0.4513888888888889,
+        "unfold": 0.4826388888888889
+      }
+    },
+    "low-authority/idle": {
+      "factorial_means": {
+        "error": -0.0008680555555555525,
+        "proposal": 0.05989583333333334,
+        "proposal-error": 0.00347222222222221,
+        "proposal-trajectory": -0.1527777777777778,
+        "trajectory": 0.10677083333333334,
+        "trajectory-error": 0.00347222222222221
+      },
+      "matching_all_losses": {
+        "nearby": 0.052083333333333336,
+        "reflected": 0.2743055555555556
+      },
+      "panel_rows": 576,
+      "rates": {
+        "all": 0.3194444444444444,
+        "clear": 0.3871527777777778,
+        "error": 0.4826388888888889,
+        "four": 0.3697916666666667,
+        "own": 0.4826388888888889,
+        "proposal": 0.5,
+        "proposal-error": 0.4982638888888889,
+        "proposal-trajectory": 0.3125,
+        "trajectory": 0.453125,
+        "trajectory-error": 0.4513888888888889,
+        "unfold": 0.4826388888888889
+      }
+    }
+  },
+  "scored_plans": 25344,
+  "strict": "FAIL",
+  "study": "exchange",
+  "unfold_disagreements": 0,
+  "witness_replays": 13,
+  "worlds": 384
+}

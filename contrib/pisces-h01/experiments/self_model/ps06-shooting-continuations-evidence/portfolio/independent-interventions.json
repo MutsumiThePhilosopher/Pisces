@@ -1,0 +1,102 @@
+{
+  "ask_idle_plans_match": true,
+  "forecasts": 2304,
+  "native_steps": 333936,
+  "native_unique": 6957,
+  "panels": {
+    "high-momentum/ask": {
+      "factorial_means": {
+        "interaction": -0.0017361111111110494,
+        "routing": 0.002604166666666685,
+        "sharing": -0.006076388888888895
+      },
+      "panel_rows": 576,
+      "rates": {
+        "adaptive-private": 0.9652777777777778,
+        "adaptive-share": 0.9583333333333334,
+        "alternate-private": 0.9618055555555556,
+        "alternate-share": 0.9565972222222222,
+        "clear": 0.9340277777777778,
+        "fixed": 0.9166666666666666,
+        "freeze": 0.8767361111111112,
+        "own": 0.9184027777777778,
+        "swap": 0.9149305555555556,
+        "two": 0.9427083333333334,
+        "unfold": 0.9583333333333334,
+        "zero": 0.8767361111111112
+      }
+    },
+    "high-momentum/idle": {
+      "factorial_means": {
+        "interaction": -0.0017361111111110494,
+        "routing": 0.002604166666666685,
+        "sharing": -0.006076388888888895
+      },
+      "panel_rows": 576,
+      "rates": {
+        "adaptive-private": 0.9652777777777778,
+        "adaptive-share": 0.9583333333333334,
+        "alternate-private": 0.9618055555555556,
+        "alternate-share": 0.9565972222222222,
+        "clear": 0.9340277777777778,
+        "fixed": 0.9166666666666666,
+        "freeze": 0.8767361111111112,
+        "own": 0.9184027777777778,
+        "swap": 0.9149305555555556,
+        "two": 0.9427083333333334,
+        "unfold": 0.9583333333333334,
+        "zero": 0.8767361111111112
+      }
+    },
+    "low-authority/ask": {
+      "factorial_means": {
+        "interaction": 0.02256944444444442,
+        "routing": -0.006076388888888895,
+        "sharing": 0.011284722222222182
+      },
+      "panel_rows": 576,
+      "rates": {
+        "adaptive-private": 0.3541666666666667,
+        "adaptive-share": 0.3767361111111111,
+        "alternate-private": 0.3715277777777778,
+        "alternate-share": 0.3715277777777778,
+        "clear": 0.28125,
+        "fixed": 0.3541666666666667,
+        "freeze": 0.2864583333333333,
+        "own": 0.3871527777777778,
+        "swap": 0.3003472222222222,
+        "two": 0.3298611111111111,
+        "unfold": 0.3767361111111111,
+        "zero": 0.2864583333333333
+      }
+    },
+    "low-authority/idle": {
+      "factorial_means": {
+        "interaction": 0.02256944444444442,
+        "routing": -0.006076388888888895,
+        "sharing": 0.011284722222222182
+      },
+      "panel_rows": 576,
+      "rates": {
+        "adaptive-private": 0.3541666666666667,
+        "adaptive-share": 0.3767361111111111,
+        "alternate-private": 0.3715277777777778,
+        "alternate-share": 0.3715277777777778,
+        "clear": 0.28125,
+        "fixed": 0.3541666666666667,
+        "freeze": 0.2864583333333333,
+        "own": 0.3871527777777778,
+        "swap": 0.3003472222222222,
+        "two": 0.3298611111111111,
+        "unfold": 0.3767361111111111,
+        "zero": 0.2864583333333333
+      }
+    }
+  },
+  "scored_plans": 27648,
+  "strict": "FAIL",
+  "study": "portfolio",
+  "unfold_disagreements": 0,
+  "witness_replays": 15,
+  "worlds": 384
+}

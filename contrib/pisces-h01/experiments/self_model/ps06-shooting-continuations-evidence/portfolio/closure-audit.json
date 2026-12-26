@@ -1,0 +1,10 @@
+{
+  "cases": 56,
+  "persistent_bytes": 3028,
+  "protocol_active_upper_bytes": 6528,
+  "qualified_modes": [
+    "ask",
+    "idle"
+  ],
+  "sample_peak_process_rss_kib": 33340
+}
