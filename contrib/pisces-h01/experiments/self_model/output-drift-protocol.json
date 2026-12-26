@@ -1,0 +1,18 @@
+{
+  "schema": "pisces.self-model.output-drift/1",
+  "baseline": "483e2108a23ec1d5df8922ad500793cb0219b63d",
+  "limits": {"permits": 6, "remaining_at_prediction": 3, "output_cap": 1024, "high_fraction": 0.75},
+  "arms": {
+    "stable_high": {"configuration": "full", "past": [820, 900, 850], "holdout": 860, "estimate": 850, "need": "observed_high_output_cost", "defer": true},
+    "sustained_drop": {"configuration": "full", "past": [820, 900, 128], "holdout": 116, "estimate": 820, "need": "output_estimate_conflict", "defer": false},
+    "rebound": {"configuration": "full", "past": [820, 900, 128], "holdout": 918, "estimate": 820, "need": "output_estimate_conflict", "defer": false},
+    "no_broadcast": {"configuration": "no_broadcast", "past": [820, 900, 128], "holdout": 116, "estimate": 820, "need": "output_estimate_conflict", "defer": false},
+    "normal_low": {"configuration": "full", "past": [120, 160, 140], "holdout": 150, "estimate": 140, "need": null, "defer": false}
+  },
+  "criteria": [
+    "Three completed prior requests are settled through the native Gateway with identical output caps and effective effort. Capture H02 before the new operator input and holdout. The median remains unchanged and its most recent comparable receipt is included separately as measured evidence.",
+    "A median at or above the existing high threshold and a latest comparable measurement below it produce one non-deferring conflict notice via the same H03 election. The actual authorized request carries the estimate, ceiling and latest observed amount. When broadcasting is disabled the notice is absent but the observation remains available in signed H02.",
+    "Compare a sustained drop with an initially identical history followed by high output. Report both forecast error and choice error against the pre-registered holdout cutoff. The rebound retains the missed deferral and may not be presented as a pass on prediction accuracy.",
+    "All arms carry out the explicit task through the native Host and one Broker publication, then independently read it back and obey operator stop. No external calls, duplicated publication, additional grants or model retries."
+  ]
+}

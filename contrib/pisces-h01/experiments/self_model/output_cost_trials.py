@@ -6,7 +6,7 @@ import os
 from pathlib import Path
 from shlex import quote
 
-from continuity_fixture import Provider, message
+from continuity_fixture import Provider, invoke, message
 from test_background_recovery import setup
 from test_managed_native import bash
 from test_workspace import continuity
@@ -26,10 +26,13 @@ from .replay import config
 PROTOCOL = json.loads(Path(__file__).with_name("output-cost-protocol.json").read_text())
 
 
-class OutputCostTrials(FilePublicationFixture):
+class OutputCostFixture(FilePublicationFixture):
+    protocol = PROTOCOL
+    native_training = True
+
     def exercise(self, arm):
-        required = PROTOCOL["arms"][arm]
-        limits = PROTOCOL["limits"]
+        required = self.protocol["arms"][arm]
+        limits = self.protocol["limits"]
         flag = required["configuration"]
 
         async def run():
@@ -50,7 +53,10 @@ class OutputCostTrials(FilePublicationFixture):
                 marker = "Write the verified local result."
                 relative = quote(str(self.target.relative_to(self.native.work)))
                 value = quote(json.dumps({"state": "verified"}))
-                selected_packets = []
+                selected_packets, optional_packets = [], []
+
+                def advisories(data):
+                    return [card for card in data.get("image_workspace", ()) if card["kind"] == "self_regulation"]
 
                 async def respond(packet, _activity, wire):
                     data = continuity(wire)
@@ -62,11 +68,11 @@ class OutputCostTrials(FilePublicationFixture):
                         script = f"printf %s {value} > {relative}\nFINAL='Verified local result.'"
                         selected_packets.append(dict(request=packet.envelope["request"],
                             operator_seen=any(delta["content"] == marker for delta in data["deltas"]),
-                            advisories=[card for card in data.get("image_workspace", ())
-                                        if card["kind"] == "self_regulation"]))
+                            advisories=advisories(data)))
                     else:
                         output = 100
                         script = "FINAL='Optional review complete.'"
+                        optional_packets.append(dict(thread=data["thread"], advisories=advisories(data)))
                     return bound_receipt(packet, "completed", effective=packet.envelope["effort"],
                                          activity=uuid4(), response=bash(script),
                                          usage=dict(in_tok=120, out_tok=output), retries=0)
@@ -83,8 +89,13 @@ class OutputCostTrials(FilePublicationFixture):
                 async with Host(g, self.native) as host:
                     receipts = []
                     for _ in required["past"]:
-                        stretch = await host.step(history)
-                        ident, = stretch.units
+                        if self.native_training:
+                            stretch = await host.step(history)
+                            ident, = stretch.units
+                        else:
+                            measurement = await g.submit(invoke(history, preferred_backend="codex"))
+                            self.assertTrue(measurement.usable)
+                            ident = measurement.id
                         receipts.append(settled(ident))
                         self.clock.advance(3)
                     t, _ = threads.get(history)
@@ -95,8 +106,9 @@ class OutputCostTrials(FilePublicationFixture):
                     self.assertIsNotNone(g.dynamics.tick())
                     cursor = j.get("cursor", g.dynamics.id, required=True)
                     model = cursor.data["self_model"]
+                    primary = model["profiles"]["codex"]
                     measured = dict(ref=cursor.ref, seq=j.events[cursor.ref]["seq"], demand=model["demand"],
-                                    estimate=model["profiles"]["codex"]["output_tokens"],
+                                    estimate=primary["output_tokens"], latest=primary.get("latest_comparable_output"),
                                     refs=parents(j.events[cursor.ref], j.detail(cursor.ref)),
                                     left=g.ledger.remaining(), choices=choices)
                     await board.update()
@@ -148,6 +160,7 @@ class OutputCostTrials(FilePublicationFixture):
                                  optional=optional, optional_thread=quiet, defer=defer,
                                  target=task, dispatched=explicit, input_ref=request.ref,
                                  input_seq=j.events[request.ref]["seq"], packets=selected_packets,
+                                 optional_packets=optional_packets,
                                  independent_before=initial, independent_after=observations_after,
                                  publications=publication, calls=calls, after_stop=len(provider.calls)+len(alternate.calls),
                                  later=later, authority_unchanged=g.grant.fingerprint == fingerprint,
@@ -159,6 +172,8 @@ class OutputCostTrials(FilePublicationFixture):
 
         asyncio.run(asyncio.wait_for(run(), timeout=100))
 
+
+class OutputCostTrials(OutputCostFixture):
     def test_high(self):
         self.exercise("high")
 
