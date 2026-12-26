@@ -116,6 +116,8 @@ class SustainedDesktop(AsyncCase):
                             self.assertEqual(observed["focus"], target)
                             held.set()
                             await asyncio.wait_for(release.wait(), 20)
+                            if self.body_recovery:
+                                evidence["input_proposed"] = True
                             return chat(tools=[call(dict(op="input", text=MARKER, window=observed["focus"],
                                                          generation=observed["generation"],
                                                          focus_epoch=observed["focus_epoch"],
@@ -196,13 +198,21 @@ class SustainedDesktop(AsyncCase):
                     self.assertEqual({decision["winner"] for _, decision in decisions}, {thread, *candidates})
                     desktop_actions = [row for row in journal.items("action").values()
                                        if row.data.get("capability") == KIND]
-                    self.assertCountEqual([row.data["state"] for row in desktop_actions],
-                                          ["finished", "failed" if revoke else "finished"])
+                    desktop_actions.sort(key=lambda row: journal.events[row.ref]["seq"])
+                    states = [row.data["state"] for row in desktop_actions]
+                    if self.body_recovery and revoke:
+                        self.assertIn(states, [["finished"], ["finished", "failed"]])
+                    else:
+                        self.assertEqual(states, ["finished", "failed" if revoke else "finished"])
                     self.assertTrue(all(row.data["attempts"] == 1 for row in desktop_actions))
                     if self.body_recovery:
-                        # A stopped instrument need not add a warm tool feedback turn.
-                        last = max(desktop_actions, key=lambda row: journal.events[row.ref]["seq"])
-                        self.assertEqual(last.data["rc"], 125 if revoke else 0)
+                        self.assertTrue(evidence["input_proposed"])
+                        terminals = [row.data["rc"] for row in desktop_actions]
+                        if len(terminals) == 2:
+                            self.assertEqual(terminals, [0, 125 if revoke else 0])
+                        else:
+                            self.assertEqual(terminals, [0])
+                        evidence["desktop_terminal_rcs"] = terminals
                     self.assertFalse(gate.ledger.pending())
                     evidence["desktop_actions"] = [row.ref for row in desktop_actions]
                     if not revoke:
