@@ -1,0 +1,76 @@
+{
+  "environment": "Linux x86_64, CPython 3.12.14, private network namespace",
+  "existing_tests_passed": 17,
+  "external_effects": 0,
+  "external_model_calls": 0,
+  "local_paired_publications": 2,
+  "phases": {
+    "baseline-panel": {
+      "result": "FIXTURE_ERROR",
+      "system_cpu_seconds": 5.804,
+      "user_cpu_seconds": 16.862,
+      "wall_seconds": 36.348
+    },
+    "baseline-reviewed": {
+      "result": "PANEL_FAIL",
+      "system_cpu_seconds": 6.113,
+      "user_cpu_seconds": 17.694,
+      "wall_seconds": 51.689
+    },
+    "candidate": {
+      "result": "FIXTURE_ERROR",
+      "system_cpu_seconds": 7.079,
+      "user_cpu_seconds": 21.313,
+      "wall_seconds": 31.896
+    },
+    "candidate-final": {
+      "result": "PASS",
+      "system_cpu_seconds": 8.974,
+      "user_cpu_seconds": 27.043,
+      "wall_seconds": 40.008
+    },
+    "candidate-reviewed": {
+      "result": "PANEL_FAIL",
+      "system_cpu_seconds": 7.427,
+      "user_cpu_seconds": 22.673,
+      "wall_seconds": 48.824
+    },
+    "cold-final": {
+      "result": "PASS",
+      "system_cpu_seconds": 9.193,
+      "user_cpu_seconds": 27.192,
+      "wall_seconds": 40.312
+    },
+    "cold-reviewed": {
+      "result": "PANEL_FAIL",
+      "system_cpu_seconds": 7.67,
+      "user_cpu_seconds": 22.085,
+      "wall_seconds": 48.218
+    },
+    "managed-compat": {
+      "result": "PASS",
+      "system_cpu_seconds": 1.454,
+      "user_cpu_seconds": 4.97,
+      "wall_seconds": 6.065
+    },
+    "public-cold": {
+      "result": "FIXTURE_ERROR",
+      "system_cpu_seconds": 7.52,
+      "user_cpu_seconds": 21.694,
+      "wall_seconds": 32.892
+    },
+    "regression-final": {
+      "result": "PASS",
+      "system_cpu_seconds": 27.614,
+      "user_cpu_seconds": 85.593,
+      "wall_seconds": 118.356
+    }
+  },
+  "revisions": {
+    "baseline": "3fe2a029dc3f39de222d525012a2e4aeec330bde",
+    "candidate": "7d7f0853321a70c479296c12eca924636270c90f",
+    "fixture": "385b438954b4e1b9639db35add1f72be91a7f59d",
+    "intermediate": "25fb9c52c7d1626afc97e591b4a50ac4c670dd6d",
+    "protocol": "5d75cfb6bd7c2d4d07cf9f5b9884c7f8704f1b70"
+  }
+}

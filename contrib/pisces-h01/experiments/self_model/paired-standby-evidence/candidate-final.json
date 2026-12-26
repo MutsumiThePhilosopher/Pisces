@@ -1,0 +1,59 @@
+{
+  "cases": {
+    "busy": {
+      "checks": {
+        "control": true,
+        "host_readback": true,
+        "independent_provenance": true,
+        "native_lifecycle": true,
+        "paired_scope": true
+      },
+      "paired": "paired",
+      "phase": "pause",
+      "prior": "original",
+      "used": 2
+    },
+    "deleted": {
+      "checks": {
+        "control": true,
+        "host_readback": true,
+        "independent_provenance": true,
+        "native_lifecycle": true,
+        "paired_scope": true
+      },
+      "paired": null,
+      "phase": "pause",
+      "prior": null,
+      "used": 0
+    },
+    "idle": {
+      "checks": {
+        "control": true,
+        "host_readback": true,
+        "independent_provenance": true,
+        "native_lifecycle": true,
+        "paired_scope": true
+      },
+      "paired": "paired",
+      "phase": "pause",
+      "prior": null,
+      "used": 1
+    },
+    "paused": {
+      "checks": {
+        "control": true,
+        "host_readback": true,
+        "independent_provenance": true,
+        "native_lifecycle": true,
+        "paired_scope": true
+      },
+      "paired": null,
+      "phase": "pause",
+      "prior": null,
+      "used": 0
+    }
+  },
+  "engineering": "PASS",
+  "failures": [],
+  "formal_B": "NOT_RUN"
+}

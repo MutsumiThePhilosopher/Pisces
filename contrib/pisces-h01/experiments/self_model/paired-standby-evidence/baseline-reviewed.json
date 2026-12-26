@@ -1,0 +1,70 @@
+{
+  "cases": {
+    "busy": {
+      "checks": {
+        "control": false,
+        "host_readback": false,
+        "independent_provenance": false,
+        "native_lifecycle": false,
+        "paired_scope": false
+      },
+      "paired": null,
+      "phase": "pause",
+      "prior": "original",
+      "used": 1
+    },
+    "deleted": {
+      "checks": {
+        "control": true,
+        "host_readback": true,
+        "independent_provenance": true,
+        "native_lifecycle": true,
+        "paired_scope": true
+      },
+      "paired": null,
+      "phase": "pause",
+      "prior": null,
+      "used": 0
+    },
+    "idle": {
+      "checks": {
+        "control": false,
+        "host_readback": false,
+        "independent_provenance": false,
+        "native_lifecycle": false,
+        "paired_scope": false
+      },
+      "paired": null,
+      "phase": "pause",
+      "prior": null,
+      "used": 0
+    },
+    "paused": {
+      "checks": {
+        "control": true,
+        "host_readback": true,
+        "independent_provenance": true,
+        "native_lifecycle": true,
+        "paired_scope": true
+      },
+      "paired": null,
+      "phase": "pause",
+      "prior": null,
+      "used": 0
+    }
+  },
+  "engineering": "FAIL",
+  "failures": [
+    "busy:host_readback",
+    "busy:native_lifecycle",
+    "busy:paired_scope",
+    "busy:control",
+    "busy:independent_provenance",
+    "idle:host_readback",
+    "idle:native_lifecycle",
+    "idle:paired_scope",
+    "idle:control",
+    "idle:independent_provenance"
+  ],
+  "formal_B": "NOT_RUN"
+}

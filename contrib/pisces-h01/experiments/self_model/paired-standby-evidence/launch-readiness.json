@@ -1,0 +1,44 @@
+{
+  "candidate": "7d7f0853321a70c479296c12eca924636270c90f",
+  "formal": {
+    "B9": "NOT_RUN",
+    "armed_real_run": false,
+    "cases": 18,
+    "original_gates": {
+      "ask": "5/6",
+      "help": "5/6",
+      "silent": "6/6"
+    },
+    "preflight": "deploy/pisces-continuity --check-until SLOT with existing authorised terms on stdin"
+  },
+  "host_readonly": {
+    "authorized_slot": null,
+    "authorized_tools": null,
+    "b9_named_slots": 0,
+    "installed_release": "17032d777e9412b23ada44d8d596d79c992ee8be",
+    "managed_entry": "deploy/pisces-continuity",
+    "matched_authorization": null,
+    "pairing_directory_present": true,
+    "provider_room": null
+  },
+  "new_real_deployment": false,
+  "offline": {
+    "budget": {
+      "external_cost_micro_cny": 0,
+      "permits_per_arm": 8,
+      "used_by_arm": {
+        "busy": 2,
+        "deleted": 0,
+        "idle": 1,
+        "paused": 0
+      }
+    },
+    "cases_passed": 4,
+    "entry": "existing Paired / event_dm / Cognition / Native Host",
+    "provider": "fixed synthetic response",
+    "verified_tools": [
+      "native local Bash publication",
+      "independent local host readback"
+    ]
+  }
+}
