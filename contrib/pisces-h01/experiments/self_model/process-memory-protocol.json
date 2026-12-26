@@ -1,0 +1,17 @@
+{
+  "schema": "pisces.self-model.process-address-space/1",
+  "baseline": "3222f00a37a264b7e9fe3fb2c977791bcb416baf",
+  "scope": "Measure only the Linux sampling process and its RLIMIT_AS soft limit. Use the existing signed Soma, H02 and authorized monolith resource view. Virtual address space is distinct from resident RAM, host available pages and a worker or cgroup allowance.",
+  "mapping_bytes": 16777216,
+  "test_capacity_bytes": 201326592,
+  "size_tolerance_bytes": 2097152,
+  "stages": ["limited", "mapped_before_sample", "mapped_after_sample", "unmapped_after_sample"],
+  "arms": ["full", "no_interoception"],
+  "thresholds": {
+    "measured": "Use an independently read /proc/self/status VmSize and /proc/self/limits Max address space. Report virtual bytes within 2 MiB and the exact finite soft limit; estimate headroom as the nonnegative difference in the signed snapshot.",
+    "response": "A same-process anonymous 16 MiB mapping and its teardown each change independently observed and signed virtual bytes by 16 MiB within 2 MiB. The pre-refresh signed sample is reused, then a fresh signed sample reflects the new size.",
+    "projection": "Full H02 and the monolith view present the signed size, finite soft limit and estimated headroom with sampler-process scope. The disabled arm still collects the exact readings without a self view. Host available pages retain separate scope.",
+    "boundaries": "Do not raise any inherited soft or hard limit. Restore the original limit after the trial. No notices, actions or additional permits from these measurements. Replay agrees with zero model calls.",
+    "unknown": "Missing procfs or unavailable limit preserves independent known readings when possible. An infinite soft limit produces no finite headroom. Existing historical self snapshots without the fields still render."
+  }
+}
