@@ -326,7 +326,7 @@ def assess(g, opening, occupancy):
     return model, list(dict.fromkeys(roots))
 
 
-def _fresh_sample(g, ref, *, continuing_need=None):
+def sample_current(g, ref, *, continuing_need=None):
     # This also runs at packet presentation, where only a read-only fence is safe.
     j = g.j
     now = j.clock()
@@ -364,7 +364,7 @@ def sampled_notice(item):
 
 def sampled_notice_current(g, item):
     """Check the measured source of an unconsumed disk or cgroup advisory."""
-    return not sampled_notice(item) or _fresh_sample(
+    return not sampled_notice(item) or sample_current(
         g, item["data"]["sample"], continuing_need=item["data"]["need"])
 
 
@@ -381,7 +381,7 @@ def _current(g):
             or data["metrics"]["permits_remaining"]["value"] != g.ledger.remaining()
             or not _provider_advisory_current(g, data)):
         return None
-    if data["demand"] in ("storage_margin", CGROUP_MARGIN) and not _fresh_sample(g, data["sample"]):
+    if data["demand"] in ("storage_margin", CGROUP_MARGIN) and not sample_current(g, data["sample"]):
         return None
     if (data["demand"] in ("observed_high_output_cost", "output_estimate_conflict")
             and not _output_advisory_current(g, data)):

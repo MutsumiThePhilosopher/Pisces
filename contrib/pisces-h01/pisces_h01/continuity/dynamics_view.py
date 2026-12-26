@@ -229,7 +229,7 @@ def _soma_scope(data, model):
     return [host, disk] if host or disk else None
 
 
-def _stale_soma(g, data, model, disk_ref):
+def _stale_soma(g, data, model, disk_ref, *, before_dispatch=False):
     from .dynamics_soma import read_current
 
     scope = _soma_scope(data, model)
@@ -245,6 +245,14 @@ def _stale_soma(g, data, model, disk_ref):
         stale.append("host")
     if disk and (not disk_ref or ref != disk_ref or current["simulated"]):
         stale.append("disk")
+    if stale and before_dispatch and current and model and not g.cfg.self_no_broadcast:
+        from .self_model import CGROUP_MARGIN, sample_current
+
+        # An already booked view can keep the historical readings that
+        # accompany corroborated workspace advice. Both samples must be fresh.
+        need = model.get("demand")
+        if need in ("storage_margin", CGROUP_MARGIN) and sample_current(g, model["sample"], continuing_need=need):
+            return [kind for kind in stale if kind == "disk" and disk_ref != model["sample"]]
     return stale
 
 
@@ -302,7 +310,7 @@ def live(g,part,thread,allowed,*,before_dispatch=False,reservation=None):
             if not current(g.j,n["prediction_refs"]):return False
     except (ValueError,KeyError,TypeError):
         return False
-    if before_dispatch and _stale_soma(g, data, model, disk_ref):
+    if before_dispatch and _stale_soma(g, data, model, disk_ref, before_dispatch=True):
         raise SelfSnapshotChanged("host_measurement_changed")
     if include_self and before_dispatch:
         from .self_model import desktop_capability, storage_publication_current, storage_refusal_active
