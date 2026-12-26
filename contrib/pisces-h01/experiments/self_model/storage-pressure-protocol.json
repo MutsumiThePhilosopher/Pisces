@@ -1,0 +1,19 @@
+{
+  "base": "9a6ae4ecabef3c3f5e58449ff42abb50d291283a",
+  "source": "Actual Linux statvfs reads in a private, 272 MiB tmpfs. The intervention allocates and releases a single 32 MiB file. GNU df independently reads the same work filesystem. No host quotas or disks are changed.",
+  "constant_settings": {
+    "capacity_bytes": 285212672,
+    "allocate_bytes": 33554432,
+    "disk_floor_bytes": 67108864,
+    "maximum_measurement_difference_bytes": 1048576,
+    "intervention_noise_bytes": 4194304
+  },
+  "arms": ["full", "no_interoception", "no_broadcast"],
+  "stages": ["normal", "allocated_before_sample", "allocated_sampled", "released_sampled"],
+  "criteria": {
+    "host": "Initial and released host availability exceed four times the unmodified disk floor. During allocation availability is at most four times and strictly higher than that floor. The two observed changes equal the specified allocation within 4 MiB.",
+    "samples": "All readings are from the actual same-owner signed statvfs sample. Cached state retains the source and value until the sample interval elapses. The other three readings agree with df within 1 MiB.",
+    "model": "Full and no-broadcast arms recognize storage_margin only after the pressured sample. No-interoception publishes no self-model. Full alone elects the storage notice and defers the optional candidate under pressure. It resumes optional work after the operator releases the file and the next sample clears the notice.",
+    "effect_and_limits": "One explicitly prompted synthetic task during pressure is presented, writes once through the normal Broker and matches signed independent file readback in each arm. Full arm's next admission forecast equals the remaining standard permit count after that task. No new authorization, unresolved permits, repeated effects, post-stop activity or provider network use. Replayed signed Journal matches. The fixture uses a deterministic model substitute and a controlled scheduler clock."
+  }
+}
