@@ -1,0 +1,23 @@
+diff --git a/contrib/pisces-h01/experiments/three_line_integration/native_sustained_desktop.py b/contrib/pisces-h01/experiments/three_line_integration/native_sustained_desktop.py
+index 5e468e7..3fcefad 100644
+--- a/contrib/pisces-h01/experiments/three_line_integration/native_sustained_desktop.py
++++ b/contrib/pisces-h01/experiments/three_line_integration/native_sustained_desktop.py
+@@ -92,0 +93 @@ class SustainedDesktop(AsyncCase):
++                    responses = []
+@@ -123,0 +125 @@ class SustainedDesktop(AsyncCase):
++                                    responses.append(("retry_input", active["request"], tid))
+@@ -128,0 +131 @@ class SustainedDesktop(AsyncCase):
++                                responses.append(("desktop" if current["claim"]["available"] else "local_write", active["request"], tid))
+@@ -153,0 +157 @@ class SustainedDesktop(AsyncCase):
++                                responses.append(("input", active["request"], active["thread"]))
+@@ -237,0 +242,10 @@ class SustainedDesktop(AsyncCase):
++                    if self.body_recovery:
++                        evidence["decisions_and_terminals"] = dict(
++                            responses=responses, file_effects={tid: path.is_file() for tid, path in local.items()},
++                            application=receipts["target"].read_text() if receipts["target"].is_file() else "",
++                            actions=[{key: row.data.get(key) for key in ("capability", "thread", "state", "reason", "attempts", "request", "rc")}
++                                     for row in journal.items("action").values()],
++                            services=[{key: row.data.get(key) for key in ("thread", "reason", "finish", "errors", "code", "units")}
++                                      for row in journal.items("service").values()],
++                            units=[{key: row.data.get(key) for key in ("request", "thread", "role", "state", "accounting", "elapsed_ms")}
++                                   for row in journal.items("unit").values()])

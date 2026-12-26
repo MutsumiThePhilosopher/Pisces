@@ -1,0 +1,8 @@
+test_desktop_revocation_blocks_effect_and_preserves_other_work (experiments.three_line_integration.native_sustained_desktop.DesktopOwnerRecovery.test_desktop_revocation_blocks_effect_and_preserves_other_work) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 38.593s
+
+OK
+Reaped 16 adopted children
+elapsed=39.212 user=30.373 sys=9.748

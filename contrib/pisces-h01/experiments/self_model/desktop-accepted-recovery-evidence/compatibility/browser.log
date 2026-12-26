@@ -1,0 +1,8 @@
+test_native_browser_action_and_receipt (test_desktop_integration.DesktopIntegration.test_native_browser_action_and_receipt) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 25.611s
+
+OK
+Reaped 21 adopted children
+elapsed=26.068 user=20.822 sys=7.323

@@ -1,0 +1,50 @@
+test_background_repaint_competing_input_effect_and_restart (experiments.three_line_integration.native_sustained_desktop.DesktopOwnerRecovery.test_background_repaint_competing_input_effect_and_restart) ... ERROR
+
+======================================================================
+ERROR: test_background_repaint_competing_input_effect_and_restart (experiments.three_line_integration.native_sustained_desktop.DesktopOwnerRecovery.test_background_repaint_competing_input_effect_and_restart)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/locks.py", line 212, in wait
+    await fut
+asyncio.exceptions.CancelledError
+
+The above exception was the direct cause of the following exception:
+
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-desktop-terminal-20261226.qZvGeu/checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_desktop.py", line 423, in test_background_repaint_competing_input_effect_and_restart
+    self.exercise(False)
+  File "/workspace/scratch/pisces-desktop-terminal-20261226.qZvGeu/checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_desktop.py", line 413, in exercise
+    asyncio.run(asyncio.wait_for(run(), 100))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-desktop-terminal-20261226.qZvGeu/checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_desktop.py", line 241, in run
+    status, _ = await asyncio.gather(Cognition(host, displayed=archive).run(), receive())
+                ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/scratch/pisces-desktop-terminal-20261226.qZvGeu/checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_desktop.py", line 170, in receive
+    await asyncio.wait_for(held.wait(), 25)
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 519, in wait_for
+    async with timeouts.timeout(timeout):
+               ^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/timeouts.py", line 115, in __aexit__
+    raise TimeoutError from exc_val
+TimeoutError
+
+----------------------------------------------------------------------
+Ran 1 test in 29.615s
+
+FAILED (errors=1)
+Reaped 5 adopted children
+elapsed=30.231 user=10.924 sys=4.172

@@ -1,0 +1,83 @@
+{
+  "additional_cost_cny": 0,
+  "external_model_calls": 0,
+  "measurements": {
+    "adjusted-fixture/authorized.log": {
+      "elapsed_s": 47.014,
+      "kernel_s": 11.559,
+      "user_s": 37.387
+    },
+    "adjusted-fixture/revoked.log": {
+      "elapsed_s": 45.474,
+      "kernel_s": 10.242,
+      "user_s": 35.929
+    },
+    "baseline/first-revoked.log": {
+      "elapsed_s": 39.212,
+      "kernel_s": 9.748,
+      "user_s": 30.373
+    },
+    "baseline/first-unchanged.log": {
+      "elapsed_s": 30.231,
+      "kernel_s": 4.172,
+      "user_s": 10.924
+    },
+    "baseline/missing-local-action.log": {
+      "elapsed_s": 26.744,
+      "kernel_s": 6.348,
+      "user_s": 20.81
+    },
+    "baseline/second-revoked.log": {
+      "elapsed_s": 27.854,
+      "kernel_s": 6.588,
+      "user_s": 21.662
+    },
+    "baseline/second-unchanged.log": {
+      "elapsed_s": 27.714,
+      "kernel_s": 6.252,
+      "user_s": 22.374
+    },
+    "cold/authorized.log": {
+      "elapsed_s": 46.515,
+      "kernel_s": 10.618,
+      "user_s": 37.572
+    },
+    "cold/revoked.log": {
+      "elapsed_s": 44.998,
+      "kernel_s": 10.439,
+      "user_s": 35.358
+    },
+    "compatibility/browser.log": {
+      "elapsed_s": 26.068,
+      "kernel_s": 7.323,
+      "user_s": 20.822
+    },
+    "compatibility/prior-desktop.log": {
+      "elapsed_s": 71.783,
+      "kernel_s": 16.383,
+      "user_s": 55.227
+    },
+    "compatibility/prior-reelection.log": {
+      "elapsed_s": 88.38,
+      "kernel_s": 20.462,
+      "user_s": 71.157
+    },
+    "initial-fixture/authorized.log": {
+      "elapsed_s": 12.381,
+      "kernel_s": 3.238,
+      "user_s": 9.87
+    },
+    "initial-fixture/revoked.log": {
+      "elapsed_s": 12.678,
+      "kernel_s": 3.511,
+      "user_s": 10.007
+    },
+    "joint/resources.txt": {
+      "elapsed_s": 46.762,
+      "kernel_s": 11.236,
+      "user_s": 34.798
+    }
+  },
+  "network": "offline Linux namespaces",
+  "storage_tmpfs_mib": 272
+}

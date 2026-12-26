@@ -1,0 +1,13 @@
+test_background_repaint_competing_input_effect_and_restart (experiments.three_line_integration.native_sustained_desktop.SustainedDesktop.test_background_repaint_competing_input_effect_and_restart) ... ok
+test_desktop_revocation_blocks_effect_and_preserves_other_work (experiments.three_line_integration.native_sustained_desktop.SustainedDesktop.test_desktop_revocation_blocks_effect_and_preserves_other_work) ... ok
+test_default_tools_unchanged (test_desktop_integration.DesktopIntegration.test_default_tools_unchanged) ... ok
+test_desktop_observation_competes_in_native_workspace (test_desktop_integration.DesktopIntegration.test_desktop_observation_competes_in_native_workspace) ... ok
+test_native_browser_action_and_receipt (test_desktop_integration.DesktopIntegration.test_native_browser_action_and_receipt) ... skipped 'operator must supply verified Chromium path'
+test_sensor_native_inbox_and_scope (test_desktop_integration.DesktopIntegration.test_sensor_native_inbox_and_scope) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 71.424s
+
+OK (skipped=1)
+Reaped 26 adopted children
+elapsed=71.783 user=55.227 sys=16.383

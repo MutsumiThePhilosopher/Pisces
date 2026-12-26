@@ -1,0 +1,8 @@
+{
+  "package": "chromium",
+  "version": "156.0.8078.79-1~deb13u1",
+  "executable": "/usr/lib/chromium/chromium",
+  "executable_sha256": "ce1ff960ce428a4a88b1c38516bdf1954a57fc24036161b7a0d8d0f8aec511",
+  "network": "isolated Linux namespace, synthetic loopback fixture only",
+  "chromium_sandbox": true
+}

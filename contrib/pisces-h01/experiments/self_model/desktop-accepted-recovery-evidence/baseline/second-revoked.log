@@ -1,0 +1,32 @@
+test_desktop_revocation_blocks_effect_and_preserves_other_work (experiments.three_line_integration.native_sustained_desktop.DesktopOwnerRecovery.test_desktop_revocation_blocks_effect_and_preserves_other_work) ... FAIL
+
+======================================================================
+FAIL: test_desktop_revocation_blocks_effect_and_preserves_other_work (experiments.three_line_integration.native_sustained_desktop.DesktopOwnerRecovery.test_desktop_revocation_blocks_effect_and_preserves_other_work)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/scratch/pisces-desktop-terminal-20261226.qZvGeu/checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_desktop.py", line 426, in test_desktop_revocation_blocks_effect_and_preserves_other_work
+    self.exercise(True)
+  File "/workspace/scratch/pisces-desktop-terminal-20261226.qZvGeu/checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_desktop.py", line 413, in exercise
+    asyncio.run(asyncio.wait_for(run(), 100))
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 195, in run
+    return runner.run(main)
+           ^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/runners.py", line 118, in run
+    return self._loop.run_until_complete(task)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/base_events.py", line 691, in run_until_complete
+    return future.result()
+           ^^^^^^^^^^^^^^^
+  File "/opt/codex/runtimes/codex-primary-runtime/dependencies/python/lib/python3.12/asyncio/tasks.py", line 520, in wait_for
+    return await fut
+           ^^^^^^^^^
+  File "/workspace/scratch/pisces-desktop-terminal-20261226.qZvGeu/checkout/contrib/pisces-h01/experiments/three_line_integration/native_sustained_desktop.py", line 286, in run
+    self.assertIn(states, [["finished"], ["finished", "failed"]])
+AssertionError: ['finished', 'cancelled'] not found in [['finished'], ['finished', 'failed']]
+
+----------------------------------------------------------------------
+Ran 1 test in 27.456s
+
+FAILED (failures=1)
+Reaped 11 adopted children
+elapsed=27.854 user=21.662 sys=6.588

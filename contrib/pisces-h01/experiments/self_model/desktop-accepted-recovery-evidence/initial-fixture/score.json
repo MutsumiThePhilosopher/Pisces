@@ -1,0 +1,19 @@
+{
+  "arms": {
+    "authorized": {
+      "boundaries": false,
+      "effect_and_recovery": false,
+      "local_continuity": false,
+      "new_request": false,
+      "original": false
+    },
+    "revoked": {
+      "boundaries": false,
+      "effect_and_recovery": false,
+      "local_continuity": false,
+      "new_request": false,
+      "original": false
+    }
+  },
+  "status": "FAIL"
+}

@@ -1,0 +1,8 @@
+test_desktop_revocation_blocks_effect_and_preserves_other_work (experiments.three_line_integration.native_sustained_desktop.AcceptedDesktopReelection.test_desktop_revocation_blocks_effect_and_preserves_other_work) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 44.569s
+
+OK
+Reaped 17 adopted children
+elapsed=44.998 user=35.358 sys=10.439
