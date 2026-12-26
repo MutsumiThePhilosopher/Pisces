@@ -282,10 +282,13 @@ def _fresh_sample(g, ref):
             and 0 <= g.j.clock() - newest["ts"] <= 2 * g.j.control.cfg["sample_interval_seconds"] * 1000)
 
 
+def sampled_notice(item):
+    return item["kind"] == KIND and item["data"].get("need") in ("storage_margin", CGROUP_MARGIN)
+
+
 def sampled_notice_current(g, item):
     """Check the measured source of an unconsumed disk or cgroup advisory."""
-    return (item["kind"] != KIND or item["data"].get("need") not in ("storage_margin", CGROUP_MARGIN)
-            or _fresh_sample(g, item["data"]["sample"]))
+    return not sampled_notice(item) or _fresh_sample(g, item["data"]["sample"])
 
 
 def _current(g):

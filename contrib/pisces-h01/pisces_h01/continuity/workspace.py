@@ -497,8 +497,14 @@ class Workspace:
         if (item["kind"]=="association" and item["data"]["origin"]=="page echo" and
                 not association.page_current(j,item["data"].get("edition_version"))):
             return False
+        if now < data["at"]:
+            from .self_model import sampled_notice
+            # Packet validation checks an unsent sample separately and retains
+            # a presented sample as historical input. Both retain expiry.
+            if check_sample or not sampled_notice(item):
+                return False
         return (data["boot"]==j.boot and data["epoch"]==j.epoch and
-                data["at"]<=now<data["until"] and
+                now<data["until"] and
                 int((j.monotonic()-j.zero)*1000)<data["expiry"] and
                 self.g.inbox.deps.valid(data["dependencies"]))
 
