@@ -1,0 +1,15 @@
+{
+  "compared_cost_axes": 4,
+  "missing_opposite_donor_by_format": {
+    "packages/model": 3,
+    "stdlib/configuration": 4,
+    "stdlib/mail": 3
+  },
+  "verdicts": {
+    "causal": "FAIL",
+    "engineering": "FAIL",
+    "strict": "FAIL"
+  },
+  "verified_worlds": 40,
+  "waves": 687
+}

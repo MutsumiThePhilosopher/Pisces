@@ -1,0 +1,482 @@
+[
+  [
+    "packages",
+    0,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 3420272,
+      "symmetric_paths": 190
+    }
+  ],
+  [
+    "packages",
+    1,
+    {
+      "changed": 0,
+      "matched_controls": 4,
+      "opposite": false,
+      "same": true,
+      "symmetric_bytes": 0,
+      "symmetric_paths": 0
+    }
+  ],
+  [
+    "packages",
+    2,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 3123430,
+      "symmetric_paths": 164
+    }
+  ],
+  [
+    "packages",
+    3,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 3466594,
+      "symmetric_paths": 160
+    }
+  ],
+  [
+    "packages",
+    4,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 3420272,
+      "symmetric_paths": 190
+    }
+  ],
+  [
+    "packages",
+    5,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": false,
+      "symmetric_bytes": 3456290,
+      "symmetric_paths": 182
+    }
+  ],
+  [
+    "packages",
+    6,
+    {
+      "changed": 0,
+      "matched_controls": 4,
+      "opposite": false,
+      "same": true,
+      "symmetric_bytes": 0,
+      "symmetric_paths": 0
+    }
+  ],
+  [
+    "packages",
+    7,
+    {
+      "changed": 0,
+      "matched_controls": 4,
+      "opposite": false,
+      "same": true,
+      "symmetric_bytes": 0,
+      "symmetric_paths": 0
+    }
+  ],
+  [
+    "packages",
+    8,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 3715070,
+      "symmetric_paths": 190
+    }
+  ],
+  [
+    "packages",
+    9,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 3171796,
+      "symmetric_paths": 160
+    }
+  ],
+  [
+    "packages",
+    10,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 3466594,
+      "symmetric_paths": 160
+    }
+  ],
+  [
+    "packages",
+    11,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 1172078,
+      "symmetric_paths": 98
+    }
+  ],
+  [
+    "packages",
+    12,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 3382210,
+      "symmetric_paths": 172
+    }
+  ],
+  [
+    "packages",
+    13,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 3466594,
+      "symmetric_paths": 160
+    }
+  ],
+  [
+    "packages",
+    14,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 3171796,
+      "symmetric_paths": 160
+    }
+  ],
+  [
+    "packages",
+    15,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 1172078,
+      "symmetric_paths": 98
+    }
+  ],
+  [
+    "packages",
+    16,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": false,
+      "symmetric_bytes": 1468920,
+      "symmetric_paths": 124
+    }
+  ],
+  [
+    "packages",
+    17,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 3123430,
+      "symmetric_paths": 164
+    }
+  ],
+  [
+    "packages",
+    18,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": false,
+      "symmetric_bytes": 1468920,
+      "symmetric_paths": 124
+    }
+  ],
+  [
+    "packages",
+    19,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 3207814,
+      "symmetric_paths": 152
+    }
+  ],
+  [
+    "stdlib",
+    0,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 274372,
+      "symmetric_paths": 16
+    }
+  ],
+  [
+    "stdlib",
+    1,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 875618,
+      "symmetric_paths": 52
+    }
+  ],
+  [
+    "stdlib",
+    2,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 965900,
+      "symmetric_paths": 50
+    }
+  ],
+  [
+    "stdlib",
+    3,
+    {
+      "changed": 0,
+      "matched_controls": 4,
+      "opposite": false,
+      "same": true,
+      "symmetric_bytes": 0,
+      "symmetric_paths": 0
+    }
+  ],
+  [
+    "stdlib",
+    4,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 379210,
+      "symmetric_paths": 22
+    }
+  ],
+  [
+    "stdlib",
+    5,
+    {
+      "changed": 0,
+      "matched_controls": 4,
+      "opposite": false,
+      "same": true,
+      "symmetric_bytes": 0,
+      "symmetric_paths": 0
+    }
+  ],
+  [
+    "stdlib",
+    6,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 333480,
+      "symmetric_paths": 24
+    }
+  ],
+  [
+    "stdlib",
+    7,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 875618,
+      "symmetric_paths": 52
+    }
+  ],
+  [
+    "stdlib",
+    8,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 233026,
+      "symmetric_paths": 22
+    }
+  ],
+  [
+    "stdlib",
+    9,
+    {
+      "changed": 0,
+      "matched_controls": 4,
+      "opposite": false,
+      "same": true,
+      "symmetric_bytes": 0,
+      "symmetric_paths": 0
+    }
+  ],
+  [
+    "stdlib",
+    10,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 775164,
+      "symmetric_paths": 50
+    }
+  ],
+  [
+    "stdlib",
+    11,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 1129846,
+      "symmetric_paths": 64
+    }
+  ],
+  [
+    "stdlib",
+    12,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 982548,
+      "symmetric_paths": 58
+    }
+  ],
+  [
+    "stdlib",
+    13,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 775164,
+      "symmetric_paths": 50
+    }
+  ],
+  [
+    "stdlib",
+    14,
+    {
+      "changed": 0,
+      "matched_controls": 4,
+      "opposite": false,
+      "same": true,
+      "symmetric_bytes": 0,
+      "symmetric_paths": 0
+    }
+  ],
+  [
+    "stdlib",
+    15,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 1129846,
+      "symmetric_paths": 64
+    }
+  ],
+  [
+    "stdlib",
+    16,
+    {
+      "changed": 0,
+      "matched_controls": 4,
+      "opposite": false,
+      "same": true,
+      "symmetric_bytes": 0,
+      "symmetric_paths": 0
+    }
+  ],
+  [
+    "stdlib",
+    17,
+    {
+      "changed": 2,
+      "matched_controls": 4,
+      "opposite": true,
+      "same": true,
+      "symmetric_bytes": 965900,
+      "symmetric_paths": 50
+    }
+  ],
+  [
+    "stdlib",
+    18,
+    {
+      "changed": 0,
+      "matched_controls": 4,
+      "opposite": false,
+      "same": true,
+      "symmetric_bytes": 0,
+      "symmetric_paths": 0
+    }
+  ],
+  [
+    "stdlib",
+    19,
+    {
+      "changed": 0,
+      "matched_controls": 4,
+      "opposite": false,
+      "same": true,
+      "symmetric_bytes": 0,
+      "symmetric_paths": 0
+    }
+  ]
+]

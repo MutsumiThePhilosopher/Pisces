@@ -1,0 +1,25 @@
+#!/bin/bash
+set -euo pipefail
+root=$(cd -- "$(dirname -- "$0")" && pwd)
+python=${PISCES_PYTHON:-$(command -v python3)}
+mkdir -p "$root/rebuild"
+TIMEFORMAT='elapsed=%R user=%U sys=%S'
+{ time bwrap --unshare-all --die-with-parent --ro-bind / / --dev /dev --proc /proc \
+  --size 285212672 --tmpfs /tmp --bind "$root/rebuild" /mnt --chdir "$root/handoff" --clearenv \
+  --setenv PATH /usr/local/bin:/usr/bin:/bin --setenv LANG C.UTF-8 --setenv HOME /tmp --setenv TMPDIR /tmp \
+  --setenv PYTHONPATH nc/ni --setenv PYTHONHASHSEED 0 --setenv OPENBLAS_NUM_THREADS 1 --setenv OMP_NUM_THREADS 1 --setenv MKL_NUM_THREADS 1 \
+  -- /bin/bash -euo pipefail -c '
+    python=$1
+    sha256sum -c --quiet SHA256SUMS
+    args=(--cond cond --parent parent --archive archive --out /mnt/cold)
+    "$python" -B nc/ni/ni5_return_intervention.py --phase lock "${args[@]}"
+    cmp /mnt/cold/freeze.json evidence/freeze.json
+    cmp /mnt/cold/plans.jsonl.gz evidence/plans.jsonl.gz
+    echo "Both return intervention freeze artifacts match"
+    "$python" -B nc/ni/ni5_return_intervention.py --phase settle "${args[@]}"
+    "$python" -B nc/ni/verify_ni5_return_intervention.py "${args[@]}"
+    "$python" -B nc/ni/audit_ni5_return_intervention.py "${args[@]}"
+    "$python" -B nc/ni/diagnose_ni5_return_coverage.py "${args[@]}"
+    "$python" -B check.py /mnt/cold evidence/stable-signature.json
+  ' _ "$python" > "$root/rebuild/commands.log" 2>&1; } 2> "$root/rebuild/outer-resources.txt"
+cat "$root/rebuild/commands.log"

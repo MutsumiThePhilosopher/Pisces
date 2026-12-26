@@ -1,0 +1,64 @@
+{
+  "formats": {
+    "configuration": "decimal parameter and decimal parameter followed by one zero",
+    "mail": "parameter printed in Subject and message body",
+    "model": "parameter printed as number and again in title"
+  },
+  "groups": {
+    "packages/address": {
+      "opposite_donor_windows": 3,
+      "windows": 3
+    },
+    "packages/calendar": {
+      "opposite_donor_windows": 3,
+      "windows": 3
+    },
+    "packages/model": {
+      "actual_duplicated_parameter_returns": 24,
+      "opposite_donor_windows": 0,
+      "windows": 3
+    },
+    "packages/record": {
+      "opposite_donor_windows": 4,
+      "windows": 4
+    },
+    "packages/requirement": {
+      "opposite_donor_windows": 4,
+      "windows": 4
+    },
+    "packages/yaml": {
+      "opposite_donor_windows": 3,
+      "windows": 3
+    },
+    "stdlib/arithmetic": {
+      "opposite_donor_windows": 3,
+      "windows": 3
+    },
+    "stdlib/configuration": {
+      "actual_duplicated_parameter_returns": 32,
+      "opposite_donor_windows": 0,
+      "windows": 4
+    },
+    "stdlib/ledger": {
+      "opposite_donor_windows": 3,
+      "windows": 3
+    },
+    "stdlib/mail": {
+      "actual_duplicated_parameter_returns": 24,
+      "opposite_donor_windows": 0,
+      "windows": 3
+    },
+    "stdlib/plist": {
+      "opposite_donor_windows": 4,
+      "windows": 4
+    },
+    "stdlib/statistics": {
+      "opposite_donor_windows": 3,
+      "windows": 3
+    }
+  },
+  "independently_matched_actual_returns": 80,
+  "phase": "post_settlement",
+  "reason": "For these fixed public return formats, the same decimal digits contribute twice to the branch statistic; remaining representation is constant.",
+  "unexplained_donor_unavailability": 0
+}
