@@ -9,6 +9,7 @@ from pisces_h01.adapter import Adapter
 from pisces_h01.codec import hashed, uid
 from pisces_h01.config import Control
 from pisces_h01.continuity.journal import View, parents
+from pisces_h01.continuity.public import read_outcomes
 from pisces_h01.runtime import reading
 from pisces_h01.store import References
 
@@ -27,6 +28,7 @@ READBACKS = {
     "observation.recorded": "observer",
     "prediction.resolved": "engine",
     "issue.changed": "engine",
+    "web.received": "observer",
 }
 
 
@@ -45,6 +47,7 @@ class ObservationStream:
         self.offset = 0
         self.care = {}
         self.elected = {}
+        self.web_readbacks = set()
 
     def concerns(self, changes):
         for change in changes:
@@ -86,12 +89,25 @@ class ObservationStream:
                                  ("model", "state", "usage", "remote_end", "harness_end"))}
                                 for c in payload["changes"] if c["collection"] == "unit"]}
         elif kind in ("action.dispatching", "action.terminal", "action.unknown", "action.reconciled"):
-            detail = {"actions": [select(c["data"], ("thread", "request", "capability", "state", "rc",
-                                                      "attempts")) |
-                                  {"action": c["id"], "effects": [
-                                      select(effect, ("operation", "receipt")) for effect in c["data"].get("effects", [])
-                                  ]}
-                                  for c in payload["changes"] if c["collection"] == "action"]}
+            actions = []
+            action_parents = parents(e, payload)
+            for change in payload["changes"]:
+                if change["collection"] != "action":
+                    continue
+                action = change["data"]
+                summary = select(action, ("thread", "request", "capability", "state", "rc", "attempts"))
+                summary.update(action=change["id"], effects=[
+                    select(effect, ("operation", "receipt")) for effect in action.get("effects", [])
+                ])
+                if kind == "action.terminal" and action["state"] == "finished":
+                    # A window observation has its own producer. Only a
+                    # successful receipt explicitly adopted by this action
+                    # can be attributed to the action.
+                    reads = read_outcomes(action, action_parents)
+                    summary["verified_readback_refs"] = sorted(
+                        ref for ref, status in reads.items() if status == "ok" and ref in self.web_readbacks)
+                actions.append(summary)
+            detail = {"actions": actions}
         elif kind == "runtime.opened":
             detail = {"started": True}
         elif kind in DETAILS:
@@ -111,6 +127,11 @@ class ObservationStream:
             return None
         payload = e["payload"]
         detail = select(payload, ("covered", "matcher", "status", "prediction", "issue"))
+        detail["attribution"] = "window_observation"
+        if e["kind"] == "h01.web.received":
+            detail["digest"] = payload["digest"]
+            if detail["status"] == "ok":
+                self.web_readbacks.add(e["event_id"])
         if payload.get("actual") in ("yes", "no"):
             detail["actual"] = payload["actual"]
         if isinstance(payload.get("detail"), dict) and "value" in payload["detail"]:
@@ -124,10 +145,11 @@ class ObservationStream:
         result = []
         with reading(self.control) as db:
             self.view.consume(References(self.adapter, db))
+            readback_slots = ", ".join("?" for _ in READBACKS)
             rows = db.execute(
                 "SELECT s.id, s.kind, e.kind AS observed_kind FROM steps s "
                 "LEFT JOIN events e ON e.id=s.id WHERE s.branch=? AND s.visible=1 AND s.seq>? AND s.seq<=? "
-                "AND (s.kind='continuity.event' OR e.kind IN (?, ?, ?)) ORDER BY s.seq",
+                f"AND (s.kind='continuity.event' OR e.kind IN ({readback_slots})) ORDER BY s.seq",
                 (self.control.root, self.offset, self.view.cursor, *READBACKS),
             )
             for row in rows:
