@@ -27,7 +27,7 @@ def score(rows):
         after = restored["after"]
         historic = score_restart([dict(
             case="restore", original=original,
-            stopped=dict(digest=inspected["continuity_digest"], ready=inspected["ready"],
+            stopped=dict(root=inspected["root"], digest=inspected["continuity_digest"], ready=inspected["ready"],
                          new_calls=inspected["new_calls"], new_effects=inspected["new_effects"]),
             **restored,
         )])
