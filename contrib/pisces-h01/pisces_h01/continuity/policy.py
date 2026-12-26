@@ -249,6 +249,8 @@ class Grant:
         require(type(self.scheduling) is Scheduling and type(self.profiles) is tuple
                 and self.profiles and all(type(p) in (Backend,Window) for p in self.profiles), "grant")
         joined = self.research_inbox
+        require(not self.scheduling.self_lab or self.purpose == "synthetic"
+                and all(p.domains == ("synthetic",) for p in self.profiles), "self_lab_scope")
         require(joined or not self.scheduling.h02_dynamics or self.purpose=="synthetic" and not self.paired_dm
                 and self.scheduling.image_cognition and self.scheduling.broadcast
                 and len(self.profiles)==2 and all(set(p.domains)=={"synthetic"} for p in self.profiles),

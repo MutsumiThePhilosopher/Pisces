@@ -8,7 +8,8 @@ from ..codec import Rejected, hashed, key, parse, require
 from .cognition_attention import charge
 from .scope import withdrawal_key
 
-NATIVE={"common_observation":"observation","common_continuation":"continuation","common_recall":"recall","common_reflection":"reflect"}
+NATIVE={"common_observation":"observation","common_continuation":"continuation","common_recall":"recall","common_reflection":"reflect",
+        "common_self_regulation":"self_regulation"}
 POOL_LIMIT=256
 
 
@@ -377,6 +378,9 @@ def pool(board, items, now, cap, reader=None, audit=None):
         elif c["refs"] and all(ref in j.events and set(j.events[ref]["domains"])<=scope(g) for ref in c["refs"]):
             result.append(c)
     result+=nominations(board,now,reader,audit)
+    if g.cfg.self_model:
+        from .self_model import nominations as self_nominations
+        result += self_nominations(board, now)
     if cap:
         from .care_candidate import candidates as care_candidates
         result+=care_candidates(board,now)
@@ -410,6 +414,9 @@ def source_current(board, item, thread=None):
     kind,target=item["kind"],item["target"]
     if not g.common_attention:
         return False
+    if kind == "common_self_regulation":
+        from .self_model import current
+        return current(board, item)
     if kind=="common_care_concern":
         from .care_candidate import current
         return current(board,item,thread)

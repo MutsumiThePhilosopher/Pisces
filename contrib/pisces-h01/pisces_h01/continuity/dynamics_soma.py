@@ -1,34 +1,47 @@
-"""Read verified current native Soma measurement, not legacy budget authority."""
-from .. import soma,events
-from ..codec import Rejected,Fault
+"""Authenticated native Soma readings for the existing H02 owner."""
+from .. import events, soma
+from ..codec import Fault, Rejected
 from ..runtime import session
 
-def latest_disk(j):
+
+def latest(j, *, owner=None, laboratory=False):
     try:
-        with session(j.control,now=j.clock) as r:
-            x=soma.latest(r.db)
+        with session(j.control, now=j.clock) as r:
+            x = soma.latest(r.db)
             if not x:
-                return None,None
-            sid=x["id"]
-            step=r.store.ref(sid)
+                return None
+            sid = x["id"]
+            step = r.store.ref(sid)
             try:
-                b=events.verify(j.control,r.store.adapter.original(r.db,sid))
+                event = events.verify(j.control, r.store.adapter.original(r.db, sid))
             except Rejected as exc:
-                # Authenticated source corruption is not absent sensor data.
                 raise Fault("h02_soma_integrity") from exc
-            ts=b["observed_at"]; now=r.now()
-            if (step["branch"]!=j.control.root or b["branch_id"]!=j.control.root
-                or b["mode"]!="actual" or b["producer"]!="observer"
-                or b["kind"]!="h01.soma.sampled" or b["event_id"]!=sid
-                or not 0<=now-ts<=2*r.cfg["sample_interval_seconds"]*1000):
-                return None,None
-            p=b["payload"]; readings=p["readings"]
-            if p["simulated"] or x["simulated"] or readings!=x["readings"] or x["ts"]!=ts:
-                return None,None
-            disk=readings.get("free_bytes",{})
-            free=disk.get("value");floor=r.cfg["disk_floor_bytes"]
-            if disk.get("sensor")!="statvfs" or type(free)!=int or free<0 or type(floor)!=int or floor<=0:
-                return sid,None
-            return sid,max(0.,1.-free/(4.*floor))
-    except (Rejected,ValueError,KeyError,TypeError,OverflowError):
-        return None,None
+            ts = event["observed_at"]
+            if (step["branch"] != j.control.root or event["branch_id"] != j.control.root
+                    or event["mode"] != "actual" or event["producer"] != "observer"
+                    or event["kind"] != "h01.soma.sampled" or event["event_id"] != sid
+                    or not 0 <= r.now() - ts <= 2 * r.cfg["sample_interval_seconds"] * 1000):
+                return None
+            payload = event["payload"]
+            readings = payload["readings"]
+            if (payload["simulated"] != bool(x["simulated"]) or
+                    x["simulated"] and not laboratory or readings != x["readings"] or x["ts"] != ts):
+                return None
+            if owner is not None and readings.get("sample_owner") != dict(
+                    value=list(owner), sensor="continuity.owner"):
+                return None
+            return x
+    except (Rejected, ValueError, KeyError, TypeError, OverflowError):
+        return None
+
+
+def latest_disk(j):
+    sample = latest(j)
+    if not sample:
+        return None, None
+    disk = sample["readings"].get("free_bytes", {})
+    free = disk.get("value")
+    floor = j.control.cfg["disk_floor_bytes"]
+    if disk.get("sensor") != "statvfs" or type(free) is not int or free < 0 or type(floor) is not int or floor <= 0:
+        return sample["id"], None
+    return sample["id"], max(0., 1. - free / (4. * floor))

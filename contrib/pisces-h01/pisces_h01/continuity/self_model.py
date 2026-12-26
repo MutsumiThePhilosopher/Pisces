@@ -1,0 +1,288 @@
+"""Bounded self assessment derived inside H02 from the existing Journal and Soma."""
+from itertools import islice
+from statistics import median
+
+from ..codec import Rejected, key
+from ..runtime import reading
+from .dynamics_soma import latest
+from .journal import parents
+
+SCHEMA = "pisces.self-model/1"
+KIND = "common_self_regulation"
+METRICS = {
+    "cpu_affinity": ("process.sched_getaffinity", "measured", "logical_cpus"),
+    "memory_available": ("os.available_pages", "estimated", "host_bytes"),
+    "load_one_minute": ("os.loadavg", "measured", "host_load"),
+    "free_bytes": ("statvfs", "measured", "work_filesystem_bytes"),
+    "running": ("thinkers.step_pids", "measured", "local_steps"),
+    "queue_depth": ("thinkers.pending", "measured", "local_items"),
+    "faults": ("projection.validation", "measured", "projection_faults"),
+}
+
+
+def observation(value=None, source=None, confidence="unknown", unit=None):
+    return dict(value=value, source=source, confidence=confidence, unit=unit)
+
+
+def forecast_output(gate, profile, choices, rows):
+    """Comparable prior measurements, each rooted in a fully settled receipt."""
+    j = gate.j
+    fence = gate.controls.fence("monolith")
+    sources = []
+    for row in rows if not gate.cfg.self_no_feedback else ():
+        unit = row.data
+        receipt = unit.get("receipt") or {}
+        reported = (receipt.get("usage") or {}).get("out_tok")
+        event = j.events[row.ref]
+        if (event["kind"] == "compute.terminal" and event["grant"] == j.grant
+                and event["epoch"] == j.epoch and event["boot"] == j.boot
+                and set(row.domains) <= set(profile.domains)
+                and unit.get("role") == "monolith" and unit.get("fence") == fence
+                and unit.get("provider") == profile.provider and unit.get("mode") == profile.mode
+                and receipt.get("model") == profile.model and unit.get("state") == "completed"
+                and unit.get("accounting") == "known" and unit.get("presented") is not None
+                and receipt.get("state") == "completed" and receipt.get("remote_end") is True
+                and receipt.get("harness_end") is True and receipt.get("retries") == 0
+                and unit.get("effort") == choices["effort"] and unit.get("receive") == choices["receive"]
+                and type(reported) is int and 0 <= reported <= choices["receive"]):
+            sources.append((event["seq"], row.ref, reported))
+    sources = sorted(sources, reverse=True)[:4]
+    ceiling = choices["receive"]
+    midpoint = median([x[2] for x in sources]) if sources else ceiling / 2
+    return dict(confidence="estimated", basis="closed_receipts" if sources else "half_approved_bound",
+                point=midpoint, upper=ceiling, refs=[x[1] for x in sources])
+
+
+def assess(g, opening, occupancy):
+    j = g.j
+    marker = (j.boot, j.epoch, j.grant)
+    x = latest(j, owner=marker, laboratory=g.cfg.self_lab)
+    readings = x["readings"] if x else {}
+    metrics = {}
+    for name, (sensor, confidence, unit) in METRICS.items():
+        raw = readings.get(name, {})
+        if raw.get("sensor") == sensor and type(raw.get("value")) in (float, int):
+            metrics[name] = observation(raw["value"], x["id"], confidence, unit)
+        elif raw.get("sensor") == "simulation" and g.cfg.self_lab:
+            metrics[name] = observation(raw["value"], x["id"], "simulated", unit)
+        else:
+            metrics[name] = observation(unit=unit)
+    health = readings.get("model", {})
+    interval = 2 * j.control.cfg["sample_interval_seconds"] * 1000
+    metrics["model_health"] = (
+        observation(health["value"], x["id"], "measured")
+        if health.get("sensor") == "llm.health" and type(health.get("at")) is int
+        and 0 <= j.clock() - health["at"] <= interval else observation())
+    metrics["energy"] = observation(unit="joules")
+    metrics["occupancy"] = observation(occupancy, "h02.service", "estimated") if occupancy is not None else observation()
+    ledger = g.ledger.report()
+    budget = j.get("grant", g.grant.id)
+    metrics["permits_remaining"] = observation(ledger["remaining"], budget.ref if budget else opening,
+                                               "measured", "permits")
+    roots = [opening, *([x["id"]] if x else []), *([budget.ref] if budget else [])]
+    profiles = {}
+    rows = tuple(g.ledger.current().values())
+    for name, profile in g.grant.backends.items():
+        lane = ledger["providers"][name]
+        route = dict(membership="external_service", ownership="unknown",
+                     control="request_only", model=profile.model, mode=profile.mode,
+                     permit_available=lane["left"] > 0 and ledger["remaining"] > 0
+                     and not ledger["pending"] and "monolith" in g.grant.enabled_roles(name),
+                     health="unknown", committed=lane["committed"])
+        try:
+            choices = g.grant.choices(name, "monolith")
+        except Rejected:
+            route["output_tokens"] = None
+        else:
+            estimate = forecast_output(g, profile, choices, rows)
+            route["output_tokens"] = estimate
+            roots.extend(estimate["refs"])
+            if estimate["refs"]:
+                route["health"] = "recent_completed_request"
+        profiles[name] = route
+
+    operation = recent_operation(g)
+    if operation:
+        roots.append(operation["receipt"])
+        roots.extend(operation["effect"].get("refs", ()))
+
+    host = getattr(g, "self_model_host", None)
+    attached = bool(host and not host.closed and host.pin)
+    device = host.desktop_bridge if attached else None
+    actions = dict(local_shell=dict(membership="tool", ownership="unknown",
+                                   control="scoped_broker" if attached else "unavailable",
+                                   available=attached),
+                   desktop=dict(membership="device", ownership="unknown",
+                                control="permit_scoped" if device else "unavailable",
+                                available=bool(device and not device.revoked and not device.closed
+                                               and device.fault is None)))
+    disk = metrics["free_bytes"]["value"]
+    left = ledger["remaining"]
+    primary = profiles[g.grant.primary]["output_tokens"]
+    if disk is not None and disk <= 4 * j.control.cfg["disk_floor_bytes"]:
+        demand = "storage_margin"
+    elif left == 1:
+        demand = "permit_margin"
+    elif (primary and left <= 3 and primary["basis"] == "closed_receipts"
+          and primary["point"] >= .75 * primary["upper"]):
+        demand = "observed_high_output_cost"
+    else:
+        demand = None
+    model = dict(schema=SCHEMA, metrics=metrics, profiles=profiles,
+                 sensors={"native_observer":"scoped_local", "external_reports":"requires_cwm_sources"},
+                 actions=actions, latest_operation=operation, continuity=dict(membership="persistent_state", identity=j.control.root,
+                   source=opening, ownership="unknown", control="single_journal"),
+                 components={"h01":"functional", "h02":"functional", "h03":"functional",
+                             "cwm":"owner_bound" if g.cwm else "no_private_owner"},
+                 host=dict(membership="device", ownership="unknown", control="scoped_runtime"),
+                 other_subjects=dict(membership="external_subject", ownership="not_applicable",
+                                     control="none", available=None),
+                 fence=g.controls.fence("monolith"), sample=x["id"] if x else None,
+                 next_call_permits=max(0, left - 1) if left else None, demand=demand)
+    return model, list(dict.fromkeys(roots))
+
+
+def _current(g):
+    j = g.j
+    if (not g.cfg.self_model or g.cfg.self_no_broadcast or not g.dynamics
+            or g.dynamics.degraded or g.draining or g.controls.status("monolith")):
+        return None
+    row = j.get("cursor", g.dynamics.id)
+    data = row.data.get("self_model") if row else None
+    if (not data or data.get("schema") != SCHEMA or not data["demand"]
+            or tuple(row.data["owner"]) != (j.boot, j.epoch, j.grant)
+            or set(row.domains) != {j._domain} or data["fence"] != g.controls.fence("monolith")
+            or data["metrics"]["permits_remaining"]["value"] != g.ledger.remaining()):
+        return None
+    if data["sample"] and data["demand"] == "storage_margin":
+        # The runtime may already hold the native writer. Only a read-only
+        # fence is permitted here, including on the actual presentation path.
+        with reading(j.control) as db:
+            newest = db.execute("SELECT id, ts FROM samples ORDER BY seq DESC LIMIT 1").fetchone()
+        if (not newest or newest["id"] != data["sample"] or
+                not 0 <= j.clock() - newest["ts"] <= 2 * j.control.cfg["sample_interval_seconds"] * 1000):
+            return None
+    return row
+
+
+def _notice(data):
+    notice = dict(need=data["demand"], proposal="defer_optional_exploration",
+                  observed_remaining=data["metrics"]["permits_remaining"]["value"],
+                  forecast_after_one_admission=data["next_call_permits"])
+    if data["demand"] == "storage_margin":
+        notice["sample"] = data["sample"]
+    return notice
+
+
+def nominations(board, now):
+    from .workspace import optional
+    g = board.g
+    row = _current(g)
+    if row is None:
+        return []
+    target = key("self-model", g.j.control.root)
+    ident = key("common-native", KIND, target)
+    prior = g.j.get("workspace", ident)
+    # Keep a still current election coordinate through unchanged H02 ticks.
+    if board.alive(prior, ident) and _matches(row, prior):
+        source = prior.data["content"]["refs"][0]
+    else:
+        source = row.ref
+    candidate = optional(KIND, _notice(row.data["self_model"]), [source], g.j.events[source]["ingested"], .92)
+    candidate.update(id=ident, target=target, expires_at=now+g.cfg.fresh_ms)
+    return [candidate]
+
+
+def current(board, item):
+    """Validate the signed advisory at publication, independently of permit spend."""
+    g = board.g
+    if (not g.cfg.self_model or g.cfg.self_no_broadcast or not g.dynamics
+            or g.controls.status("monolith") or len(item["refs"]) != 1
+            or item["target"] != key("self-model", g.j.control.root)):
+        return False
+    ref, = item["refs"]
+    j = g.j
+    event = j.events.get(ref)
+    if (not event or event["kind"] != "runtime.clock" or event["epoch"] != j.epoch
+            or event["boot"] != j.boot or event["grant"] != j.grant
+            or set(event["domains"]) != {j._domain}):
+        return False
+    evidence = next((c["data"] for c in j.detail(ref)["changes"]
+                     if c["collection"] == "cursor" and c["id"] == g.dynamics.id
+                     and "self_model" in c["data"]), None)
+    if not evidence:
+        return False
+    data = evidence["self_model"]
+    return (data["schema"] == SCHEMA and data["demand"] is not None
+            and data["fence"] == g.controls.fence("monolith") and item["data"] == _notice(data))
+
+
+def _matches(row, candidate):
+    # An immutable prompt advisory can survive its own reservation. An
+    # actual regulator choice must still match the freshly sampled need.
+    return candidate.data["content"]["data"] == _notice(row.data["self_model"])
+
+
+def elected_regulation(board):
+    """Read the current H03 winner. This can only withhold optional launches."""
+    if not board.g.cfg.self_model or board.g.cfg.self_no_broadcast:
+        return None
+    with board.j._mutex:
+        current_need = _current(board.g)
+        if current_need is None:
+            return None
+        selected = board.j.get("cursor", "board")
+        for ident in selected.data["selected"] if selected else ():
+            candidate = board.j.get("workspace", ident)
+            if (candidate and candidate.data["content"]["kind"] == KIND
+                    and _matches(current_need, candidate) and board.alive(candidate, ident)):
+                return candidate
+    return None
+
+
+def recent_operation(g):
+    """Inspect a bounded tail of the current owner's existing action journal."""
+    j = g.j
+    for ref in islice(reversed(j.order), 64):
+        event = j.events[ref]
+        if event["kind"] != "action.terminal" or event["epoch"] != j.epoch:
+            continue
+        if set(event["domains"]) != {j._domain}:
+            continue
+        ident = j.detail(ref)["facts"].get("action")
+        row = j.get("action", ident) if ident else None
+        if (not row or row.ref != ref or row.data.get("role") != "monolith"
+                or row.data.get("fence") != g.controls.fence("monolith")):
+            continue
+        unit = j.get("unit", row.data["request"])
+        if not unit or unit.data.get("fence") != row.data["fence"]:
+            continue
+        for effect in row.data.get("effects", ()):
+            read_ref = (effect.get("read") or {}).get("ref")
+            if read_ref and (result := directly_read_effect(g, ident, read_ref)):
+                return dict(state=row.data["state"], receipt=ref, effect=result)
+        return dict(state=row.data["state"], receipt=ref, effect={"attribution":"unbound"})
+    return None
+
+
+def directly_read_effect(g, action, observation_ref):
+    """Require an existing action-to-independent-read link. Other changes are unattributed."""
+    j = g.j
+    row = j.get("action", action)
+    if not row:
+        return None
+    event = j.events[row.ref]
+    unit = j.get("unit", row.data["request"])
+    if (not unit or event["kind"] != "action.terminal" or event["epoch"] != j.epoch
+            or event["grant"] != j.grant or event["boot"] != j.boot or row.data["state"] != "finished"
+            or row.data.get("pending") or row.data.get("partial") or row.data.get("rc") != 0
+            or row.data.get("fence") != unit.data.get("fence")
+            or row.data.get("fence") != g.controls.fence("monolith")
+            or observation_ref not in parents(event, j.detail(row.ref))):
+        return None
+    if any(effect.get("operation") == "web" and effect.get("receipt")
+           and (read := effect.get("read")) and not read.get("failure")
+           and read.get("ref") == observation_ref and read.get("value")
+           for effect in row.data.get("effects", ())):
+        return dict(attribution="own_verified_effect", refs=[row.ref, observation_ref])
+    return None

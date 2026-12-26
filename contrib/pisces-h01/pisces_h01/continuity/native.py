@@ -201,6 +201,8 @@ class Host:
             os.close(listener)
         self.g.mirror = self.before
         self.g.controls.lifecycle = self.permitted
+        if self.g.cfg.self_model:
+            self.g.self_model_host = self
         self.watcher = asyncio.create_task(self.watch())
         if self.desktop_bridge is not None:
             self.desktop_bridge.start()

@@ -71,7 +71,15 @@ def sensitive_card(item, *, verified_probe=False):
     Validate generated commands and typed projection references independently.
     Preserve all author fields and validate the unmodified item with journal.safe.
     """
-    if item["kind"]=="common_care_concern":
+    if item["kind"] == "common_self_regulation":
+        require(uid(item["target"]) and len(item["refs"]) == 1 and uid(item["refs"][0]),
+                "self_model_pointer")
+        data = dict(item["data"])
+        if "sample" in data:
+            uid(data["sample"])
+            data["sample"] = "sample"
+        item = dict(item, refs=["source"], target="identity", data=data)
+    elif item["kind"]=="common_care_concern":
         require(uid(item["target"]) and all(uid(r) for r in item["refs"])
                 and set(item["data"]) in ({"goal","review_digest"},
                     {"goal","review_digest","authority_ref","authority_generation"}),
@@ -460,7 +468,7 @@ class Workspace:
         if item["kind"]=="common_care_concern" and ident!=key(
                 "native-care-candidate",item["data"].get("review_digest")):
             return False
-        if item["kind"] in ("common_observation","common_continuation","common_recall","common_reflection","common_care_concern"):
+        if item["kind"] in ("common_observation","common_continuation","common_recall","common_reflection","common_care_concern","common_self_regulation"):
             if self.g.common_attention:
                 from .common_workspace import source_current
                 if not source_current(self,item):

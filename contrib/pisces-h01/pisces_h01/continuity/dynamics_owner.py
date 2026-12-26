@@ -15,6 +15,9 @@ class DynamicsOwner:
         self.profile=Profile()
         self.suspended=False
         self.degraded=False
+        self.opening = (next(ref for ref in reversed(self.j.order)
+                            if self.j.events[ref]["kind"] == "runtime.opened")
+                        if g.cfg.self_model else None)
 
     def read(self):
         row=self.j.get("cursor",self.id)
@@ -216,13 +219,18 @@ class DynamicsOwner:
                 risk=max(known) if known else None
                 s=replace(s,occupancy=occ,risk=risk,budget_risk=budget_risk,disk_risk=disk_risk,
                           resource_ref=resource_ref,load=occ if s.load is None else s.load)
+                saved=dict(schema=SCHEMA,profile=asdict(self.profile),owner=list(marker),at=now,state=asdict(s))
+                model_refs = []
+                if self.opening:
+                    from .self_model import assess
+                    saved["self_model"], model_refs = assess(g, self.opening, occ)
                 # Avoid an append on unchanged immediate checks.
-                if old and tuple(old.data["owner"])==marker and not self.suspended and not dt and s==persisted:
+                if (old and tuple(old.data["owner"]) == marker and not self.suspended and not dt
+                        and s == persisted and old.data.get("self_model") == saved.get("self_model")):
                     self.degraded=False
                     return s
-                saved=dict(schema=SCHEMA,profile=asdict(self.profile),owner=list(marker),at=now,state=asdict(s))
                 refs=list(dict.fromkeys([r for n in s.nodes for r in (*n.refs,*n.feedback_refs,*n.prediction_refs)]
-                                        +([resource_ref] if resource_ref else [])))
+                                        +([resource_ref] if resource_ref else [])+model_refs))
             except (ValueError,KeyError,TypeError,OverflowError):
                 self.degraded=True
                 return None

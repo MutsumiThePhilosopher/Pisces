@@ -111,7 +111,7 @@ def maintenance(j, cfg, controls, cwm_mapping=None, *, owner=None, basis=None):
             return dict(backlog=True,deadline=None,watermark=value(r.db,"SELECT n FROM cursor"))
         require(not experience.quarantined(r.db),"identity_quarantined")
         controls.check_projection()
-        soma.sample(r)
+        soma.sample(r, owner=(j.boot, j.epoch, j.grant) if cfg.self_model else None)
         captured=boundary.probe_pending(r, capture_object=cwm_mapping.object) if cwm_mapping is not None else boundary.probe_pending(r)
         r.tick()
         deadline=value(r.db,"SELECT min(p.deadline) FROM predictions p JOIN decisions d "
@@ -190,6 +190,7 @@ class Cognition:
         self.board = self.g.compiler.workspace
         self.cwm_observer_mapping=None  # trusted owner opt-in only; not actor/config JSON
         self.ni5_audit = None
+        self.last_regulation = None
         self.pauses = self.wait_for_event if wait is None else wait
         require(self.board and self.grant.mode=="active" and
                 self.grant.paired_dm==(direct is not None) and
@@ -558,7 +559,13 @@ class Cognition:
         fresh=(not mail and available.policy_version==MIXED and not self.started and self.cfg.exploration)
         managed=available.managed_image
         origin="ordinary"
-        if not fresh and not mail and self.room_for_background(tickets):
+        regulation = None
+        if self.cfg.self_model:
+            from .self_model import elected_regulation
+            regulation = elected_regulation(self.board)
+        if regulation is None:
+            self.last_regulation = None
+        if not fresh and not mail and regulation is None and self.room_for_background(tickets):
             # The existing election owns the choice. An empty election can
             # leave room for one more open question on the paired owner.
             tid=await asyncio.to_thread(self.g.image_cognition.idle)
@@ -581,6 +588,13 @@ class Cognition:
                 tickets.append(Ready(tid,priority=True))
                 total+=1
                 self.next_open=now+self.cfg.idle_ms/1000
+        if not mail and not tickets and regulation is not None:
+            need = regulation.data["content"]["data"]["need"]
+            if self.last_regulation != need and self._foreground_authorized():
+                await asyncio.to_thread(self.j.emit, "runtime.clock", refs=[regulation.ref],
+                                        facts=dict(self_regulation="defer_optional", need=need))
+                self.last_regulation = need
+            return
         if not tickets and self.g.image_cognition and not (managed and fresh):
             from .cognition_compute import prelaunch_possible
             if not self.cfg.exploration or now<self.next_open or not prelaunch_possible(self.g):
@@ -600,7 +614,7 @@ class Cognition:
                 return
             # A private identity need not already have a sourced impression
             # to retain its native opportunity for unprompted exploration.
-        if not tickets or fresh and (managed or not self.g.image_cognition):
+        if not tickets or fresh and regulation is None and (managed or not self.g.image_cognition):
             from .cognition_compute import prelaunch_possible
             if not self.cfg.exploration or now<self.next_open or not prelaunch_possible(self.g):
                 return
@@ -641,9 +655,13 @@ class Cognition:
             row["flash_exploration"]=exploration
         if self.can_revisit:
             row["opportunity"]=origin
-        await asyncio.to_thread(self.j.emit,"focus.arbitration",
-              [change("runtime",self.grant.id,previous,row)],[self.j.get("thread",tid).ref],
-              dict(lease=wake,decision=decision,overflow=max(0,total-len(tickets))))
+        sources = [self.j.get("thread", tid).ref]
+        facts = dict(lease=wake, decision=decision, overflow=max(0, total-len(tickets)))
+        if regulation is not None and not mail:
+            sources.append(regulation.ref)
+            facts["self_regulation"] = "preserve_ordinary"
+        await asyncio.to_thread(self.j.emit, "focus.arbitration",
+              [change("runtime", self.grant.id, previous, row)], sources, facts)
         if not self._foreground_authorized():
             # Never launched; release only the foreground lease. Independent
             # responder and provider receipt obligations remain authoritative.

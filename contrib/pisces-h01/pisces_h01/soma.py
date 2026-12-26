@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import json
+import os
 
 from . import budget, probes
 from .adapter import plain_file
@@ -93,7 +94,23 @@ def pressure(readings, cfg):
     return "normal"
 
 
-def sample(runtime, *, force=False, simulated=None):
+def host_readings():
+    """Bounded process and OS measurements, with the measurement scopes explicit."""
+    readings = {}
+    for metric, sensor, measure in (
+        ("cpu_affinity", "process.sched_getaffinity", lambda: len(os.sched_getaffinity(0))),
+        ("memory_available", "os.available_pages", lambda: os.sysconf("SC_AVPHYS_PAGES") * os.sysconf("SC_PAGE_SIZE")),
+        ("load_one_minute", "os.loadavg", lambda: os.getloadavg()[0]),
+    ):
+        try:
+            amount = measure()
+            readings[metric] = dict(value=amount, sensor=sensor) if amount >= 0 else {"error": "unknown"}
+        except (AttributeError, OSError, ValueError):
+            readings[metric] = {"error": "unknown"}
+    return readings
+
+
+def sample(runtime, *, force=False, simulated=None, owner=None):
     if not runtime.sync():
         return None
     prev = latest(runtime.db)
@@ -103,10 +120,14 @@ def sample(runtime, *, force=False, simulated=None):
         cap = budget.snapshot(runtime.control.directory)
         old = prev["readings"]
         if (now - prev["ts"] < runtime.cfg["sample_interval_seconds"] * 1000 and
+                (owner is None or old.get("sample_owner", {}).get("value") == list(owner)) and
                 all((cap or {}).get(k) == old.get(k, {}).get("value")
                     for k in ("calls_remaining", "paused", "expired"))):
             return prev["id"]
     readings = read(runtime)
+    if owner is not None:
+        readings.update(host_readings())
+        readings["sample_owner"] = dict(value=list(owner), sensor="continuity.owner")
     if simulated is not None:
         # No model or CLI path accepts simulated input.
         for k, v in simulated.items():

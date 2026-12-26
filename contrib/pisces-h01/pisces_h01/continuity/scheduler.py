@@ -39,6 +39,10 @@ class Scheduling:
     h02_dynamics: bool = False
     h02_local_only: bool = False
     listen_when_idle: bool = False
+    self_model: bool = False
+    self_lab: bool = False
+    self_no_feedback: bool = False
+    self_no_broadcast: bool = False
 
     def __post_init__(self):
         integer(self.admitted, 1, 32)
@@ -58,7 +62,11 @@ class Scheduling:
         integer(self.repeat_limit, 2, 10)
         for attr in ("retain_focus", "broadcast", "worksets", "exploration", "coalition_rank", "image_cognition", "image_recall", "shared_mind", "unified_agency", "common_projection", "measured_routing", "h02_dynamics", "h02_local_only"):
             flag(getattr(self, attr))
-        flag(self.listen_when_idle)
+        for attr in ("listen_when_idle", "self_model", "self_lab", "self_no_feedback", "self_no_broadcast"):
+            flag(getattr(self, attr))
+        require(not self.self_model or self.h02_dynamics and self.broadcast, "self_model_scope")
+        require(not (self.self_lab or self.self_no_feedback or self.self_no_broadcast) or self.self_model,
+                "self_model_scope")
         require(not self.h02_local_only or self.h02_dynamics,"h02_scope")
         require(not self.unified_agency or self.shared_mind and self.worksets,"unified_scope")
         require(self.image_recall or self.image_cognition,"image_recall_control")
@@ -72,7 +80,8 @@ class Scheduling:
         """Off-by-default features must not reset an older focus or grant."""
         values = asdict(self)
         for field in ("shared_mind", "unified_agency", "common_projection",
-                      "measured_routing", "h02_dynamics", "h02_local_only", "listen_when_idle"):
+                      "measured_routing", "h02_dynamics", "h02_local_only", "listen_when_idle",
+                      "self_model", "self_lab", "self_no_feedback", "self_no_broadcast"):
             if values[field] is False:
                 del values[field]
         return values
