@@ -40,6 +40,17 @@ COMPUTE_EVENTS = {
     "compute.unknown", "compute.reconciled",
 }
 CORRESPONDENCE = {"reply", "part", "followup"}
+SERVICE_OUTCOMES = {"local_final", "failed", "stale", "drain", "revoked", "time_margin", "budget", "yield",
+                    "proposal_rejected", "output_limit", "rejected", "unknown", "completed"}
+RELAY_DIAGNOSTICS = {
+    "admission_failure", "bad_frame", "budget_exhausted", "context_budget", "context_profile", "event_dm_scope",
+    "feedback_scope", "grant_scope", "history_scope", "native_model_pin", "permit_unavailable",
+    "reconciliation_required", "role_binding", "role_stopped", "run_changed", "run_required", "session_unavailable",
+    "source_scope", "stale_before_dispatch", "stale_observation_readset", "stale_revision", "time_margin",
+    "workspace_scope", "unit_domain", "source_domain", "provider_role", "provider_domain", "operator_stop",
+    "drain_before_admission", "presentation_scope", "packet_scope", "request_scope", "TypeError", "ValueError",
+    "KeyError", "TimeoutError", "PermissionError", "FileNotFoundError", "OSError",
+}
 
 
 def select(data, keys):
@@ -47,7 +58,7 @@ def select(data, keys):
 
 
 class ObservationStream:
-    def __init__(self, control, grant, *, file_bindings=None):
+    def __init__(self, control, grant, *, file_bindings=None, service_status=False):
         self.control = control
         self.grant = uid(grant)
         self.adapter = Adapter(control)
@@ -61,6 +72,7 @@ class ObservationStream:
         self.file_bindings = {uid(observation): uid(action) for observation, action in (file_bindings or {}).items()}
         self.expected_publications = set(self.file_bindings.values())
         self.publications = {}
+        self.service_status = service_status
 
     def concerns(self, changes):
         for change in changes:
@@ -173,6 +185,15 @@ class ObservationStream:
             detail = {"actions": actions}
         elif kind == "runtime.opened":
             detail = {"started": True}
+        elif kind == "focus.yielded" and self.service_status:
+            detail = select(payload["facts"], DETAILS[kind])
+            service, = (row["data"] for row in payload["changes"] if row["collection"] == "service")
+            reason = service.get("reason")
+            detail["service"] = dict(finish=reason if reason in SERVICE_OUTCOMES else "other",
+                                     exit_code=service["code"], native_run=bool(service["run"]),
+                                     units=len(service["units"]), jobs=len(service["jobs"]),
+                                     diagnostics=[error if error in RELAY_DIAGNOSTICS else "other"
+                                                  for error in service["errors"]])
         elif kind in DETAILS:
             detail = select(payload["facts"], DETAILS[kind])
         else:

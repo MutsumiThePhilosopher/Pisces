@@ -50,7 +50,7 @@ class B9FlashPairedTrials(Case):
                           scheduling=Scheduling(exploration=False, listen_when_idle=True, projection_ms=60_000))
             journal = Journal(self.control)
             evidence = {}
-            trace = ObservationStream(self.control, grant.id)
+            trace = ObservationStream(self.control, grant.id, service_status=True)
 
             def response(requests):
                 request = requests[-1]
@@ -107,6 +107,9 @@ class B9FlashPairedTrials(Case):
                     pending = bool(gate.ledger.pending())
             events_seen += trace.poll()
             stops = [row for row in events_seen if row["kind"] == "runtime.stopped"]
+            closed, = [row["details"]["service"] for row in events_seen if row["kind"] == "focus.yielded"]
+            self.assertEqual(closed, dict(finish="local_final", exit_code=0, native_run=True,
+                                          units=len(http.calls), jobs=len(actions), diagnostics=[]))
             write(dict(arm=arm, backends=list(grant.backends), requests=len(http.calls),
                        presented=sum(row["kind"]=="input.presented" for row in events_seen),
                        settled=sum(row["kind"]=="compute.terminal" for row in events_seen),

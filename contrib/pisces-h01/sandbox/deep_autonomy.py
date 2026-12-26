@@ -115,7 +115,7 @@ def budget_stop(ledger):
 async def run_owner(native, control, grant, provider, seconds, emit, ready, *, help_pilot=False, b9_case=None):
     """Use the native owner and its one Journal, with a separate finite stop timer."""
     journal = Journal(control)
-    stream = ObservationStream(control, grant.id)
+    stream = ObservationStream(control, grant.id, service_status=b9_case is not None)
     recording_done = asyncio.Event()
     expiry_started = asyncio.Event()
 
