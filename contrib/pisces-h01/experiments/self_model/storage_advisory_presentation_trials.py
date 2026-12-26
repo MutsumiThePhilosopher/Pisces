@@ -1,5 +1,6 @@
 """Keep the disk advice current at the first native presentation boundary."""
 import asyncio
+from contextlib import ExitStack
 from dataclasses import replace
 import json
 import os
@@ -50,10 +51,13 @@ class StorageAdvisoryPresentation(ResearchFixture):
                 grant = gate.grant.fingerprint
                 owner = (j.boot, j.epoch, j.grant)
                 reserve = budget.reserve_packet
+                record_sample = soma.sample
                 reserved, carried = [], []
                 recovery = None
+                held_sample = None
 
                 def sample(*, relieved=False):
+                    nonlocal held_sample
                     self.clock.advance(3)
                     injected = None
                     if simulated:
@@ -62,7 +66,7 @@ class StorageAdvisoryPresentation(ResearchFixture):
                         injected = dict(cgroup_memory_visible_limit=limit, cgroup_memory_current=limit-room,
                                         cgroup_memory_visible_headroom=room)
                     with self.open() as runtime:
-                        ref = soma.sample(runtime, owner=owner, force=True, simulated=injected)
+                        ref = record_sample(runtime, owner=owner, force=True, simulated=injected)
                         signed = observed(runtime, owner=owner, laboratory=simulated)
                     actual = signed["readings"]["free_bytes"]
                     independent = filesystem(self.native.work)["available"]
@@ -73,6 +77,7 @@ class StorageAdvisoryPresentation(ResearchFixture):
                     if simulated:
                         self.assertEqual(signed["readings"][CGROUP_HEADROOM], dict(value=room, sensor="simulation"))
                         result["headroom"] = room
+                        held_sample = ref
                     return result
 
                 def relieve():
@@ -120,7 +125,11 @@ class StorageAdvisoryPresentation(ResearchFixture):
                     self.assertIsNotNone(elected)
                     self.assertEqual(elected.data["content"]["data"]["sample"], lower["ref"])
                     provider.respond = respond
-                    with patch.object(budget, "reserve_packet", mirrored):
+                    with ExitStack() as boundary:
+                        boundary.enter_context(patch.object(budget, "reserve_packet", mirrored))
+                        if simulated:
+                            # Keep the laboratory sensor fixed until the planned intervention.
+                            boundary.enter_context(patch.object(soma, "sample", lambda *_args, **_kwargs: held_sample))
                         first = await host.step(thread)
                         request = reserved[0]["request"]
                         origin = j.get("unit", request, required=True).data
