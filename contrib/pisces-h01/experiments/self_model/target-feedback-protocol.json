@@ -1,0 +1,50 @@
+{
+  "base": "783556260fd17aee2467d3a6237853c1883e055c",
+  "peer_archive_sha256": "1e22d7d0ac97eaff60b5bf6c8e9d68aa4c5e66ec05585e56f515e25375ba7bb2",
+  "provider": "Fixed offline Provider fixture",
+  "replications": 2,
+  "cases": {
+    "field_unchanged": {
+      "scope": "current",
+      "values": [2, 2],
+      "label": "unchanged",
+      "counted_attempts": 1,
+      "counted_useful": 0,
+      "next": "other"
+    },
+    "field_advanced": {
+      "scope": "current",
+      "values": [2, 5],
+      "label": "useful",
+      "counted_attempts": 1,
+      "counted_useful": 1,
+      "next": "same"
+    },
+    "feedback_disabled": {
+      "scope": "current",
+      "values": [2, 5],
+      "label": "unknown",
+      "counted_attempts": 0,
+      "counted_useful": 0,
+      "next": null
+    },
+    "prior_owner": {
+      "scope": "previous",
+      "values": [2, 5],
+      "label": "unknown",
+      "counted_attempts": 0,
+      "counted_useful": 0,
+      "next": null
+    }
+  },
+  "common": {
+    "expected": 10,
+    "versions": [1, 2],
+    "file_changed": true,
+    "signed_reads": 2,
+    "offline_calls": 1,
+    "action_records": 0,
+    "same_journal_after_replay": true
+  },
+  "interpretation": "Native readback verifies real scratch-file values. The experimenter writes the files. Only the offline scheduler and its feedback are evaluated. No action attribution, autonomous task performance, original C10 data or formal C is measured."
+}
