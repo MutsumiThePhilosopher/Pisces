@@ -3,6 +3,7 @@
   "baseline": "76105fd61dd659197315b2643dcf3f1bd1c2e90a",
   "settled_ms": 2000,
   "wall_advance_before_request_ms": 5000,
+  "initial_load_decay_ms": 80000,
   "arms": {
     "aligned": {"wall_step_ms": 2000},
     "forward": {"wall_step_ms": 22000},

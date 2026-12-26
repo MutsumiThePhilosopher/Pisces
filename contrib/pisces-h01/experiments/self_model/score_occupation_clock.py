@@ -29,7 +29,7 @@ def score(path):
         check(row["initially_unknown"] and row["peer_prediction"] is None
               and predicted and predicted["horizon_s"] == duration / 1000 and predicted["source"] == terminal
               and predicted["coverage"] == "observed_wall_upper_bound"
-              and predicted["work_load"] > predicted["rest_load"],
+              and predicted["work_load"] > predicted["rest_load"] and predicted["delta"] < 0,
               "incorrect occupation or comparison source")
         ranked = {entry["thread"]: entry for entry in row["ranked"]}
         own, peer = ranked.get(row["thread"], {}), ranked.get(row["peer"], {})
