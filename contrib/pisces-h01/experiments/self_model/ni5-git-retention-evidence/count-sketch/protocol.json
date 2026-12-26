@@ -1,0 +1,22 @@
+{
+  "study": "NI5-Git-Count-Sketch-v1",
+  "repos": {
+    "requests": {
+      "url": "https://github.com/psf/requests",
+      "commit": "76dfda3dbbe33933fa68700320ad889a3b97aa6a",
+      "tree": "a8f1d6ead92f7257e9312909e23406609acfdc49",
+      "prefixes": ["requests/", "src/requests/", "tests/"]
+    },
+    "werkzeug": {
+      "url": "https://github.com/pallets/werkzeug",
+      "commit": "48d43973bb934b4dd918a071f88c59deea84fdf0",
+      "tree": "20118b75c218fe8085e9aa7e75bf34190ce5691c",
+      "prefixes": ["werkzeug/", "src/werkzeug/", "tests/"]
+    }
+  },
+  "maximum_anchors_per_repo": 512,
+  "encoding": "A 64 B archive of four chronological 16 B lanes. Each lane packs 64 two-bit counters. Each previous anonymous path increments three distinct pseudorandom cells to saturation three. Read by their minimum. Same 64 B legacy signed sparse projection and same frozen projected head, with the original 64 B literal and downstream byte budget unchanged. The packed sketch stores no path, tag table, or source content.",
+  "sample": "Reuse the inherited chronological enrollment condition, choose up to 512 evenly spaced anchors across the official tail solely from anchor indices before using future demand. Both full first-parent histories and their held-out project identities are new to the Git models. The history donor matches public shape and precedes the current window by at least 50 commits.",
+  "gates": "Retain the public Git byte-parent real-hit and real-byte gates and capacity-matched literal for the complete behavior decision. Separately, each repository must show at least a 20% reduction in absolute reconstruction error relative to the inherited signed-projection archive, with positive 95% chronological paired-bootstrap lower bound and positive individual seed signs. Report false positives on genuinely absent history and count saturation losses. Past exact full counts on the current candidate list and hindsight optimal native bytes are post-settlement diagnostics only. Neither contributes to any eligible action, statistical pass, or training.",
+  "scope": "Two complete public Git repositories, numeric worker sealed before querying, action receipt locked before native Git foreground reads. Actual local I/O in a public-modification replay. No API calls, production enrollment, seven-day migration, PS-06 result, GPU, or refit."
+}

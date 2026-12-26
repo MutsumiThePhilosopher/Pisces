@@ -1,0 +1,8 @@
+test_no_broadcast (experiments.self_model.resource_handoff_trials.ResourceHandoff.test_no_broadcast) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 21.928s
+
+OK
+Reaped 8 adopted children
+elapsed=22.417 user=14.695 sys=4.997

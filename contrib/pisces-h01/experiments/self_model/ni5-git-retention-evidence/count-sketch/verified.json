@@ -1,0 +1,794 @@
+{
+  "behavior": {
+    "requests": {
+      "action_diagnostic": {
+        "added_saved_bytes": 95141,
+        "changed_windows": 62,
+        "lost_saved_bytes": 321086,
+        "max_retained_payload_bytes": 16384,
+        "mean_retained_payload_bytes": 16227.464006259781,
+        "windows_with_new_hit": 3
+      },
+      "byte_additional": {
+        "frozen": "FAIL",
+        "literal": "PASS",
+        "matched_swap": "FAIL",
+        "recent_frequency": "FAIL"
+      },
+      "byte_ceiling": 6106096,
+      "byte_gains": {
+        "current": {
+          "blocks": 36,
+          "gain": -0.00796978813792035,
+          "lower": -0.021195981487018244,
+          "seeds": [
+            -0.01016479995953466,
+            -0.006538792386886733,
+            -0.0072057720673396565
+          ],
+          "upper": 0.0036330347949647956
+        },
+        "empty": {
+          "blocks": 36,
+          "gain": 0.5967668152053589,
+          "lower": 0.4811831487587887,
+          "seeds": [
+            0.5945718033837446,
+            0.5981978109563926,
+            0.5975308312759396
+          ],
+          "upper": 0.6998769329359705
+        },
+        "frozen": {
+          "blocks": 36,
+          "gain": -0.011595795710568279,
+          "lower": -0.023986935196461154,
+          "seeds": [
+            -0.01379080753218259,
+            -0.01016479995953466,
+            -0.010831779639987585
+          ],
+          "upper": -0.0015997159040755757
+        },
+        "literal": {
+          "blocks": 36,
+          "gain": 0.008567244472338439,
+          "lower": -4.417669196520966e-06,
+          "seeds": [
+            0.006372232650724128,
+            0.009998240223372055,
+            0.009331260542919132
+          ],
+          "upper": 0.019196705384677094
+        },
+        "lru": {
+          "blocks": 36,
+          "gain": -0.007912645661727334,
+          "lower": -0.021091762513981833,
+          "seeds": [
+            -0.010107657483341645,
+            -0.006481649910693717,
+            -0.007148629591146641
+          ],
+          "upper": 0.004171036296575905
+        },
+        "recent_frequency": {
+          "blocks": 36,
+          "gain": -0.0057607023360585,
+          "lower": -0.021222829281491988,
+          "seeds": [
+            -0.007955714157672811,
+            -0.004329706585024883,
+            -0.004996686265477807
+          ],
+          "upper": 0.01133499620021685
+        },
+        "shuffle": {
+          "blocks": 36,
+          "gain": -0.009178457328802993,
+          "lower": -0.021850531571173802,
+          "seeds": [
+            -0.01379080753218259,
+            -0.006538792386886733,
+            -0.0072057720673396565
+          ],
+          "upper": 0.001125770012052246
+        },
+        "swap": {
+          "blocks": 36,
+          "gain": -0.008275994209421319,
+          "lower": -0.020061963010081504,
+          "seeds": [
+            -0.00748555856188472,
+            -0.01570635031745291,
+            -0.0016360737489263298
+          ],
+          "upper": 0.0015469705806645843
+        },
+        "zero": {
+          "blocks": 36,
+          "gain": -0.00796978813792035,
+          "lower": -0.021195981487018244,
+          "seeds": [
+            -0.01016479995953466,
+            -0.006538792386886733,
+            -0.0072057720673396565
+          ],
+          "upper": 0.0036330347949647956
+        }
+      },
+      "byte_gate": {
+        "shuffle": "FAIL",
+        "swap": "FAIL",
+        "zero": "FAIL"
+      },
+      "byte_joint": "FAIL",
+      "empty_bytes": 9450063,
+      "hit": {
+        "anchors": 426,
+        "earlier_donor_median_gap": 109.5,
+        "exact_noninferior": "PASS",
+        "gains": {
+          "current": {
+            "blocks": 36,
+            "gain": -0.00574712643678161,
+            "lower": -0.01604331765564934,
+            "seeds": [
+              -0.007389162561576354,
+              -0.0049261083743842365,
+              -0.0049261083743842365
+            ],
+            "upper": 0.0023392497637536452
+          },
+          "empty": {
+            "blocks": 36,
+            "gain": 0.31937602627257805,
+            "lower": 0.2302389625643834,
+            "seeds": [
+              0.31773399014778325,
+              0.32019704433497537,
+              0.32019704433497537
+            ],
+            "upper": 0.40950239095400387
+          },
+          "frozen": {
+            "blocks": 36,
+            "gain": -0.008210180623973726,
+            "lower": -0.017796233221016457,
+            "seeds": [
+              -0.009852216748768473,
+              -0.007389162561576354,
+              -0.007389162561576354
+            ],
+            "upper": -0.0008909716441145942
+          },
+          "literal": {
+            "blocks": 36,
+            "gain": 0.006568144499178982,
+            "lower": 0.0,
+            "seeds": [
+              0.0049261083743842365,
+              0.007389162561576354,
+              0.007389162561576354
+            ],
+            "upper": 0.015346252213259873
+          },
+          "lru": {
+            "blocks": 36,
+            "gain": -0.015599343185550082,
+            "lower": -0.03003003003003003,
+            "seeds": [
+              -0.017241379310344827,
+              -0.014778325123152709,
+              -0.014778325123152709
+            ],
+            "upper": -0.0026514810479877702
+          },
+          "recent_frequency": {
+            "blocks": 36,
+            "gain": -0.00574712643678161,
+            "lower": -0.017857489732489733,
+            "seeds": [
+              -0.007389162561576354,
+              -0.0049261083743842365,
+              -0.0049261083743842365
+            ],
+            "upper": 0.00846583266074791
+          },
+          "shuffle": {
+            "blocks": 36,
+            "gain": -0.006568144499178983,
+            "lower": -0.01648375496031746,
+            "seeds": [
+              -0.009852216748768473,
+              -0.0049261083743842365,
+              -0.0049261083743842365
+            ],
+            "upper": 0.000859106529209622
+          },
+          "swap": {
+            "blocks": 36,
+            "gain": -0.005747126436781608,
+            "lower": -0.014599430300872351,
+            "seeds": [
+              -0.0049261083743842365,
+              -0.012315270935960592,
+              0.0
+            ],
+            "upper": 0.0010226526799464743
+          },
+          "zero": {
+            "blocks": 36,
+            "gain": -0.00574712643678161,
+            "lower": -0.01604331765564934,
+            "seeds": [
+              -0.007389162561576354,
+              -0.0049261083743842365,
+              -0.0049261083743842365
+            ],
+            "upper": 0.0023392497637536452
+          }
+        },
+        "gates": {
+          "current": "FAIL",
+          "empty": "PASS",
+          "frozen": "FAIL",
+          "literal": "FAIL",
+          "lru": "FAIL",
+          "recent_frequency": "FAIL",
+          "shuffle": "FAIL",
+          "swap": "FAIL",
+          "zero": "FAIL"
+        },
+        "history_joint": "FAIL",
+        "matched_only_swap": {
+          "blocks": 36,
+          "gain": -0.005747126436781608,
+          "lower": -0.014599430300872351,
+          "seeds": [
+            -0.0049261083743842365,
+            -0.012315270935960592,
+            0.0
+          ],
+          "upper": 0.0010226526799464743
+        },
+        "means": {
+          "correct": {
+            "candidate_brier": 0.060587537513981805,
+            "foreground_native_bytes": 3810579.0,
+            "foreground_native_reads": 276.3333333333333,
+            "hit_rate": 0.31937602627257805
+          },
+          "current": {
+            "candidate_brier": 0.061171199781975806,
+            "foreground_native_bytes": 3735264.0,
+            "foreground_native_reads": 274.0,
+            "hit_rate": 0.3251231527093596
+          },
+          "empty": {
+            "candidate_brier": null,
+            "foreground_native_bytes": 9450063.0,
+            "foreground_native_reads": 406.0,
+            "hit_rate": 0.0
+          },
+          "frozen": {
+            "candidate_brier": 0.06092949237808962,
+            "foreground_native_bytes": 3700998.0,
+            "foreground_native_reads": 273.0,
+            "hit_rate": 0.3275862068965517
+          },
+          "literal": {
+            "candidate_brier": 0.06072737117491407,
+            "foreground_native_bytes": 3891540.0,
+            "foreground_native_reads": 279.0,
+            "hit_rate": 0.312807881773399
+          },
+          "lru": {
+            "candidate_brier": null,
+            "foreground_native_bytes": 3735804.0,
+            "foreground_native_reads": 270.0,
+            "hit_rate": 0.33497536945812806
+          },
+          "recent_frequency": {
+            "candidate_brier": null,
+            "foreground_native_bytes": 3756140.0,
+            "foreground_native_reads": 274.0,
+            "hit_rate": 0.3251231527093596
+          },
+          "shuffle": {
+            "candidate_brier": 0.06108164599253615,
+            "foreground_native_bytes": 3723842.0,
+            "foreground_native_reads": 273.6666666666667,
+            "hit_rate": 0.3259441707717569
+          },
+          "swap": {
+            "candidate_brier": 0.06070487852926142,
+            "foreground_native_bytes": 3732370.333333334,
+            "foreground_native_reads": 274.0,
+            "hit_rate": 0.3251231527093596
+          },
+          "zero": {
+            "candidate_brier": 0.061171199781975806,
+            "foreground_native_bytes": 3735264.0,
+            "foreground_native_reads": 274.0,
+            "hit_rate": 0.3251231527093596
+          }
+        },
+        "no_donor": 0,
+        "shape_matched": 426,
+        "tested_requests": 406,
+        "weak_match": 0
+      },
+      "matched_only_byte_swap": {
+        "blocks": 36,
+        "gain": -0.008275994209421319,
+        "lower": -0.020061963010081504,
+        "seeds": [
+          -0.00748555856188472,
+          -0.01570635031745291,
+          -0.0016360737489263298
+        ],
+        "upper": 0.0015469705806645843
+      },
+      "strict": "FAIL"
+    },
+    "werkzeug": {
+      "action_diagnostic": {
+        "added_saved_bytes": 340849,
+        "changed_windows": 205,
+        "lost_saved_bytes": 745340,
+        "max_retained_payload_bytes": 16384,
+        "mean_retained_payload_bytes": 16381.7734375,
+        "windows_with_new_hit": 12
+      },
+      "byte_additional": {
+        "frozen": "FAIL",
+        "literal": "PASS",
+        "matched_swap": "FAIL",
+        "recent_frequency": "FAIL"
+      },
+      "byte_ceiling": 11812652,
+      "byte_gains": {
+        "current": {
+          "blocks": 43,
+          "gain": -0.004238670922743249,
+          "lower": -0.009185953700143893,
+          "seeds": [
+            -0.004577646393171264,
+            -0.0043561722195748715,
+            -0.0037821941554836095
+          ],
+          "upper": 0.00027239553393625836
+        },
+        "empty": {
+          "blocks": 43,
+          "gain": 0.28236519411438493,
+          "lower": 0.24319074344954986,
+          "seeds": [
+            0.2820262186439569,
+            0.28224769281755324,
+            0.2828216708816445
+          ],
+          "upper": 0.3217360251400067
+        },
+        "frozen": {
+          "blocks": 43,
+          "gain": -0.0038711925068606696,
+          "lower": -0.007479770173641232,
+          "seeds": [
+            -0.003929445401633432,
+            -0.004683746511821062,
+            -0.0030003856071275136
+          ],
+          "upper": -0.0008489916435529024
+        },
+        "literal": {
+          "blocks": 43,
+          "gain": -0.0007595615802678465,
+          "lower": -0.005826080577524847,
+          "seeds": [
+            -0.0010985370506958628,
+            -0.0008770628770994698,
+            -0.00030308481300820775
+          ],
+          "upper": 0.004449316417253309
+        },
+        "lru": {
+          "blocks": 43,
+          "gain": -0.010006053313040913,
+          "lower": -0.027208952623839565,
+          "seeds": [
+            -0.01034502878346893,
+            -0.010123554609872536,
+            -0.009549576545781273
+          ],
+          "upper": 0.006769124168107439
+        },
+        "recent_frequency": {
+          "blocks": 43,
+          "gain": 2.743408500001748e-05,
+          "lower": -0.016512231670738772,
+          "seeds": [
+            -0.00031154138542799906,
+            -9.006721183160619e-05,
+            0.0004839108522596559
+          ],
+          "upper": 0.01772074983436259
+        },
+        "shuffle": {
+          "blocks": 43,
+          "gain": -0.003866403592863341,
+          "lower": -0.009205165161275964,
+          "seeds": [
+            -0.00794483975864125,
+            -0.0033309149841598026,
+            -0.00032345603578896897
+          ],
+          "upper": 0.0010317635119688735
+        },
+        "swap": {
+          "blocks": 43,
+          "gain": 0.0026551227222609912,
+          "lower": -0.003865766600263111,
+          "seeds": [
+            0.0066130396322767945,
+            0.0005217610871794653,
+            0.000830567447326714
+          ],
+          "upper": 0.010457858731935782
+        },
+        "zero": {
+          "blocks": 43,
+          "gain": -0.004238670922743249,
+          "lower": -0.009185953700143893,
+          "seeds": [
+            -0.004577646393171264,
+            -0.0043561722195748715,
+            -0.0037821941554836095
+          ],
+          "upper": 0.00027239553393625836
+        }
+      },
+      "byte_gate": {
+        "shuffle": "FAIL",
+        "swap": "FAIL",
+        "zero": "FAIL"
+      },
+      "byte_joint": "FAIL",
+      "empty_bytes": 31809578,
+      "hit": {
+        "anchors": 512,
+        "earlier_donor_median_gap": 60.0,
+        "exact_noninferior": "PASS",
+        "gains": {
+          "current": {
+            "blocks": 43,
+            "gain": -0.003992015968063872,
+            "lower": -0.007527065841802917,
+            "seeds": [
+              -0.004491017964071856,
+              -0.004491017964071856,
+              -0.0029940119760479044
+            ],
+            "upper": -0.000774709662227172
+          },
+          "empty": {
+            "blocks": 43,
+            "gain": 0.14121756487025947,
+            "lower": 0.11984993791050136,
+            "seeds": [
+              0.1407185628742515,
+              0.1407185628742515,
+              0.14221556886227546
+            ],
+            "upper": 0.1664921804640139
+          },
+          "frozen": {
+            "blocks": 43,
+            "gain": -0.0029940119760479044,
+            "lower": -0.005871638487260396,
+            "seeds": [
+              -0.0029940119760479044,
+              -0.0037425149700598802,
+              -0.002245508982035928
+            ],
+            "upper": -0.0008369908096877815
+          },
+          "literal": {
+            "blocks": 43,
+            "gain": -0.0009980039920159678,
+            "lower": -0.004674364848727135,
+            "seeds": [
+              -0.0014970059880239522,
+              -0.0014970059880239522,
+              0.0
+            ],
+            "upper": 0.002622478063630393
+          },
+          "lru": {
+            "blocks": 43,
+            "gain": -0.020459081836327345,
+            "lower": -0.03449184870740613,
+            "seeds": [
+              -0.020958083832335328,
+              -0.020958083832335328,
+              -0.019461077844311378
+            ],
+            "upper": -0.007428175839390802
+          },
+          "recent_frequency": {
+            "blocks": 43,
+            "gain": -0.004740518962075848,
+            "lower": -0.01623578450605072,
+            "seeds": [
+              -0.005239520958083832,
+              -0.005239520958083832,
+              -0.0037425149700598802
+            ],
+            "upper": 0.007491391200161753
+          },
+          "shuffle": {
+            "blocks": 43,
+            "gain": -0.0037425149700598802,
+            "lower": -0.006944583667468591,
+            "seeds": [
+              -0.006736526946107785,
+              -0.0037425149700598802,
+              -0.0007485029940119761
+            ],
+            "upper": -0.0007495552074597514
+          },
+          "swap": {
+            "blocks": 43,
+            "gain": 0.0007485029940119761,
+            "lower": -0.004092071858697503,
+            "seeds": [
+              0.0029940119760479044,
+              -0.0007485029940119761,
+              0.0
+            ],
+            "upper": 0.006305841319550599
+          },
+          "zero": {
+            "blocks": 43,
+            "gain": -0.003992015968063872,
+            "lower": -0.007527065841802917,
+            "seeds": [
+              -0.004491017964071856,
+              -0.004491017964071856,
+              -0.0029940119760479044
+            ],
+            "upper": -0.000774709662227172
+          }
+        },
+        "gates": {
+          "current": "FAIL",
+          "empty": "PASS",
+          "frozen": "FAIL",
+          "literal": "FAIL",
+          "lru": "FAIL",
+          "recent_frequency": "FAIL",
+          "shuffle": "FAIL",
+          "swap": "FAIL",
+          "zero": "FAIL"
+        },
+        "history_joint": "FAIL",
+        "matched_only_swap": {
+          "blocks": 43,
+          "gain": 0.0007485029940119761,
+          "lower": -0.004092071858697503,
+          "seeds": [
+            0.0029940119760479044,
+            -0.0007485029940119761,
+            0.0
+          ],
+          "upper": 0.006305841319550599
+        },
+        "means": {
+          "correct": {
+            "candidate_brier": 0.0676970442745979,
+            "foreground_native_bytes": 22827660.333333336,
+            "foreground_native_reads": 1147.3333333333333,
+            "hit_rate": 0.14121756487025947
+          },
+          "current": {
+            "candidate_brier": 0.06818995149461521,
+            "foreground_native_bytes": 22692830.0,
+            "foreground_native_reads": 1142.0,
+            "hit_rate": 0.14520958083832336
+          },
+          "empty": {
+            "candidate_brier": null,
+            "foreground_native_bytes": 31809578.0,
+            "foreground_native_reads": 1336.0,
+            "hit_rate": 0.0
+          },
+          "frozen": {
+            "candidate_brier": 0.06796157407809937,
+            "foreground_native_bytes": 22704519.333333336,
+            "foreground_native_reads": 1143.3333333333333,
+            "hit_rate": 0.14421157684630737
+          },
+          "literal": {
+            "candidate_brier": 0.0680894638876033,
+            "foreground_native_bytes": 22803499.0,
+            "foreground_native_reads": 1146.0,
+            "hit_rate": 0.14221556886227546
+          },
+          "lru": {
+            "candidate_brier": null,
+            "foreground_native_bytes": 22509372.0,
+            "foreground_native_reads": 1120.0,
+            "hit_rate": 0.16167664670658682
+          },
+          "recent_frequency": {
+            "candidate_brier": null,
+            "foreground_native_bytes": 22828533.0,
+            "foreground_native_reads": 1141.0,
+            "hit_rate": 0.14595808383233533
+          },
+          "shuffle": {
+            "candidate_brier": 0.06789785766749094,
+            "foreground_native_bytes": 22704671.666666668,
+            "foreground_native_reads": 1142.3333333333335,
+            "hit_rate": 0.1449600798403194
+          },
+          "swap": {
+            "candidate_brier": 0.06781131316484444,
+            "foreground_native_bytes": 22912118.666666668,
+            "foreground_native_reads": 1148.3333333333335,
+            "hit_rate": 0.14046906187624753
+          },
+          "zero": {
+            "candidate_brier": 0.06818995149461521,
+            "foreground_native_bytes": 22692830.0,
+            "foreground_native_reads": 1142.0,
+            "hit_rate": 0.14520958083832336
+          }
+        },
+        "no_donor": 0,
+        "shape_matched": 512,
+        "tested_requests": 1336,
+        "weak_match": 0
+      },
+      "matched_only_byte_swap": {
+        "blocks": 43,
+        "gain": 0.0026551227222609912,
+        "lower": -0.003865766600263111,
+        "seeds": [
+          0.0066130396322767945,
+          0.0005217610871794653,
+          0.000830567447326714
+        ],
+        "upper": 0.010457858731935782
+      },
+      "strict": "FAIL"
+    }
+  },
+  "behavior_joint": "FAIL",
+  "fidelity": {
+    "requests": {
+      "all_cells": 42060,
+      "anchors": 426,
+      "at_truth_cap_four": 366,
+      "bytes_vs_legacy": {
+        "blocks": 36,
+        "gain": -0.0012325138290965186,
+        "lower": -0.005601491149692108,
+        "seeds": [
+          -0.005279647342033593,
+          -0.000775762024020369,
+          0.0023578678787644063
+        ],
+        "upper": 0.0029639170095295247
+      },
+      "count_vs_legacy": {
+        "blocks": 36,
+        "gain": -0.0008210180623973727,
+        "lower": -0.004668534080298786,
+        "seeds": [
+          -0.0024630541871921183,
+          0.0,
+          0.0
+        ],
+        "upper": 0.0027378976681387297
+      },
+      "counter_false_positive": 820,
+      "counter_mae": 0.05927246790299572,
+      "exact_counts_same_frozen_head_diagnostic": {
+        "foreground_bytes": 3797056.0,
+        "hit_rate": 0.32019704433497537
+      },
+      "gate": "PASS",
+      "legacy_candidate_brier": 0.06065085085902371,
+      "legacy_false_positive": 2490,
+      "legacy_foreground_bytes": 3798931.6666666665,
+      "legacy_hit_rate": 0.32019704433497537,
+      "legacy_mae": 0.18490252020922493,
+      "paired_absolute_gain": {
+        "blocks": 36,
+        "gain": 0.1256300523062292,
+        "lower": 0.10034563036051256,
+        "seeds": [
+          0.12047075606276747,
+          0.14757489300998575,
+          0.10884450784593439
+        ],
+        "upper": 0.1535682290846586
+      },
+      "relative_improvement": 0.6794393725086795,
+      "truth_absent": 30528
+    },
+    "werkzeug": {
+      "all_cells": 65184,
+      "anchors": 512,
+      "at_truth_cap_four": 675,
+      "bytes_vs_legacy": {
+        "blocks": 43,
+        "gain": -0.0011682854348670287,
+        "lower": -0.005671098550064836,
+        "seeds": [
+          0.0010606553787038608,
+          -0.003882572726994366,
+          -0.0006829389563105804
+        ],
+        "upper": 0.0030225413744326786
+      },
+      "count_vs_legacy": {
+        "blocks": 43,
+        "gain": -0.0027445109780439123,
+        "lower": -0.006756899545361084,
+        "seeds": [
+          -0.0014970059880239522,
+          -0.005239520958083832,
+          -0.0014970059880239522
+        ],
+        "upper": 0.000815734096345411
+      },
+      "counter_false_positive": 6250,
+      "counter_mae": 0.24378681885125184,
+      "exact_counts_same_frozen_head_diagnostic": {
+        "foreground_bytes": 22832552.0,
+        "hit_rate": 0.1407185628742515
+      },
+      "gate": "PASS",
+      "legacy_candidate_brier": 0.06776652450204909,
+      "legacy_false_positive": 9635,
+      "legacy_foreground_bytes": 22790497.666666664,
+      "legacy_hit_rate": 0.14396207584830337,
+      "legacy_mae": 0.5132701276386843,
+      "paired_absolute_gain": {
+        "blocks": 43,
+        "gain": 0.26948330878743254,
+        "lower": 0.2425323862039502,
+        "seeds": [
+          0.2854841678939617,
+          0.27195324005891014,
+          0.2510125184094256
+        ],
+        "upper": 0.29631227887750805
+      },
+      "relative_improvement": 0.5250321307947514,
+      "truth_absent": 42480
+    }
+  },
+  "fidelity_joint": "PASS",
+  "maximum_numeric_error": 2.384185791015625e-07,
+  "native_counts": {
+    "foreground_bytes": 919040717,
+    "foreground_reads": 47706,
+    "hits": 9780,
+    "warm_bytes": 651997644,
+    "warm_reads": 26751
+  },
+  "num_verified_objects": 3059,
+  "num_verified_sizes": 2634,
+  "persistent_state_bytes": 64,
+  "scope": {
+    "D0_D7": "NOT_RUN",
+    "PS06": "NOT_RUN",
+    "production": "NOT_RUN"
+  },
+  "shadow_batches": 90,
+  "snapshot_bytes": 14336
+}

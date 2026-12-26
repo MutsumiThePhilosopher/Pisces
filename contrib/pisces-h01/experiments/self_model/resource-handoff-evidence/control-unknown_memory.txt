@@ -1,0 +1,8 @@
+test_unknown_memory (experiments.self_model.resource_handoff_trials.ResourceHandoff.test_unknown_memory) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 22.033s
+
+OK
+Reaped 10 adopted children
+elapsed=22.670 user=15.247 sys=4.933

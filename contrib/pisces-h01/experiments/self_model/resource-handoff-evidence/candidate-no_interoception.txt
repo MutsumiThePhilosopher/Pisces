@@ -1,0 +1,8 @@
+test_no_interoception (experiments.self_model.resource_handoff_trials.ResourceHandoff.test_no_interoception) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 31.757s
+
+OK
+Reaped 9 adopted children
+elapsed=32.565 user=15.888 sys=5.177

@@ -1,0 +1,26 @@
+{
+  "arms": {
+    "full": {
+      "handoff": false,
+      "samples": true,
+      "work": false
+    },
+    "no_broadcast": {
+      "handoff": true,
+      "samples": true,
+      "work": true
+    },
+    "no_interoception": {
+      "handoff": true,
+      "samples": true,
+      "work": true
+    },
+    "unknown_memory": {
+      "handoff": true,
+      "samples": true,
+      "unknown": true,
+      "work": true
+    }
+  },
+  "status": "FAIL"
+}

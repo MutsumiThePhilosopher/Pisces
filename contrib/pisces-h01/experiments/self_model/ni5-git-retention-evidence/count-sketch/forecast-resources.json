@@ -1,0 +1,10 @@
+{
+  "cpu_s": 40.714173,
+  "external_models": 0,
+  "gpu": false,
+  "host_peak_kib": 82596,
+  "n_closed": 90,
+  "shadow_working_bytes": 14336,
+  "wall_s": 39.81364061200293,
+  "worker_peak_kib": 82596
+}

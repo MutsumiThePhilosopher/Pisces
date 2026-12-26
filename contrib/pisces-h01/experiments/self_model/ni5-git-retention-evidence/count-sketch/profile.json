@@ -1,0 +1,48 @@
+{
+  "requests": {
+    "counter_decode": {
+      "cpu_ns_median": 256510.0,
+      "python_traced_peak_b": 233960,
+      "runs": 50
+    },
+    "counter_encode": {
+      "cpu_ns_median": 10006779,
+      "python_traced_peak_b": 16008,
+      "runs": 15
+    },
+    "legacy_decode": {
+      "cpu_ns_median": 3271835.0,
+      "python_traced_peak_b": 74794,
+      "runs": 50
+    },
+    "legacy_encode": {
+      "cpu_ns_median": 12165863,
+      "python_traced_peak_b": 16857,
+      "runs": 15
+    },
+    "rows": 32
+  },
+  "werkzeug": {
+    "counter_decode": {
+      "cpu_ns_median": 184088.0,
+      "python_traced_peak_b": 233960,
+      "runs": 50
+    },
+    "counter_encode": {
+      "cpu_ns_median": 17399069,
+      "python_traced_peak_b": 23768,
+      "runs": 15
+    },
+    "legacy_decode": {
+      "cpu_ns_median": 978321.5,
+      "python_traced_peak_b": 74794,
+      "runs": 50
+    },
+    "legacy_encode": {
+      "cpu_ns_median": 82562193,
+      "python_traced_peak_b": 24273,
+      "runs": 15
+    },
+    "rows": 32
+  }
+}
