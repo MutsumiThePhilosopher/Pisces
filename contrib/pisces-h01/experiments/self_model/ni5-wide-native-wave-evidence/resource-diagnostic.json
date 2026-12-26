@@ -1,0 +1,18 @@
+{
+  "pack_cpu_ns": {
+    "max": 31328316,
+    "median": 3450832.0
+  },
+  "peak_child_raw_buffer": {
+    "max": 155574,
+    "median": 111685.0
+  },
+  "peak_parent_buffers": {
+    "max": 188139,
+    "median": 45946.5
+  },
+  "unpack_cpu_ns": {
+    "max": 9052878,
+    "median": 1326624.0
+  }
+}

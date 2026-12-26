@@ -1,0 +1,22 @@
+{
+  "packages": {
+    "correct": {
+      "binary_observations": 29160,
+      "brier": 0.1303658666337583
+    },
+    "zero": {
+      "binary_observations": 29160,
+      "brier": 0.23114897855853975
+    }
+  },
+  "stdlib": {
+    "correct": {
+      "binary_observations": 4050,
+      "brier": 0.12041283708996935
+    },
+    "zero": {
+      "binary_observations": 4050,
+      "brier": 0.23156667381127813
+    }
+  }
+}

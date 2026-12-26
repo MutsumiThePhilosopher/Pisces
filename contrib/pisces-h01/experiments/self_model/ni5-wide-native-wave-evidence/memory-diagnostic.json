@@ -1,0 +1,18 @@
+{
+  "packages": {
+    "action_entries": 96,
+    "output_bytes": 49152,
+    "probe_entries": 24,
+    "query_bytes": 88320,
+    "readout_extra_peak_tracemalloc_bytes": 655120,
+    "state_bytes": 7168
+  },
+  "stdlib": {
+    "action_entries": 34,
+    "output_bytes": 49152,
+    "probe_entries": 24,
+    "query_bytes": 88320,
+    "readout_extra_peak_tracemalloc_bytes": 655120,
+    "state_bytes": 7168
+  }
+}

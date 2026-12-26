@@ -1,0 +1,364 @@
+{
+  "child_executions": 5526,
+  "unique_wave_physical_totals": {
+    "combined_bytes": 2509487585,
+    "combined_reads": 135625,
+    "foreground_bytes": 2312558528,
+    "foreground_reads": 94076,
+    "prewarm_bytes": 196929057,
+    "prewarm_reads": 41549
+  },
+  "unique_waves": 1842,
+  "worlds": {
+    "packages": {
+      "combined_gain_percent_vs_empty": {
+        "combined_bytes": 5.299065366922179,
+        "combined_reads": 14.387721054387722
+      },
+      "per_axis_best_zero": {
+        "combined_bytes": "zero_16000",
+        "combined_reads": "zero",
+        "foreground_bytes": "zero_bytes",
+        "foreground_reads": "zero_16000",
+        "prewarm_bytes": "zero_count",
+        "prewarm_reads": "zero_bytes"
+      },
+      "strongest_zero_gain_points": {
+        "combined_bytes": 5.29489733529348,
+        "combined_reads": 14.02736069402736,
+        "foreground_bytes": -0.7903094136950497,
+        "foreground_reads": 7.434100767434101
+      },
+      "totals": {
+        "correct": {
+          "combined_bytes": 252950457,
+          "combined_reads": 12829,
+          "foreground_bytes": 238529168,
+          "foreground_reads": 8012,
+          "prewarm_bytes": 14421289,
+          "prewarm_reads": 4817
+        },
+        "disjoint": {
+          "combined_bytes": 274262701,
+          "combined_reads": 15962,
+          "foreground_bytes": 259779344,
+          "foreground_reads": 11139,
+          "prewarm_bytes": 14483357,
+          "prewarm_reads": 4823
+        },
+        "empty": {
+          "combined_bytes": 267104499,
+          "combined_reads": 14985,
+          "foreground_bytes": 267104499,
+          "foreground_reads": 14985,
+          "prewarm_bytes": 0,
+          "prewarm_reads": 0
+        },
+        "fixed_count_balance": {
+          "combined_bytes": 238060720,
+          "combined_reads": 11403,
+          "foreground_bytes": 218007646,
+          "foreground_reads": 8926,
+          "prewarm_bytes": 20053074,
+          "prewarm_reads": 2477
+        },
+        "frozen": {
+          "combined_bytes": 252703261,
+          "combined_reads": 12785,
+          "foreground_bytes": 238151352,
+          "foreground_reads": 8052,
+          "prewarm_bytes": 14551909,
+          "prewarm_reads": 4733
+        },
+        "legacy24": {
+          "combined_bytes": 235945955,
+          "combined_reads": 13986,
+          "foreground_bytes": 214559687,
+          "foreground_reads": 13269,
+          "prewarm_bytes": 21386268,
+          "prewarm_reads": 717
+        },
+        "literal": {
+          "combined_bytes": 251184050,
+          "combined_reads": 12443,
+          "foreground_bytes": 236555316,
+          "foreground_reads": 7920,
+          "prewarm_bytes": 14628734,
+          "prewarm_reads": 4523
+        },
+        "shuffle": {
+          "combined_bytes": 267566845,
+          "combined_reads": 14932,
+          "foreground_bytes": 253456586,
+          "foreground_reads": 9788,
+          "prewarm_bytes": 14110259,
+          "prewarm_reads": 5144
+        },
+        "solo": {
+          "combined_bytes": 247143881,
+          "combined_reads": 12153,
+          "foreground_bytes": 231944486,
+          "foreground_reads": 8382,
+          "prewarm_bytes": 15199395,
+          "prewarm_reads": 3771
+        },
+        "swap": {
+          "combined_bytes": 263408405,
+          "combined_reads": 14419,
+          "foreground_bytes": 248841675,
+          "foreground_reads": 9542,
+          "prewarm_bytes": 14566730,
+          "prewarm_reads": 4877
+        },
+        "zero": {
+          "combined_bytes": 267121605,
+          "combined_reads": 14931,
+          "foreground_bytes": 251939370,
+          "foreground_reads": 9396,
+          "prewarm_bytes": 15182235,
+          "prewarm_reads": 5535
+        },
+        "zero_16000": {
+          "combined_bytes": 267093366,
+          "combined_reads": 14931,
+          "foreground_bytes": 254449671,
+          "foreground_reads": 9126,
+          "prewarm_bytes": 12643695,
+          "prewarm_reads": 5805
+        },
+        "zero_16000_unpriced": {
+          "combined_bytes": 267093366,
+          "combined_reads": 14931,
+          "foreground_bytes": 254449671,
+          "foreground_reads": 9126,
+          "prewarm_bytes": 12643695,
+          "prewarm_reads": 5805
+        },
+        "zero_adaptive": {
+          "combined_bytes": 267121605,
+          "combined_reads": 14931,
+          "foreground_bytes": 251939370,
+          "foreground_reads": 9396,
+          "prewarm_bytes": 15182235,
+          "prewarm_reads": 5535
+        },
+        "zero_bytes": {
+          "combined_bytes": 267571221,
+          "combined_reads": 14988,
+          "foreground_bytes": 236418216,
+          "foreground_reads": 14313,
+          "prewarm_bytes": 31153005,
+          "prewarm_reads": 675
+        },
+        "zero_bytes_unpriced": {
+          "combined_bytes": 267571221,
+          "combined_reads": 14988,
+          "foreground_bytes": 236418216,
+          "foreground_reads": 14313,
+          "prewarm_bytes": 31153005,
+          "prewarm_reads": 675
+        },
+        "zero_count": {
+          "combined_bytes": 267115365,
+          "combined_reads": 14934,
+          "foreground_bytes": 255143700,
+          "foreground_reads": 9129,
+          "prewarm_bytes": 11971665,
+          "prewarm_reads": 5805
+        },
+        "zero_count_unpriced": {
+          "combined_bytes": 267115365,
+          "combined_reads": 14934,
+          "foreground_bytes": 255143700,
+          "foreground_reads": 9129,
+          "prewarm_bytes": 11971665,
+          "prewarm_reads": 5805
+        },
+        "zero_unpriced": {
+          "combined_bytes": 267121605,
+          "combined_reads": 14931,
+          "foreground_bytes": 251939370,
+          "foreground_reads": 9396,
+          "prewarm_bytes": 15182235,
+          "prewarm_reads": 5535
+        }
+      },
+      "windows": 135
+    },
+    "stdlib": {
+      "combined_gain_percent_vs_empty": {
+        "combined_bytes": 17.220170445663555,
+        "combined_reads": 18.14086814086814
+      },
+      "per_axis_best_zero": {
+        "combined_bytes": "zero",
+        "combined_reads": "zero_bytes",
+        "foreground_bytes": "zero_bytes",
+        "foreground_reads": "zero_16000_unpriced",
+        "prewarm_bytes": "zero_count_unpriced",
+        "prewarm_reads": "zero_bytes_unpriced"
+      },
+      "strongest_zero_gain_points": {
+        "combined_bytes": 10.242455087225373,
+        "combined_reads": 11.568386568386568,
+        "foreground_bytes": 6.941482519715506,
+        "foreground_reads": 6.592956592956593
+      },
+      "totals": {
+        "correct": {
+          "combined_bytes": 68708958,
+          "combined_reads": 3998,
+          "foreground_bytes": 54907394,
+          "foreground_reads": 1676,
+          "prewarm_bytes": 13801564,
+          "prewarm_reads": 2322
+        },
+        "disjoint": {
+          "combined_bytes": 86491580,
+          "combined_reads": 5087,
+          "foreground_bytes": 72661533,
+          "foreground_reads": 2778,
+          "prewarm_bytes": 13830047,
+          "prewarm_reads": 2309
+        },
+        "empty": {
+          "combined_bytes": 83002053,
+          "combined_reads": 4884,
+          "foreground_bytes": 83002053,
+          "foreground_reads": 4884,
+          "prewarm_bytes": 0,
+          "prewarm_reads": 0
+        },
+        "fixed_count_balance": {
+          "combined_bytes": 64011270,
+          "combined_reads": 3146,
+          "foreground_bytes": 49976075,
+          "foreground_reads": 1857,
+          "prewarm_bytes": 14035195,
+          "prewarm_reads": 1289
+        },
+        "frozen": {
+          "combined_bytes": 69166623,
+          "combined_reads": 4010,
+          "foreground_bytes": 55334111,
+          "foreground_reads": 1692,
+          "prewarm_bytes": 13832512,
+          "prewarm_reads": 2318
+        },
+        "legacy24": {
+          "combined_bytes": 63318892,
+          "combined_reads": 3567,
+          "foreground_bytes": 48941695,
+          "foreground_reads": 2551,
+          "prewarm_bytes": 14377197,
+          "prewarm_reads": 1016
+        },
+        "literal": {
+          "combined_bytes": 69369097,
+          "combined_reads": 4051,
+          "foreground_bytes": 55699449,
+          "foreground_reads": 1699,
+          "prewarm_bytes": 13669648,
+          "prewarm_reads": 2352
+        },
+        "shuffle": {
+          "combined_bytes": 77889653,
+          "combined_reads": 4518,
+          "foreground_bytes": 64460401,
+          "foreground_reads": 2045,
+          "prewarm_bytes": 13429252,
+          "prewarm_reads": 2473
+        },
+        "solo": {
+          "combined_bytes": 65317710,
+          "combined_reads": 3589,
+          "foreground_bytes": 50921016,
+          "foreground_reads": 1811,
+          "prewarm_bytes": 14396694,
+          "prewarm_reads": 1778
+        },
+        "swap": {
+          "combined_bytes": 76185710,
+          "combined_reads": 4401,
+          "foreground_bytes": 62381795,
+          "foreground_reads": 2084,
+          "prewarm_bytes": 13803915,
+          "prewarm_reads": 2317
+        },
+        "zero": {
+          "combined_bytes": 77210406,
+          "combined_reads": 4587,
+          "foreground_bytes": 63864306,
+          "foreground_reads": 2157,
+          "prewarm_bytes": 13346100,
+          "prewarm_reads": 2430
+        },
+        "zero_16000": {
+          "combined_bytes": 77210406,
+          "combined_reads": 4587,
+          "foreground_bytes": 63864306,
+          "foreground_reads": 2157,
+          "prewarm_bytes": 13346100,
+          "prewarm_reads": 2430
+        },
+        "zero_16000_unpriced": {
+          "combined_bytes": 81444723,
+          "combined_reads": 4698,
+          "foreground_bytes": 68828433,
+          "foreground_reads": 1998,
+          "prewarm_bytes": 12616290,
+          "prewarm_reads": 2700
+        },
+        "zero_adaptive": {
+          "combined_bytes": 77210406,
+          "combined_reads": 4587,
+          "foreground_bytes": 63864306,
+          "foreground_reads": 2157,
+          "prewarm_bytes": 13346100,
+          "prewarm_reads": 2430
+        },
+        "zero_bytes": {
+          "combined_bytes": 77510622,
+          "combined_reads": 4563,
+          "foreground_bytes": 60668967,
+          "foreground_reads": 3753,
+          "prewarm_bytes": 16841655,
+          "prewarm_reads": 810
+        },
+        "zero_bytes_unpriced": {
+          "combined_bytes": 77960679,
+          "combined_reads": 4680,
+          "foreground_bytes": 60782739,
+          "foreground_reads": 4005,
+          "prewarm_bytes": 17177940,
+          "prewarm_reads": 675
+        },
+        "zero_count": {
+          "combined_bytes": 77210406,
+          "combined_reads": 4587,
+          "foreground_bytes": 64840761,
+          "foreground_reads": 2157,
+          "prewarm_bytes": 12369645,
+          "prewarm_reads": 2430
+        },
+        "zero_count_unpriced": {
+          "combined_bytes": 81444723,
+          "combined_reads": 4698,
+          "foreground_bytes": 70307358,
+          "foreground_reads": 1998,
+          "prewarm_bytes": 11137365,
+          "prewarm_reads": 2700
+        },
+        "zero_unpriced": {
+          "combined_bytes": 77210406,
+          "combined_reads": 4587,
+          "foreground_bytes": 63864306,
+          "foreground_reads": 2157,
+          "prewarm_bytes": 13346100,
+          "prewarm_reads": 2430
+        }
+      },
+      "windows": 135
+    }
+  }
+}

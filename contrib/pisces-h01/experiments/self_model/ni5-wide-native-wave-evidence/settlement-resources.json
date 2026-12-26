@@ -1,0 +1,11 @@
+{
+  "cpu_s": 751.387759,
+  "external_models": 0,
+  "gpu": false,
+  "host_peak_kib": 79852,
+  "native_workloads": 1842,
+  "paired_windows": 270,
+  "physical_budget": 32768,
+  "wall_s": 191.61375664200023,
+  "worker_peak_kib": 79852
+}

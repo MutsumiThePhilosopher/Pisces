@@ -1,0 +1,9 @@
+{
+  "actual_workloads": 204,
+  "cpu_s": 34.224396999999996,
+  "external_models": 0,
+  "gpu": false,
+  "host_peak_kib": 64188,
+  "wall_s": 8.90892015999998,
+  "worker_peak_kib": 64188
+}
