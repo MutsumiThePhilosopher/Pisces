@@ -1,0 +1,19 @@
+{
+  "source_release": "28d59e85c38727f929f09966326a8a07fb6ebe86",
+  "source": "First continuous real Flash arm, exactly 180 admitted requests",
+  "role": "monolith",
+  "provider": "deepseek",
+  "model": "deepseek-flash",
+  "mode": "tools",
+  "effort": "max",
+  "receive": 4096,
+  "calls": 180,
+  "warmup_calls": 4,
+  "windows": 4,
+  "history": 4,
+  "minimum_mae_gain": 100,
+  "minimum_winning_windows": 3,
+  "high_usage_fraction": 0.75,
+  "controls": ["fixed_half_ceiling", "freeze_first_four", "last_observation"],
+  "promotion_rule": "Offline score only. Comparison against fixed and frozen controls does not change scheduling."
+}
