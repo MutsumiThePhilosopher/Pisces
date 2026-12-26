@@ -7,6 +7,7 @@
 <title>Pisces · 观测站</title>
 <link rel="icon" href="/fish.svg" type="image/svg+xml">
 <link rel="stylesheet" href="/eye.css">
+<script defer src="/autonomy.js"></script>
 <script defer src="/eye.js"></script>
 </head>
 <body>
@@ -34,6 +35,28 @@
       <button id="copy" class="soft">复制指纹</button></div>
       <button id="access">重新连接</button>
       <p class="muted" id="gateHint">仅本人访问 · 只读</p>
+    </div>
+  </section>
+  <section id="autonomy-view" class="panel autonomy-view" aria-labelledby="autonomy-title" hidden>
+    <div class="heading autonomy-heading">
+      <h2 id="autonomy-title">隔离实验 · 模型正在看什么</h2>
+      <span id="autonomy-phase" class="pill" role="status"></span>
+    </div>
+    <div class="autonomy-grid">
+      <div class="autonomy-input">
+        <div class="heading"><h3>最近一次实际呈现</h3><time id="autonomy-input-time"></time></div>
+        <p id="autonomy-input-message" class="autonomy-caption"></p>
+        <p id="autonomy-sources" class="autonomy-source"></p>
+      </div>
+      <div class="autonomy-readout">
+        <h3>这个时段的记录</h3>
+        <dl id="autonomy-counts"></dl>
+        <p id="autonomy-action" class="muted"></p>
+      </div>
+    </div>
+    <div class="autonomy-tail">
+      <h3>最近的递送与结果</h3>
+      <ol id="autonomy-events"></ol>
     </div>
   </section>
   <div id="board" hidden>

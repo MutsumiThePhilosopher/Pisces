@@ -130,6 +130,7 @@ $("vendorFollow").onclick=()=>{
   if(item)vendorOpen(item,true);
 };
 function mask(title,text,button,pair=false){
+  paintAutonomy(null);
   clearEntry();follow=true;
   $("board").hidden=$("hide").hidden=true;
   current=null;
@@ -586,6 +587,11 @@ function feed(s){
   $("more").hidden=shown>=selected.length;
 }
 function paint(s){
+  const standalone=paintAutonomy(s.autonomy)&&s.status==="empty";
+  if(standalone){
+    current=s;lastFetch=Date.now();$("lock").hidden=$("board").hidden=true;
+    $("hide").hidden=false;set("sync","刚刚同步");return;
+  }
   if(s.status==="empty"){mask("还没有运行记录","等待第一个授权时段。","检查状态");return;}
   const old=current;current=s;lastFetch=Date.now();
   $("board").hidden=$("hide").hidden=false;$("banner").hidden=true;$("lock").hidden=true;
@@ -629,7 +635,7 @@ async function refresh(manual=false){
     const res=await readPulse(abort.signal);
     if(!res.ok)throw Error("connection");
     const data=await res.json();
-    if(before===epoch){paint(data);delay=data.active?3000:15000;}
+    if(before===epoch){paint(data);delay=data.active||data.autonomy?3000:15000;}
   }catch(e){
     if(before===epoch)handleError(e);
     if(["pair","key","route"].includes(e.message))delay=0;

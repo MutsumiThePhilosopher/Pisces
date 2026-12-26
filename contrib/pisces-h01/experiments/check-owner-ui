@@ -318,7 +318,23 @@ def run(folder,shots,binary):
             assert page.evaluate("document.body.scrollWidth<=innerWidth")
             if shots:
                 page.screenshot(path=str(shots/"v2-reviewed-390.png"),full_page=True)
+            at=live["now"]*1000
+            view=dict(phase="activity",delivered=3,finished=2,failed=1,care_concern_selections=0,
+                      input=dict(at=at,sources=dict(desktop=0,paired=0,other=0,unknown=0)),
+                      recent=[dict(kind="input",at=at,count=0)])
+            current[0]=json.dumps(dict(status="empty",autonomy=view)).encode()
+            page.click("#reload")
+            page.wait_for_selector("#autonomy-view:visible")
+            assert "私聊 0" in page.locator("#autonomy-sources").inner_text()
+            assert "没有桌面输入" in page.locator("#autonomy-input-message").inner_text()
+            assert not page.locator("#board").is_visible() and not page.locator("#lock").is_visible()
+            for w in (320,390,1280):
+                page.set_viewport_size(dict(width=w,height=844))
+                assert page.evaluate("document.body.scrollWidth<=innerWidth"),w
             page.click("#hide")
+            assert not page.locator("#autonomy-view").is_visible()
+            assert not page.locator("#autonomy-counts *").count()
+            assert not page.locator("#autonomy-events *").count()
             assert not page.locator("#calls *").count()
             assert "分段到达" not in page.content()
             page.reload()
@@ -355,7 +371,7 @@ def run(folder,shots,binary):
             page.wait_for_selector("#finger:visible")
             assert "渡口" not in page.content() and not errors and set(seen)=={200,401},(errors,seen)
             print(json.dumps(dict(chromium=browser.version,paired=True,denied=True,reloaded=True,live=True,
-                  foreground=True,manual_lock=True,stream_frames=len(attachments),
+                  foreground=True,manual_lock=True,autonomy_projection=True,stream_frames=len(attachments),
                   widths=[320,360,390,430,768,1280],filters=4,literal_markup=True,revoked=True,
                   interrupted=True,stopped=True,continuity=True,stale=True,archive_states=5,providers=2,combined_budget=True,prior_attachment=True,
                   refusal_binding=True,role_limits=True)))

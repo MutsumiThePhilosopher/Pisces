@@ -21,7 +21,8 @@ from cryptography.hazmat.primitives.asymmetric import ec, utils
 
 STATIC = Path(__file__).resolve().parent/"static"
 ASSETS = {"/": ("index.html","text/html"), "/eye.css":("eye.css","text/css"),
-          "/eye.js":("eye.js","text/javascript"), "/fish.svg":("fish.svg","image/svg+xml")}
+          "/eye.js":("eye.js","text/javascript"), "/fish.svg":("fish.svg","image/svg+xml"),
+          "/autonomy.js":("autonomy.js","text/javascript")}
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; "
        "connect-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'; object-src 'none'")
 PREFIX = b"pisces-pulse/v1\n"

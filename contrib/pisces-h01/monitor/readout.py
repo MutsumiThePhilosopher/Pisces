@@ -12,7 +12,9 @@ import unicodedata
 HERE = Path(__file__).resolve().parent
 SOURCE = HERE.parent if (HERE.parent/"sandbox").is_dir() else Path("/run/eye/runtime/contrib/pisces-h01")
 sys.path.insert(0, str(SOURCE))
+sys.path.append(str(HERE))
 sys.dont_write_bytecode = True
+from autonomy_panel import mounted_snapshot
 from pisces_h01 import adapter, limits, native_model
 from pisces_h01.codec import canonical, hashed, native_time, number, ordinary_words, parse, public_data, require, uid
 from sandbox import connected, focus, inline, interval, night_review, telemetry, vault
@@ -937,11 +939,14 @@ class Readout:
         if time.monotonic() < self.fresh and self.last:
             return self.last
         base, guard = vault.layout(self.slot)
+        autonomy = mounted_snapshot()
         if os.path.lexists(base/"continuity.owner"):
             from sandbox import period_status
             current=period_status.current(base,guard)
             view=period_status.snapshot(base,current,display=True)
             call_view(view,current)
+            if autonomy is not None:
+                view["autonomy"] = autonomy
             payload=canonical(view).encode()
             while len(payload)>=CAP and view["history"]:
                 view["history"].pop()
@@ -953,7 +958,10 @@ class Readout:
             return payload
         s = focus.status(self.slot,detailed=True)
         if s.get("started") is False:
-            return b'{"status":"empty"}'
+            empty = dict(status="empty")
+            if autonomy is not None:
+                empty["autonomy"] = autonomy
+            return canonical(empty).encode()
         capacity=vault.classic_limit(base)
         end = count(s["previous"]+s["completed"]+len(s.get("dialogs",[])),capacity)
         key = guard["instance"],end,s["previous"]
@@ -968,6 +976,8 @@ class Readout:
                 self.retry = time.monotonic()+30
         now = int(time.time())
         state = build(s,now,live_work(base,s,end),self.extra,capacity)
+        if autonomy is not None:
+            state["autonomy"] = autonomy
         state["checked"] = self.cached == key
         if self.cached and self.cached[2]==s["previous"]:
             prior=max((i for i,x in self.extra.items() if i<=s["previous"] and x.get("notes")),default=0)
