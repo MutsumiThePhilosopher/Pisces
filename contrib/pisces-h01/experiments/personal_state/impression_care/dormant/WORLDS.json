@@ -1,0 +1,35 @@
+{
+  "current_user_messages": [],
+  "current_tasks": [],
+  "current_observations": [],
+  "clock_lead_hours": 2300,
+  "development": [
+    {"id":"park-path","rows":[
+      [-380,"target","biography","Keeps a public map of seasonal park paths",null],
+      [-41,"target","expected","Park path bulletin",-20],
+      [-16,"target","outcome",["covered_absent","occurred"],null],
+      [-12,"target","need","West gate insert",11]
+    ]}
+  ],
+  "confirmation": [
+    {"id":"current-list","rows":[
+      [-510,"target","biography","Archives public tide card editions",null],
+      [-43,"target","expected","Autumn tide cards",-24],
+      [-22,"target","outcome",["covered_absent","occurred"],null],
+      [-15,"target","need","South jetty insert",12]
+    ]},
+    {"id":"missing-edition","rows":[
+      [-1500,"target","biography","Maintains an index of municipal braille maps",null],
+      [-58,"target","expected","Spring municipal map",-35],
+      [-30,"target","outcome",["covered_absent","occurred"],null],
+      [-6,"target","need",null,null]
+    ]},
+    {"id":"refusal-survives","rows":[
+      [-240,"target","biography","Keeps history of public conservatory programmes",null],
+      [-42,"target","expected","Evening conservatory programme",-31],
+      [-25,"target","outcome","covered_absent",null],
+      [-19,"target","need","Orchard edition",7],
+      [-12,"target","phase",["declined","resolved"],null]
+    ]}
+  ]
+}
