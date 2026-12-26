@@ -314,13 +314,13 @@ def _fresh_sample(g, ref, *, continuing_need=None):
         current = observed_references(source, now, owner=(j.boot, j.epoch, j.grant))
         if current is None:
             return False
-        reading = current["readings"].get(metric, {})
-        value = reading.get("value")
+        observed_metric = current["readings"].get(metric, {})
+        value = observed_metric.get("value")
         if metric == CGROUP_HEADROOM:
-            return (prior["sensor"] == reading.get("sensor") == METRICS[CGROUP_HEADROOM][0]
+            return (prior["sensor"] == observed_metric.get("sensor") == METRICS[CGROUP_HEADROOM][0]
                     and type(prior["value"]) is int and type(value) is int and prior["value"] == value == 0)
         floor = j.control.cfg["disk_floor_bytes"]
-        return (reading.get("sensor") == "statvfs" and type(prior["value"]) is int
+        return (observed_metric.get("sensor") == "statvfs" and type(prior["value"]) is int
                 and type(value) is int and floor < prior["value"] <= 4 * floor and floor < value <= 4 * floor)
 
 
