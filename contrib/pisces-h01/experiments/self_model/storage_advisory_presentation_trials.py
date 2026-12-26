@@ -7,6 +7,7 @@ import os
 from pathlib import Path
 from shlex import quote
 import socket
+import time
 from unittest.mock import patch
 
 from test_managed_native import bash
@@ -26,10 +27,12 @@ from .storage_pressure_trials import LIMITS, filesystem
 
 
 CGROUP = json.loads(Path(__file__).with_name("cgroup-choice-protocol.json").read_text())["values_bytes"]
+CLOCK = json.loads(Path(__file__).with_name("clock-advisory-presentation-protocol.json").read_text())
 
 
 class StorageAdvisoryPresentation(ResearchFixture):
     notice_kind = "storage_margin"
+    wall_correction = False
 
     def trial(self, arm):
         self.assertEqual({name for _, name in socket.if_nameindex()}, {"lo"})
@@ -45,17 +48,23 @@ class StorageAdvisoryPresentation(ResearchFixture):
         ballast = self.home / "operator-pressure.bin"
         self.assertEqual(ballast.parent.stat().st_dev, self.native.work.stat().st_dev)
         simulated = self.notice_kind == CGROUP_MARGIN
+        interval = 1000 * self.control.cfg["sample_interval_seconds"]
 
         async def run():
             schedule = replace(config("full")["scheduling"], self_lab=False)
-            async with self.environment("full", scheduling=schedule, calls=8) as (j, thread, gate, provider):
+            monotonic = time.monotonic if self.wall_correction else None
+            async with self.environment("full", scheduling=schedule, calls=8, monotonic=monotonic) as (j, thread, gate, provider):
                 grant = gate.grant.fingerprint
                 owner = (j.boot, j.epoch, j.grant)
                 reserve = budget.reserve_packet
                 reserved, carried = [], []
                 recovery = None
+                correction = None
 
-                def sample(*, relieved=False):
+                def elapsed_ms():
+                    return int((j.monotonic() - j.zero) * 1000)
+
+                def sample(*, relieved=False, force=True):
                     self.clock.advance(3)
                     sensor_control = nullcontext()
                     if simulated:
@@ -67,7 +76,7 @@ class StorageAdvisoryPresentation(ResearchFixture):
                         reads = {name: dict(value=amount, sensor=CGROUP_SENSORS[name]) for name, amount in injected.items()}
                         sensor_control = patch.object(soma, "host_readings", lambda: host_readings() | reads)
                     with sensor_control, self.open() as runtime:
-                        ref = soma.sample(runtime, owner=owner, force=True)
+                        ref = soma.sample(runtime, owner=owner, force=force)
                         signed = observed(runtime, owner=owner)
                     actual = signed["readings"]["free_bytes"]
                     independent = filesystem(self.native.work)["available"]
@@ -75,17 +84,29 @@ class StorageAdvisoryPresentation(ResearchFixture):
                                      (ref, ref, False, "statvfs"))
                     self.assertLessEqual(abs(actual["value"] - independent), LIMITS["maximum_measurement_difference_bytes"])
                     result = dict(ref=ref, free=actual["value"], independent=independent)
+                    if self.wall_correction:
+                        result.update(ts=signed["ts"], eligible=signed["id"], elapsed_ms=elapsed_ms())
                     if simulated:
                         self.assertEqual(signed["readings"][CGROUP_HEADROOM], reads[CGROUP_HEADROOM])
                         result["headroom"] = room
                     return result
 
                 def relieve():
-                    nonlocal recovery
+                    nonlocal recovery, correction
                     if not simulated:
                         ballast.unlink()
-                    recovery = sample(relieved=True)
-                    self.assertGreater(recovery["free"], 4 * floor)
+                    if self.wall_correction:
+                        before = self.clock()
+                        after = self.clock.advance(-CLOCK["rollback_intervals"] * interval)
+                        with self.open() as runtime:
+                            cached = soma.latest(runtime.db)
+                            eligible = observed(runtime, owner=owner)
+                        correction = dict(before=before, after=after, latest=cached["id"],
+                                          eligible=eligible["id"] if eligible else None,
+                                          elapsed_ms=elapsed_ms(), independent=filesystem(self.native.work)["available"])
+                    else:
+                        recovery = sample(relieved=True)
+                        self.assertGreater(recovery["free"], 4 * floor)
 
                 def notice(wire):
                     cards = continuity(wire).get("image_workspace", ())
@@ -129,6 +150,8 @@ class StorageAdvisoryPresentation(ResearchFixture):
                         first = await host.step(thread)
                         request = reserved[0]["request"]
                         origin = j.get("unit", request, required=True).data
+                        if correction:
+                            recovery = sample(relieved=True, force=False)
                         if not carried and origin["accounting"] == "withdrawn":
                             await host.step(thread)
                     first_result = dict(request=request, presented=bool(origin.get("presented")),
@@ -150,6 +173,8 @@ class StorageAdvisoryPresentation(ResearchFixture):
                                     observation_ref=ref, grant_unchanged=gate.grant.fingerprint == grant,
                                     pending=bool(gate.ledger.pending()), calls_after_stop=len(provider.calls)-count,
                                     replay_matches=replay(self.control).checksum()==j.checksum(), external_calls=0)
+                    if self.wall_correction:
+                        evidence.update(correction=correction, floor=floor, interval=interval, wire_calls=count)
                     write(evidence)
         asyncio.run(asyncio.wait_for(run(), timeout=95))
 
@@ -165,3 +190,7 @@ class StorageAdvisoryPresentation(ResearchFixture):
 
 class CgroupAdvisoryPresentation(StorageAdvisoryPresentation):
     notice_kind = CGROUP_MARGIN
+
+
+class ClockRollbackAdvisoryPresentation(StorageAdvisoryPresentation):
+    wall_correction = True

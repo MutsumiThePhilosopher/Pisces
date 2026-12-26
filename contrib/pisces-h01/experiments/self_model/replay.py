@@ -63,9 +63,9 @@ def config(arm):
 
 
 class ResearchFixture(AsyncCase):
-    def environment(self, arm, **kwargs):
+    def environment(self, arm, *, monotonic=None, **kwargs):
         self.clock.t = millis()
-        clock = dict(now=self.clock, monotonic=lambda: self.clock() / 1000)
+        clock = dict(now=self.clock, monotonic=monotonic or (lambda: self.clock() / 1000))
         return self.env(journal=Journal(self.control, clock=self.clock, monotonic=clock["monotonic"]),
                         clock=clock, duration=180_000, rounds=8, rest_ms=0, **(config(arm) | kwargs))
 
