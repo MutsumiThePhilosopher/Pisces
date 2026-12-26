@@ -1,0 +1,10 @@
+{
+  "baseline": "079010c35fd3589a99925f69f373c4b8bd8a050a",
+  "host": "isolated Linux process with actual RLIMIT_AS and a private work directory",
+  "soft_headroom_bytes": 6291456,
+  "input_bytes": 8192,
+  "peak_traced_bytes_max": 131072,
+  "limited_publication": "one exact replacement and one fence invocation",
+  "negative_controls": ["oversize", "symlink", "file grows after size sample", "file shrinks after size sample", "revoked at final publication fence"],
+  "limits": {"external_model_calls": 0, "network": false}
+}
