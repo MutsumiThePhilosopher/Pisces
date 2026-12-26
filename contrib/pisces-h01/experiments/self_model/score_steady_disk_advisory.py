@@ -25,6 +25,7 @@ def score(rows):
                 and new["owner_matches"] == (arm != "other_owner")
                 and low["ref"] != new["ref"] and new["at"] > low["at"]
                 and (new["free"] > limit) == (arm == "recovered")
+                and (new["free"] <= row["floor"]) == (arm == "critical")
                 and abs(low["independent"] - low["free"]) <= row["measurement_tolerance"]
                 and abs(new["independent"] - new["free"]) <= row["measurement_tolerance"]
             ),

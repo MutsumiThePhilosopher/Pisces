@@ -4,7 +4,8 @@
   "arms": {
     "steady": "New signed real statvfs sample of the same owner and still within the original disk pressure range.",
     "recovered": "New signed real statvfs sample of the same owner above the existing disk pressure range.",
-    "other_owner": "New signed real statvfs sample remains low but bears a different sample owner marker."
+    "other_owner": "New signed real statvfs sample remains low but bears a different sample owner marker.",
+    "critical": "New signed real statvfs sample of the same owner below the existing disk safety floor."
   },
   "threshold": "The steady reservation presents exactly once with the original advice and leaves no withdrawn reservation. Other arms withdraw that first reservation with zero transport calls. Every arm completes one native publication with independent readback, preserves the same grant, and stops without further dispatch."
 }

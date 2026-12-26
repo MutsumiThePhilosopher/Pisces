@@ -113,6 +113,12 @@ class AdvisoryFixture(ResearchFixture):
                     if disk_refresh == "other_owner":
                         recovery = sample(sample_owner=(str(uuid4()), owner[1], owner[2]))
                         return
+                    if disk_refresh == "critical":
+                        additional = filesystem(self.native.work)["available"] - floor // 2
+                        with ballast.open("ab") as stream:
+                            os.posix_fallocate(stream.fileno(), ballast.stat().st_size, additional)
+                        recovery = sample()
+                        return
                     if not simulated:
                         ballast.unlink()
                     if self.wall_correction:
@@ -301,6 +307,9 @@ class SteadyDiskAdvisory(AdvisoryFixture):
 
     def test_other_owner(self):
         self.trial("superseded_before_send", disk_refresh="other_owner")
+
+    def test_critical(self):
+        self.trial("superseded_before_send", disk_refresh="critical")
 
 
 class ClockRollbackAdvisoryPresentation(StorageAdvisoryPresentation):
