@@ -1,0 +1,11 @@
+{
+  "after_trial_peak_micro_cny": 30474240,
+  "authorized_micro_cny": 40000000,
+  "next_trial_cap_micro_cny": 491520,
+  "opened_utc": "2026-12-26T11:30:21Z",
+  "prior_dispatches": 183,
+  "prior_peak_micro_cny": 29982720,
+  "recorded_platform_billing": false,
+  "remaining_after_micro_cny": 9525760,
+  "remaining_before_micro_cny": 10017280
+}

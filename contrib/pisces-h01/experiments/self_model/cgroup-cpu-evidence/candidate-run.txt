@@ -1,0 +1,10 @@
+test_disabled (experiments.self_model.cgroup_cpu_trials.CgroupCPUTrials.test_disabled) ... ok
+test_full (experiments.self_model.cgroup_cpu_trials.CgroupCPUTrials.test_full) ... ok
+test_hierarchy (experiments.self_model.cgroup_cpu_trials.CgroupCPUTrials.test_hierarchy) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 6.891s
+
+OK
+Reaped 0 adopted children
+elapsed=7.262 user=5.566 sys=1.922

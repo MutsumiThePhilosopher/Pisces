@@ -1,0 +1,13 @@
+test_disabled (experiments.self_model.cgroup_cpu_trials.CgroupCPUTrials.test_disabled) ... ok
+test_full (experiments.self_model.cgroup_cpu_trials.CgroupCPUTrials.test_full) ... ok
+test_hierarchy (experiments.self_model.cgroup_cpu_trials.CgroupCPUTrials.test_hierarchy) ... ok
+test_T09_actual_limits_pause_resume_and_concurrent_callers (tests.test_soma.Soma.test_T09_actual_limits_pause_resume_and_concurrent_callers) ... ok
+test_T09_simulated_marked_not_objective_and_unknown_missing (tests.test_soma.Soma.test_T09_simulated_marked_not_objective_and_unknown_missing) ... ok
+test_signed_disk_current_unknown_and_stale (tests.test_h02_soma.SomaBridge.test_signed_disk_current_unknown_and_stale) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 12.624s
+
+OK
+Reaped 7 adopted children
+elapsed=13.056 user=11.638 sys=3.527

@@ -1,0 +1,20 @@
+{
+  "arms": {
+    "full": {
+      "affinity_control": true,
+      "boundaries": true,
+      "readings": true
+    },
+    "hierarchy": {
+      "ratios": true,
+      "separate_counter": true
+    },
+    "no_interoception": {
+      "affinity_control": true,
+      "boundaries": true,
+      "readings": true
+    }
+  },
+  "external_model_requests": 0,
+  "status": "PASS"
+}

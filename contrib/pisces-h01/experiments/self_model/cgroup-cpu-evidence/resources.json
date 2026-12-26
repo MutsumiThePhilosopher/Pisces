@@ -1,0 +1,27 @@
+{
+  "external_model_calls": 0,
+  "model_cost": 0,
+  "python": "3.12.14",
+  "runs": {
+    "baseline": {
+      "system_cpu_s": 1.917,
+      "user_cpu_s": 5.747,
+      "wall_s": 7.394
+    },
+    "candidate": {
+      "system_cpu_s": 1.922,
+      "user_cpu_s": 5.566,
+      "wall_s": 7.262
+    },
+    "cold": {
+      "system_cpu_s": 3.527,
+      "user_cpu_s": 11.638,
+      "wall_s": 13.056
+    },
+    "compatibility": {
+      "system_cpu_s": 4.799,
+      "user_cpu_s": 15.23,
+      "wall_s": 18.019
+    }
+  }
+}

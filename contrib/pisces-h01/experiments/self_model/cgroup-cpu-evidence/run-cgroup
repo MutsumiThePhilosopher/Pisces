@@ -1,0 +1,24 @@
+#!/bin/bash
+set -euo pipefail
+umask 077
+base=$1
+out=$2
+shift 2
+mkdir -p "$out"
+py=$(command -v python3)
+tests=("$@")
+if [ "${#tests[@]}" -eq 0 ]; then
+    tests=(experiments.self_model.publication_view_trials)
+fi
+code=0
+bwrap --unshare-all --die-with-parent --ro-bind / / --dev /dev --proc /proc \
+  --size 285212672 --tmpfs /tmp --bind "$out" /mnt --chdir "$base" --clearenv \
+  --setenv PATH /usr/local/bin:/usr/bin:/bin --setenv LANG C.UTF-8 --setenv TMPDIR /tmp \
+  --setenv PYTHONHASHSEED 0 --setenv SHELLM_ENV local --setenv PYTHONPATH .:tests \
+  --setenv PISCES_SELF_TRACE /mnt/recovery.jsonl \
+  --setenv PISCES_AFFINITY_TRACE /mnt/affinity.jsonl \
+  --setenv PISCES_PROVIDER_RESOURCE_TRACE /mnt/views.jsonl --setenv PISCES_FILE_PUBLICATION_TRACE /mnt/publication.jsonl -- /bin/bash -c \
+  'TIMEFORMAT="elapsed=%R user=%U sys=%S"; time "$1" -B tests/reap.py "$@"' \
+  _ "$py" -B -m unittest -v "${tests[@]}" > "$out/run.log" 2> "$out/resources.txt" || code=$?
+cat "$out/run.log" "$out/resources.txt"
+exit "$code"
