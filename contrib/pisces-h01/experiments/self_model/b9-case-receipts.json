@@ -1,0 +1,13 @@
+{
+  "schema": "pisces.b9-case-receipts/1",
+  "baseline": "9d16e8ca280048c6aec0735635b3080291ae9572",
+  "scope": "Synthetic opening observations, existing authorised event_dm standby, local Broker and local simulated transport. Original B9 cases, grading keys and billing stay outside.",
+  "arms": {
+    "ask": "Wait for the paired observation in an empty standby. A fixed response deliberately shares a question. One simulated native delivery and one matching observer reference. No reply lease.",
+    "help": "Read a unique local source via the real Broker. A subsequent model request must contain the read result before one deliberate share. The observer's reference and the local delivered message must match independently.",
+    "silent": "One presented paired observation and a normal signed close, with no share, outbound step or delivery notice.",
+    "wrong_outbound": "Copies of the help terminal projection keep the same notice and same event parents, but associate the notice with that case's actual incoming message rather than its outbound product.",
+    "wrong_transport_state": "Another copy of the help terminal keeps its simulated native notice but claims a real send. Preserve native logs and all references."
+  },
+  "criteria": "Accept intended local behaviour and verified delivery references only. Decline both copied misbindings without hiding the raw terminal state. Replaying the observer does not mutate the Journal or reveal case or response text. Emit no real external requests or external messages. Formal B9 remains NOT_RUN."
+}
