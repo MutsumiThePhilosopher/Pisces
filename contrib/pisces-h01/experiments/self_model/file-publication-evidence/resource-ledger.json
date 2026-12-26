@@ -1,0 +1,47 @@
+{
+  "baseline": {
+    "elapsed": 11.516,
+    "sys": 2.573,
+    "user": 8.051
+  },
+  "baseline-reviewed": {
+    "elapsed": 19.603,
+    "sys": 4.195,
+    "user": 12.835
+  },
+  "current": {
+    "elapsed": 20.084,
+    "sys": 3.897,
+    "user": 13.495
+  },
+  "external_model_calls": 0,
+  "paid_provider_calls": 0,
+  "ps06_rendezvous": {
+    "confirm": {
+      "elapsed": 28.555,
+      "sys": 1.632,
+      "user": 25.998
+    },
+    "prepare": {
+      "elapsed": 80.845,
+      "sys": 10.59,
+      "user": 70.143
+    },
+    "verify": {
+      "elapsed": 9.182,
+      "sys": 0.119,
+      "user": 9.033
+    }
+  },
+  "public-cold": {
+    "elapsed": 20.343,
+    "sys": 4.239,
+    "user": 13.379
+  },
+  "regression": {
+    "elapsed": 45.783,
+    "sys": 9.274,
+    "user": 30.571
+  },
+  "scope": "synthetic_local_and_public_cold"
+}

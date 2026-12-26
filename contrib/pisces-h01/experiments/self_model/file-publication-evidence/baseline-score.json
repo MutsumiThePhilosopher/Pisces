@@ -1,0 +1,12 @@
+{
+  "failures": [
+    "current H02 lacked the exact bounded historical publication"
+  ],
+  "fixture_calls": 2,
+  "positive_projection_count": 0,
+  "readbacks_attributed_to_action": 0,
+  "real_model_calls": 0,
+  "source_replay": true,
+  "status": "FAIL",
+  "verified_files": 0
+}
