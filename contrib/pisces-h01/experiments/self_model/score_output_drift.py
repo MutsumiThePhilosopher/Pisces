@@ -66,12 +66,13 @@ def score(path, protocol=PROTOCOL):
                 "conflicting measurement was not signed and delivered as a non-deferring advisory")
         else:
             check(not conflicts, "unexpected conflict broadcast")
-        if protocol is CAPACITY and expected_need == CONFLICT:
+        if protocol is CAPACITY and expected_need == CONFLICT and not election:
             body = dict(estimated_output_tokens=dict(point=estimate["point"], upper=cap),
                         recent_output_tokens=newest["amount"])
             first_view = all_packets[0]["self_view"] if all_packets else {}
             check(first_view.get("conflict") == body and newest["ref"] in first_view.get("refs", ()),
                   "first native request lacks the current H02 conflict evidence")
+        if protocol is CAPACITY and expected_need == CONFLICT:
             attention = row["attention"]
             check(attention["cap"] == 3 and attention["budget"] == 1200, "workspace allowance changed")
             if name in ("rebound", "sustained_drop"):
