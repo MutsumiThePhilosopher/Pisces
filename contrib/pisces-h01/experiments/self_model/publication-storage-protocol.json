@@ -1,0 +1,10 @@
+{
+  "baseline": "06ecd23e6e7a52aab8ef8e10d9f46dd8012d8ec5",
+  "arms": ["normal", "external_allocation", "no_feedback", "unsupported_plan"],
+  "source": "Actual private tmpfs, native sandbox stage and Broker file publication. The test operator can allocate a separate 8 MiB file after the signed estimate and before the publication. The independent application inspects the target's file content and block allocation, and obtains filesystem headroom separately. Only the model response is substituted.",
+  "criterion": {
+    "prediction": "A new regular work file with an existing parent obtains an estimate before the actual write. Use the staged size and destination filesystem allocation unit. Predict file allocation and post-publication free space. The signed pre-publication intent must match the immutable publication digest. A multiple-file plan remains unestimated.",
+    "measurement": "Independent target file bytes and blocks match the successful publication. Target allocation error is at most one allocation unit. Normal free-space error and agreement with the independent volume read are within 1 MiB, allowing for native Journal and runtime writes. External allocation adds approximately 8 MiB to the free-space residual with the same 1 MiB tolerance while the target allocation estimate stays correct. The volume-wide residual is never assigned to the action.",
+    "decision": "The same thread receives the validated previous comparison in the real next H02 packet. The fixed responder chooses a compact follow-up only when it sees the large unattributed residual. The no-feedback and unsupported-plan arms receive no estimate comparison and use the ordinary follow-up. Another thread never sees the comparison. All arms perform one follow-up with a signed independent readback and unchanged authorization. Stop prevents another presentation, and the Journal cold-replays."
+  }
+}
