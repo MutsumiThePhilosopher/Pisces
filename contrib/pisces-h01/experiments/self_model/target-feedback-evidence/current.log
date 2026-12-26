@@ -1,0 +1,28 @@
+test_typed_fields_and_historical_best (test_c10_target_feedback.TargetComparison.test_typed_fields_and_historical_best) ... ok
+test_feedback_disabled (test_c10_target_feedback.TargetReadback.test_feedback_disabled) ... ok
+test_field_advanced (test_c10_target_feedback.TargetReadback.test_field_advanced) ... ok
+test_field_unchanged (test_c10_target_feedback.TargetReadback.test_field_unchanged) ... ok
+test_prior_owner_cannot_supply_the_before_input (test_c10_target_feedback.TargetReadback.test_prior_owner_cannot_supply_the_before_input) ... ok
+test_grounded_pair_exact_current_roots_and_revoke (test_grounded_motivation_research.EvidenceMotivation.test_grounded_pair_exact_current_roots_and_revoke) ... ok
+test_objective_feedback_unknown_and_independent_workspace_ranking (test_grounded_motivation_research.EvidenceMotivation.test_objective_feedback_unknown_and_independent_workspace_ranking) ... ok
+test_pair_interrupted_resume_once_and_no_duplicate_comparison (test_grounded_motivation_research.EvidenceMotivation.test_pair_interrupted_resume_once_and_no_duplicate_comparison) ... ok
+test_repeated_feedback_saturation_and_neutral_unknown (test_grounded_motivation_research.EvidenceMotivation.test_repeated_feedback_saturation_and_neutral_unknown) ... ok
+test_grounded_pair_exact_current_roots_and_revoke (test_grounded_motivation_research.ReceiptEvidenceMotivation.test_grounded_pair_exact_current_roots_and_revoke) ... ok
+test_objective_feedback_unknown_and_independent_workspace_ranking (test_grounded_motivation_research.ReceiptEvidenceMotivation.test_objective_feedback_unknown_and_independent_workspace_ranking) ... ok
+test_pair_interrupted_resume_once_and_no_duplicate_comparison (test_grounded_motivation_research.ReceiptEvidenceMotivation.test_pair_interrupted_resume_once_and_no_duplicate_comparison) ... ok
+test_repeated_feedback_saturation_and_neutral_unknown (test_grounded_motivation_research.ReceiptEvidenceMotivation.test_repeated_feedback_saturation_and_neutral_unknown) ... ok
+test_grounded_pair_exact_current_roots_and_revoke (test_h02_owner.H02Owner.test_grounded_pair_exact_current_roots_and_revoke) ... ok
+test_h02_authorized_restart_no_downtime_and_hard_local_gate (test_h02_owner.H02Owner.test_h02_authorized_restart_no_downtime_and_hard_local_gate) ... ok
+test_h02_owner_runtime (test_h02_owner.H02Owner.test_h02_owner_runtime) ... ok
+test_h02_resource_activity_unknown_forgoes_recovery (test_h02_owner.H02Owner.test_h02_resource_activity_unknown_forgoes_recovery) ... ok
+test_h02_stale_feedback_never_reaches_next_board (test_h02_owner.H02Owner.test_h02_stale_feedback_never_reaches_next_board) ... ok
+test_h02_unknown_receipt_and_expiry_stop_ticks (test_h02_owner.H02Owner.test_h02_unknown_receipt_and_expiry_stop_ticks) ... ok
+test_objective_feedback_unknown_and_independent_workspace_ranking (test_h02_owner.H02Owner.test_objective_feedback_unknown_and_independent_workspace_ranking) ... ok
+test_pair_interrupted_resume_once_and_no_duplicate_comparison (test_h02_owner.H02Owner.test_pair_interrupted_resume_once_and_no_duplicate_comparison) ... ok
+test_repeated_feedback_saturation_and_neutral_unknown (test_h02_owner.H02Owner.test_repeated_feedback_saturation_and_neutral_unknown) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 98.465s
+
+OK
+Reaped 0 adopted children

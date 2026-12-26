@@ -1,0 +1,11 @@
+test_typed_fields_and_historical_best (test_c10_target_feedback.TargetComparison.test_typed_fields_and_historical_best) ... ok
+test_feedback_disabled (test_c10_target_feedback.TargetReadback.test_feedback_disabled) ... ok
+test_field_advanced (test_c10_target_feedback.TargetReadback.test_field_advanced) ... ok
+test_field_unchanged (test_c10_target_feedback.TargetReadback.test_field_unchanged) ... ok
+test_prior_owner_cannot_supply_the_before_input (test_c10_target_feedback.TargetReadback.test_prior_owner_cannot_supply_the_before_input) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 23.176s
+
+OK
+Reaped 0 adopted children

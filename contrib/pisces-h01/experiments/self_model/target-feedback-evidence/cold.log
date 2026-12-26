@@ -1,0 +1,15 @@
+test_typed_fields_and_historical_best (test_c10_target_feedback.TargetComparison.test_typed_fields_and_historical_best) ... ok
+test_feedback_disabled (test_c10_target_feedback.TargetReadback.test_feedback_disabled) ... ok
+test_field_advanced (test_c10_target_feedback.TargetReadback.test_field_advanced) ... ok
+test_field_unchanged (test_c10_target_feedback.TargetReadback.test_field_unchanged) ... ok
+test_prior_owner_cannot_supply_the_before_input (test_c10_target_feedback.TargetReadback.test_prior_owner_cannot_supply_the_before_input) ... ok
+test_empty_and_two_nominees_single_actual_election (test_multi_reflections.CommonMultipleReflection.test_empty_and_two_nominees_single_actual_election) ... ok
+test_revised_source_invalidates_unactivated_nominees (test_multi_reflections.CommonMultipleReflection.test_revised_source_invalidates_unactivated_nominees) ... ok
+test_empty_and_two_nominees_single_actual_election (test_multi_reflections.MultipleReflection.test_empty_and_two_nominees_single_actual_election) ... ok
+test_revised_source_invalidates_unactivated_nominees (test_multi_reflections.MultipleReflection.test_revised_source_invalidates_unactivated_nominees) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 41.815s
+
+OK
+Reaped 0 adopted children

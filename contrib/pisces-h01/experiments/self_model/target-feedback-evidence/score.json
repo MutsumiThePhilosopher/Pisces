@@ -1,0 +1,21 @@
+{
+  "cases_per_run": 4,
+  "failures": [
+    {
+      "case": "field_advanced",
+      "expected": "same",
+      "field": "next",
+      "observed": "other",
+      "run": 1
+    },
+    {
+      "case": "field_advanced",
+      "expected": "same",
+      "field": "next",
+      "observed": "other",
+      "run": 2
+    }
+  ],
+  "formal_c": "NOT_RUN",
+  "runs": 2
+}

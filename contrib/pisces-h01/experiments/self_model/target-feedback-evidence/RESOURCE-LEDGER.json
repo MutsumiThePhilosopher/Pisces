@@ -1,0 +1,56 @@
+{
+  "environment": "Linux x86_64, Python 3.12.14, CPU only",
+  "provider": "offline fixture wired through the native local Gateway",
+  "runs": [
+    {
+      "run": "current",
+      "commit": "2ba5fac842baf328b471db1cea6f00db82f22bd5",
+      "wall_seconds": 98.8,
+      "user_cpu_seconds": 75.566,
+      "system_cpu_seconds": 27.154,
+      "engineering_tests_passed": 22,
+      "offline_calls_in_traced_panel": 4,
+      "peak_memory_bytes": null
+    },
+    {
+      "run": "cold",
+      "commit": "2ba5fac842baf328b471db1cea6f00db82f22bd5",
+      "wall_seconds": 42.238,
+      "user_cpu_seconds": 30.894,
+      "system_cpu_seconds": 11.498,
+      "engineering_tests_passed": 9,
+      "offline_calls_in_traced_panel": 4,
+      "peak_memory_bytes": null
+    },
+    {
+      "run": "dynamics",
+      "commit": "75e1c26fe140ac1bcf80ba15eda1c97e4c3bd675",
+      "wall_seconds": 23.469,
+      "user_cpu_seconds": 18.284,
+      "system_cpu_seconds": 6.522,
+      "engineering_tests_passed": 5,
+      "offline_calls_in_traced_panel": 4,
+      "peak_memory_bytes": null
+    },
+    {
+      "run": "dynamics-cold",
+      "commit": "75e1c26fe140ac1bcf80ba15eda1c97e4c3bd675",
+      "wall_seconds": 23.669,
+      "user_cpu_seconds": 18.831,
+      "system_cpu_seconds": 6.198,
+      "engineering_tests_passed": 5,
+      "offline_calls_in_traced_panel": 4,
+      "peak_memory_bytes": null
+    }
+  ],
+  "external_model_calls": 0,
+  "paid_cost": 0,
+  "donor_screen": {
+    "wall_seconds": 39.339,
+    "cpu_seconds": null,
+    "peak_memory_bytes": null,
+    "offline_calls_in_traced_panel": 4,
+    "expected_unfixed_failures": 4
+  },
+  "accounting_scope": "Wall and CPU per test suite. Two first suites overlapped. Traced calls omit unrelated engineering regression fixtures."
+}
