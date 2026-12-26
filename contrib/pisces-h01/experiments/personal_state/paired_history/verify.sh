@@ -34,4 +34,7 @@ for arm in full swapped clear portrait reminder no_broadcast unrelated_swap safe
     fi
 done > "$out/trace.jsonl"
 python3 -B -m experiments.personal_state.paired_history.score "$out/trace.jsonl" "$out/score.json"
-exit "$runs"
+if [ "$runs" -ne 0 ]; then
+    exit "$runs"
+fi
+python3 -B -c 'import json,sys; sys.exit(json.load(open(sys.argv[1]))["engineering"] != "PASS")' "$out/score.json"
