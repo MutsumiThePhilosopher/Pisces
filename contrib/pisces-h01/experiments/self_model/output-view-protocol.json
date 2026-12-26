@@ -1,0 +1,14 @@
+{
+  "base": "4c4dfbfd9ec9ba57e9775e5a7a92dc10c10b1844",
+  "calls": 6,
+  "receive": 1024,
+  "past": [820, 900, 128],
+  "arms": {
+    "steady": {"extra": "none", "refreshed": false, "captured": [820, 128], "latest": [820, 128], "presented": [820, 128]},
+    "rebound": {"extra": 918, "refreshed": false, "captured": [820, 128], "latest": null, "presented": null},
+    "same_need_changed": {"extra": 740, "refreshed": false, "captured": [820, 128], "latest": [780, 740], "presented": null},
+    "refreshed": {"extra": 740, "refreshed": true, "captured": [780, 740], "latest": [780, 740], "presented": [780, 740]},
+    "other_lane": {"extra": "codex", "refreshed": false, "captured": [820, 128], "latest": [820, 128], "presented": [820, 128]}
+  },
+  "score": "Recompute the comparable signed outputs without observing a newer H02 projection in the two stale arms. Verify the ordinary native payload, signed independent scalar file readback, exactly one publication, full accounting and stop. A separate authorized backend may not supersede the primary scoped estimate. No external model."
+}
