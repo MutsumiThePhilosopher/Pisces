@@ -329,12 +329,9 @@ def directly_read_effect(g, action, observation_ref):
             or event["grant"] != j.grant or event["boot"] != j.boot or row.data["state"] != "finished"
             or row.data.get("pending") or row.data.get("partial") or row.data.get("rc") != 0
             or row.data.get("fence") != unit.data.get("fence")
-            or row.data.get("fence") != g.controls.fence("monolith")
-            or observation_ref not in parents(event, j.detail(row.ref))):
+            or row.data.get("fence") != g.controls.fence("monolith")):
         return None
-    if any(effect.get("operation") == "web" and effect.get("receipt")
-           and (read := effect.get("read")) and not read.get("failure")
-           and read.get("ref") == observation_ref and read.get("value")
-           for effect in row.data.get("effects", ())):
+    from .public import read_outcomes
+    if read_outcomes(row.data, parents(event, j.detail(row.ref))).get(observation_ref) == "ok":
         return dict(attribution="own_verified_effect", refs=[row.ref, observation_ref])
     return None

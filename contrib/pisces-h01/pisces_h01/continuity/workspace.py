@@ -392,8 +392,7 @@ class Horizon:
         self.sample = None
         self.public = None
 
-    def observe(self, r):
-        s = soma.latest(r.db)
+    def observe(self, r, s):
         refs, sensors = [self.j.control.root], {}
         if s:
             refs.append(s["id"])
@@ -553,9 +552,13 @@ class Workspace:
         with session(j.control,now=j.clock) as r:
             r.drain()
             require(not experience.quarantined(r.db),"identity_quarantined")
-            self.horizon.observe(r)
+            if cfg.self_model:
+                from .dynamics_soma import observed
+                current = observed(r, owner=(j.boot, j.epoch, j.grant), laboratory=cfg.self_lab)
+            else:
+                current = soma.latest(r.db)
+            self.horizon.observe(r, current)
             limits = r.cfg
-            current = soma.latest(r.db)
             pressure = current["pressure"] if current else "unknown"
             cap = min(limits["context_max_candidates"], cfg.background)
             capacity = min(limits["context_token_budget"], cfg.workspace_tokens)
@@ -567,7 +570,7 @@ class Workspace:
                 cap,capacity=min(cap,1),min(600,capacity)
             if not limits["attention"] or pressure=="blocked":
                 cap = 0
-            items = candidates.rank(r,j.control.root,pressure) if cap else []
+            items = candidates.rank(r, j.control.root, pressure, include_soma=current is not None) if cap else []
             if cap and limits["background"]:
                 items.extend(fragments(r,raw,now,wide=self.wide,
                                        paired=j if self.g.grant.paired_dm else None))

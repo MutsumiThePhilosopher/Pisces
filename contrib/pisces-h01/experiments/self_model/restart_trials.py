@@ -5,7 +5,7 @@ import tempfile
 import unittest
 
 from continuity_fixture import AsyncCase
-from native import BASE, Native
+from native import Native
 from test_dual_vault import logs, run
 from test_managed_native import bash
 from test_public_tools import command

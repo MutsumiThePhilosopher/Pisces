@@ -39,6 +39,7 @@ def check_state(gate, thread):
         confidence=model["metrics"]["free_bytes"]["confidence"],
         h02_disk=cursor["state"]["disk_risk"],
         resource_ref=cursor["state"]["resource_ref"],
+        prediction_refs=model["profiles"]["codex"]["output_tokens"]["refs"],
         prediction_count=len(model["profiles"]["codex"]["output_tokens"]["refs"]),
         measurement=model["sample"],
         ownership=model["continuity"]["ownership"],
@@ -100,6 +101,7 @@ async def operate(control, guard, seq, earlier):
             refreshed.update(root=control.root, grant=journal.grant, epoch=journal.epoch,
                              thread=thread, request=request, work_ref=work.ref,
                              ordinary=continuity(wire.calls[-1][1])["focus"]["goal"],
+                             request_receipt=journal.get("unit", request, required=True).ref,
                              actions=len(journal.items("action")), usable=result.usable,
                              wire_calls=len(wire.calls))
             if earlier:

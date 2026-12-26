@@ -26,7 +26,8 @@ def score(rows):
                 and new["measurement"] == new["resource_ref"] and new["self_disk"] > 0
                 and new["confidence"] == "measured" and new["board"] == "normal",
             no_prior_receipts=original["prediction_count"] == 2
-                and old["prediction_count"] == new["prediction_count"] == 0,
+                and old["prediction_count"] == 0
+                and new["prediction_refs"] == [new["request_receipt"]],
             fresh_authority=old["used"] == 0 and new["used"] == 1 and new["usable"]
                 and new["wire_calls"] == 1 and new["actions"] == 0 and new["ownership"] == "unknown",
             work_preserved=original["work_ref"] == new["work_ref"]

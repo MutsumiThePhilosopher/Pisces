@@ -73,7 +73,7 @@ def _belief(db, aid):
     return data
 
 
-def _gather(r, now):
+def _gather(r, now, *, include_soma):
     db, cfg = r.db, r.cfg
     # Interleave the most recent changes and the least attempted older issues.
     open_issues = {}
@@ -108,7 +108,7 @@ def _gather(r, now):
                    expires=p["deadline"], data=dict(target=json.loads(p["target"]),
                    start=p["start"], deadline=p["deadline"], coverage=p["coverage"]),
                    info=.65, base=.4 if p["deadline"]-now > 60000 else .9)
-    sample = soma.latest(db)
+    sample = soma.latest(db) if include_soma else None
     if sample:
         readings = sample["readings"]
         detail = {k: readings.get(k, {}).get("value", "unknown") for k in
@@ -151,11 +151,11 @@ def _gather(r, now):
                    info=.25, base=.1, concern=.6 if entry["kind"] == "commitment" else 0)
 
 
-def rank(runtime, trigger, pressure):
+def rank(runtime, trigger, pressure, *, include_soma=True):
     db, now = runtime.db, runtime.now()
     context = _tokens(runtime.store, trigger)
     ranked, by_id = [], {}
-    for candidate in _gather(runtime, now):
+    for candidate in _gather(runtime, now, include_soma=include_soma):
         kind, target = candidate["kind"], candidate["target"]
         cid = key("candidate", kind, target)
         if cid in by_id:

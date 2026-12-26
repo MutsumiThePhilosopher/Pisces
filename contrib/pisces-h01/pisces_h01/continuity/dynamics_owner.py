@@ -214,7 +214,7 @@ class DynamicsOwner:
                 occ=1. if g.active or service_activity=="occupied" else None if (g.admitting or g.queue or service_activity=="unknown") else 0.
                 budget_risk=1.-g.ledger.remaining()/g.grant.calls if g.grant.calls else None
                 from .dynamics_soma import latest_disk
-                resource_ref,disk_risk=latest_disk(j)
+                resource_ref,disk_risk=latest_disk(j, owner=marker if self.opening else None)
                 known=[x for x in (budget_risk,disk_risk) if x is not None]
                 risk=max(known) if known else None
                 s=replace(s,occupancy=occ,risk=risk,budget_risk=budget_risk,disk_risk=disk_risk,
@@ -290,7 +290,8 @@ class DynamicsOwner:
             # or a stale sample as a current resource estimate.
             if s.disk_risk is not None:
                 from .dynamics_soma import latest_disk
-                resource_ref,_=latest_disk(self.j)
+                j = self.j
+                resource_ref,_=latest_disk(j, owner=(j.boot, j.epoch, j.grant) if self.opening else None)
                 if resource_ref!=s.resource_ref:
                     s=replace(s,disk_risk=None,risk=s.budget_risk)
             prediction=self.prediction(s,outcome)
