@@ -1,0 +1,71 @@
+{
+  "baseline_fixture": "12a71d5c7cc95dc9012edd6a430088ff9f1f864d",
+  "candidate": "0ab342dc9b13096b8119937d6877bb2163155876",
+  "environment": {
+    "network": "isolated",
+    "python": "3.12.14",
+    "tmpfs_limit_bytes": 100663296
+  },
+  "external_requests": 0,
+  "initial_grant_diagnostic_sha256": "f3239d7d69301f7db68871bde9859b65e5a65b54998f1b75d9691555fe2411bc",
+  "native_regressions_passed": 16,
+  "original_code": "aeda732b5f717d858a0fd4bc6f31a81f24e7886a",
+  "peer": {
+    "frames_sha256": "179142a1cb25582013501ea496b7b46262a1b47b304c74b5dd3ab78304baddaf",
+    "matching_sha256": {
+      "action-diagnostic.json": "60891a78507e154495e1fdb95d8b96572902763669f8236f7934fc1ac4204aea",
+      "verified.json": "c55cecaf4221b5ac7f1fe891b75ae244e85b2156f3ebc6310d9598a104f1cc3f"
+    },
+    "max_field_probability": 0.01846669614315033,
+    "original_package_sha256": "25d9e46d0c9634f10a6b1d4d7915367e01864dfc839417d6568a94d9ed8ab0f1",
+    "pairs": 613,
+    "reservation_threshold": 0.2,
+    "sealed_reads": 48,
+    "timing": {
+      "assess": {
+        "system_s": 3.029,
+        "user_s": 48.325,
+        "wall_s": 51.715
+      },
+      "freeze": {
+        "system_s": 2.241,
+        "user_s": 6.43,
+        "wall_s": 8.689
+      }
+    },
+    "top_choice_changes": 0
+  },
+  "provider_cost_cny": 0,
+  "runs": {
+    "baseline-scoped": {
+      "resources.txt": "b73e052e173905676d45f5b0f9cbf6b1c46a29df932e3d92e3c4567e665f1ffa",
+      "score.json": "6195063d1d7032ede42e73da952ff08f295f7aeea739ecd5a294d8abd5d01b65",
+      "system_s": 8.553,
+      "user_s": 26.188,
+      "views.jsonl": "8f76e8ee7f8d4f0bc6cca827c6ef5d7cdd6ceefec95c8890abad90e8a63e80bf",
+      "wall_s": 40.618
+    },
+    "candidate": {
+      "resources.txt": "74f0b891c9824c2e4dd806c9ebce2de8a587de0b98c07f6c4c6c1336c9cfaeb4",
+      "score.json": "f3f3a92160084fc80189fc498a81292c62967229864a841251b3165e318a9a0c",
+      "system_s": 9.772,
+      "user_s": 29.182,
+      "views.jsonl": "0ed5bbeebfa26569dcd9dd96ad908a031841092b2dc44e840bd679ac087068cf",
+      "wall_s": 46.789
+    },
+    "public-cold": {
+      "resources.txt": "e6440aac34c49e5710c5ea4790a686efa03d6f65e8ce44561ddfe2bdf0bb04d9",
+      "score.json": "f3f3a92160084fc80189fc498a81292c62967229864a841251b3165e318a9a0c",
+      "system_s": 9.966,
+      "user_s": 28.842,
+      "views.jsonl": "25e88dc6c8a5eecda01904811a4bd2cd53b6ae7f5846ed5fa96785e32afe5a63",
+      "wall_s": 46.482
+    },
+    "regression": {
+      "resources.txt": "3cc20f20f4d07d3fd3952653714eeff45782bb67272e3109aac44b7bab747b60",
+      "system_s": 8.208,
+      "user_s": 24.298,
+      "wall_s": 31.06
+    }
+  }
+}

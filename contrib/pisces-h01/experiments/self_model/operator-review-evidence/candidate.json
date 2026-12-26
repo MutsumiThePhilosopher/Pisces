@@ -1,0 +1,53 @@
+{
+  "cases": {
+    "metered_refusal": {
+      "accounting": "known",
+      "blocked": false,
+      "owner_links_receipt": false,
+      "phase": "rounds",
+      "review": false,
+      "terminal": "rejected",
+      "transport_pending": 0
+    },
+    "normal": {
+      "accounting": "known",
+      "blocked": false,
+      "owner_links_receipt": false,
+      "phase": "rounds",
+      "review": false,
+      "terminal": "completed",
+      "transport_pending": 0
+    },
+    "operator_force": {
+      "accounting": "unknown",
+      "blocked": true,
+      "owner_links_receipt": true,
+      "phase": "force",
+      "review": true,
+      "terminal": "rejected",
+      "transport_pending": 0
+    },
+    "transport_unknown": {
+      "accounting": "unknown",
+      "blocked": true,
+      "owner_links_receipt": true,
+      "phase": "reconciliation_required",
+      "review": true,
+      "terminal": "unknown",
+      "transport_pending": 1
+    },
+    "unmetered": {
+      "accounting": "unknown",
+      "blocked": true,
+      "owner_links_receipt": true,
+      "phase": "reconciliation_required",
+      "review": true,
+      "terminal": "rejected",
+      "transport_pending": 0
+    }
+  },
+  "external_requests": 0,
+  "failures": [],
+  "real_model": "NOT_RUN",
+  "status": "PASS"
+}

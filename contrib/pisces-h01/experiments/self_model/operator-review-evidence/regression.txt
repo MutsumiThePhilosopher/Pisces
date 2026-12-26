@@ -1,0 +1,23 @@
+test_actual_force_during_graceful_shutdown_visible (test_independent_stop_precedence.StopPrecedence.test_actual_force_during_graceful_shutdown_visible) ... ok
+test_normal_round_end_preserved_without_control (test_independent_stop_precedence.StopPrecedence.test_normal_round_end_preserved_without_control) ... ok
+test_drain_after_signed_arbitration_is_no_launch_and_clean_close (test_foreground_admission_race.ForegroundAdmission.test_drain_after_signed_arbitration_is_no_launch_and_clean_close) ... ok
+test_force_after_signed_arbitration_remains_real_stop (test_foreground_admission_race.ForegroundAdmission.test_force_after_signed_arbitration_remains_real_stop) ... ok
+test_normal_lease_still_records_actual_launch_and_release (test_foreground_admission_race.ForegroundAdmission.test_normal_lease_still_records_actual_launch_and_release) ... ok
+test_drain_after_writer_release_before_delayed_ack (test_deepseek_drain.LocalDrain.test_drain_after_writer_release_before_delayed_ack) ... ok
+test_drain_after_writer_release_with_missing_terminal_stays_unknown (test_deepseek_drain.LocalDrain.test_drain_after_writer_release_with_missing_terminal_stays_unknown) ... ok
+test_drain_before_deepseek_writer_release (test_deepseek_drain.LocalDrain.test_drain_before_deepseek_writer_release) ... ok
+test_force_precedes_drain_witness (test_deepseek_drain.LocalDrain.test_force_precedes_drain_witness) ... ok
+test_foreign_request_witness_cannot_prove_zero (test_deepseek_drain.LocalDrain.test_foreign_request_witness_cannot_prove_zero) ... ok
+test_typed_exception_without_owner_marker_cannot_prove_zero (test_deepseek_drain.LocalDrain.test_typed_exception_without_owner_marker_cannot_prove_zero) ... ok
+test_untrusted_exception_text_cannot_prove_zero (test_deepseek_drain.LocalDrain.test_untrusted_exception_text_cannot_prove_zero) ... ok
+test_new_local_owner_requires_reconciliation_of_prior_unknown (test_independent_local_unreconciled.LocalReconciliation.test_new_local_owner_requires_reconciliation_of_prior_unknown) ... ok
+test_care_is_distinct_from_tool_effects_and_self_regulation (test_monitor_autonomy.AutonomyPanelTests.test_care_is_distinct_from_tool_effects_and_self_regulation) ... ok
+test_mismatched_grant_fails_closed_and_partial_line_is_ignored (test_monitor_autonomy.AutonomyPanelTests.test_mismatched_grant_fails_closed_and_partial_line_is_ignored) ... ok
+test_only_inputs_with_a_presentation_count (test_monitor_autonomy.AutonomyPanelTests.test_only_inputs_with_a_presentation_count) ... ok
+
+----------------------------------------------------------------------
+Ran 16 tests in 30.453s
+
+OK
+Reaped 0 adopted children
+elapsed=31.060 user=24.298 sys=8.208
