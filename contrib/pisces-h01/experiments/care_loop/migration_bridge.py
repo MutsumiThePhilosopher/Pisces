@@ -6,11 +6,14 @@ from pisces_h01.codec import Rejected, canonical, require
 from pisces_h01.continuity.personal_migration import Archive, HistoricalClaim, SCHEMA
 
 
-def pack(combined, *, identity, mapping, source_times=None):
+def pack(combined, *, identity, mapping, source_times=None, source_origins=None,
+         require_source_times=False):
     """Reuse bootstrapped claims and their original reviewed source locators.
 
     mapping binds a reviewed field to a topic and native field. Legacy receipts
     without source time need the original time from the already approved host.
+    For real cutovers require_source_times replaces nominal export wall times
+    with verified epoch seconds. source_origins coalesces known cross-export copies.
     No archive scanning, semantic extraction, or interpretation of raw dialogue.
     """
     snapshot = combined["snapshot"]
@@ -19,9 +22,10 @@ def pack(combined, *, identity, mapping, source_times=None):
     selected = [e for e in snapshot.visible_events if e.key in mapping]
     for event in selected:
         where = lineage[event.ref]
-        occurred = where.get("occurred_at")
-        if occurred is None:
-            occurred = (source_times or {}).get(where["message_ref"])
+        message = where["message_ref"]
+        occurred = (source_times or {}).get(message)
+        if occurred is None and not require_source_times:
+            occurred = where.get("occurred_at")
         require(type(occurred) is int and occurred <= event.at, "archive_original_time")
         if event.target_ref:
             previous = by_event.get(event.target_ref)
@@ -37,7 +41,8 @@ def pack(combined, *, identity, mapping, source_times=None):
         kind = "self_report" if event.source == "user" else "inference"
         if event.value is None:
             kind = "withdrawn" if event.kind == "retract" else "unknown"
-        record = HistoricalClaim(source, handle, where["message_ref"], revision,
+        origin = (source_origins or {}).get(message, message)
+        record = HistoricalClaim(source, handle, origin, revision,
                                  revision - 1 if revision > 1 else None, topic, field, kind,
                                  occurred * 1000, event.at * 1000,
                                  event.valid_until * 1000 if event.valid_until is not None else None,

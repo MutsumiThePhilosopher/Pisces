@@ -35,6 +35,7 @@ class PairedField:
     inbox_id: str
     value: str = field(repr=False)
     valid_until: int
+    carry: bool = False
 
     def __post_init__(self):
         name(self.topic, 120)
@@ -42,7 +43,7 @@ class PairedField:
         require(self.field in ("situation", "activity", "constraint", "need", "preference",
                                "goal", "commitment", "phase")
                 and type(self.value) is str and self.value.strip() and self.value.isprintable()
-                and len(self.value.encode()) <= 512, "archive_paired_field")
+                and len(self.value.encode()) <= 512 and type(self.carry) is bool, "archive_paired_field")
         if self.field == "phase":
             require(self.value in ("declined", "resolved", "reopened"), "archive_paired_phase")
         integer(self.valid_until, 1)
@@ -53,7 +54,14 @@ class PairedField:
 
 
 def binding_digest(channels):
-    return hashed([(type(c).__name__, asdict(c)) for c in channels])
+    bindings = []
+    for channel in channels:
+        data = asdict(channel)
+        if type(channel) is PairedField and not channel.carry:
+            # Existing permits for ordinary paired fields keep the original digest.
+            del data["carry"]
+        bindings.append((type(channel).__name__, data))
+    return hashed(bindings)
 
 
 @dataclass(frozen=True)
@@ -197,14 +205,20 @@ def _verified_self_report(gate, binding, now):
     stream = key("segment", "paired.dm", obs["segment"])
     versions = gate.inbox.deps.snapshot((stream_fence(stream),
                                         withdrawal_key("paired.dm", obs["segment"])))
+    same_owner = (event["grant"], event["epoch"]) == (j.grant, j.epoch)
+    # Cold carry is a separate signed-scope binding on the new mount. The old
+    # receipt still has to be the exact live head of this same verified pair.
+    carried = (binding.carry and event["epoch"] < j.epoch
+               and now - obs["occurred"] < gate.cfg.fresh_ms)
     require(received(j, binding.inbox_id, row, gate.compiler.pair_digest, True)
             and event["kind"] == "inbox.ingested" and event["mode"] == "actual"
-            and (event["grant"], event["epoch"]) == (j.grant, j.epoch)
+            and (same_owner or carried)
             and set(event["domains"]) == {"private", "slack"}
             and 0 <= obs["occurred"] <= event["ingested"] <= now < binding.valid_until
             and parents(event, j.detail(row.ref)) == obs["refs"], "archive_current_self_report")
+    category = "historical" if carried and binding.field == "phase" else "current"
     return Knowledge(row.ref, obs["revision"], event["ingested"], obs["occurred"],
-                     binding.valid_until, 1., "current", "self_report", binding.value,
+                     binding.valid_until, 1., category, "self_report", binding.value,
                      source_refs=tuple(obs["refs"])), versions
 
 
