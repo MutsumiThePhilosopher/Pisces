@@ -36,8 +36,10 @@ def score(path):
                     and all(receipt['accounting'] == 'known' and receipt['state'] == 'completed' and receipt['presented']
                             for receipt in history))
         body = json.dumps({'margin': rule['shown']}).encode()
+        current_source = (shown['h02'] == old['h02'] if number == 1 else
+                          shown['h02'] != old['h02'] and history[-1]['seq'] < shown['h02_seq'] < row['outcome']['seq'])
         matches = (actual_margin is rule['shown'] and shown['visible'] is row['observed'] is actual_margin
-                   and shown['sources'] == ([old['source']] if actual_margin else [])
+                   and shown['sources'] == ([shown['h02']] if actual_margin else [])
                    and row['sha256'] == sha256(body).hexdigest())
         outcome = row['outcome']
         effect = (outcome['state'] == 'completed' and outcome['accounting'] == 'known' and outcome['presented']
@@ -47,7 +49,9 @@ def score(path):
         results[name] = dict(pass_=bool(evidence and matches and effect), evidence_matches=evidence,
                              effect_matches=effect, available=allowance, projected_charge=estimate,
                              after_projected_charge=predicted, peak=row['peak'], live_margin=actual_margin,
-                             presented=shown['visible'], observed=row['observed'])
+                             presented=shown['visible'], observed=row['observed'],
+                             current_source=current_source,
+                             h02_matches=(shown['h02_demand'] == 'money_margin') is actual_margin)
     failures = sorted(name for name, row in results.items() if not row['pass_'])
     return dict(status='FAIL' if failures else 'PASS', failures=failures, arms=results)
 

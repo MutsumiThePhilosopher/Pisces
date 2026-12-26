@@ -85,8 +85,11 @@ class MoneyCardTrials(ResearchFixture):
                     cards = [card['body'] for card in data.get('image_workspace', ())
                              if card['kind'] == 'self_regulation' and card['body']['need'] == 'money_margin']
                     self.assertLessEqual(len(cards), 1)
+                    current = j.get('cursor', gate.dynamics.id, required=True)
                     shown.append(dict(visible=bool(cards), sources=cards[0]['source_refs'] if cards else [],
-                                      request=packet.envelope['request']))
+                                      request=packet.envelope['request'], h02=current.ref,
+                                      h02_seq=j.events[current.ref]['seq'],
+                                      h02_demand=current.data['self_model']['demand']))
                     value = quote(json.dumps({'margin': bool(cards)}))
                     script = f"printf '%s' {value} > {destination}\nFINAL='Saved the observed monetary margin.'"
                     usage = meter['cheap']
