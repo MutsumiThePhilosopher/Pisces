@@ -1,0 +1,16 @@
+{
+  "base": "01faac531606185c3866f13f6feabf97ab500b6d",
+  "calls": 7,
+  "receive": 1024,
+  "high": [820, 900, 850],
+  "conflict": [820, 900, 128],
+  "arms": {
+    "unchanged": {"history": "high", "fourth": 850, "refresh": false, "scoped": false, "captured": [850, null], "shown": [850, null], "defers": true, "explicit": 512},
+    "high_changed": {"history": "high", "fourth": 860, "refresh": false, "scoped": false, "captured": [850, null], "shown": null, "defers": true, "explicit": 512},
+    "drop": {"history": "high", "fourth": 128, "refresh": false, "scoped": false, "captured": [850, null], "shown": null, "defers": false, "explicit": 512},
+    "reproject": {"history": "high", "fourth": 860, "refresh": true, "scoped": false, "captured": [850, null], "shown": [855, null], "defers": true, "explicit": 512},
+    "after_presentation": {"history": "high", "fourth": 850, "refresh": false, "scoped": false, "captured": [850, null], "shown": [850, null], "defers": true, "explicit": 918},
+    "conflict_changed": {"history": "conflict", "fourth": 740, "refresh": false, "scoped": true, "captured": [820, 128], "shown": null, "defers": false, "explicit": 512}
+  },
+  "score": "Observe the settled fourth output after an actually signed election during the presented request. Validate the numerical advice seen in the next ordinary active native packet, a separate optional-work policy lookup, and an independently signed scalar readback. In after_presentation the current action's own settlement changes comparable usage without revoking its previously presented advice. Native files, no paid provider."
+}
