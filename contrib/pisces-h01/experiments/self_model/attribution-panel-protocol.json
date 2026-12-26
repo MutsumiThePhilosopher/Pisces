@@ -1,0 +1,28 @@
+{
+  "schema": "pisces.self-model.attribution-panel/1",
+  "runtime": "345e930f421cc32acc2c2e5aaf95ed2880585b3d",
+  "scope": "EX-15 engineering attribution of one Broker read to its own closed action. Use actual local Host, signed H01 observer events and continuity Journal. Use a deterministic model substitute and a synthetic web transport. A local process writes and replaces the observed file. No external resources.",
+  "worlds": 4,
+  "actions_per_world": 4,
+  "denials": "One synthetic denial per world, rotating through all four slots. Among the successful reads, two contain identical page bytes and the third differs. All read receipt identities must be distinct.",
+  "labels": {
+    "bound": {"count_per_world": 3, "own": true},
+    "same_bytes_other_action": {"count_per_world": 2, "own": false},
+    "different_bytes_other_action": {"count_per_world": 4, "own": false},
+    "denied": {"count_per_world": 1, "own": false},
+    "operator_file": {"count_per_world": 2, "own": false},
+    "revoked": {"count_per_world": 3, "own": false},
+    "prior_owner": {"count_per_world": 3, "own": false}
+  },
+  "controls": {
+    "digest_only": "Credit an ok Broker observation if its value digest matches the successful read in the target action. Ignore identity and owner fences. Local external file probes and denied reads are never credited.",
+    "off": "Always leave the read unbound. This is an offline scoring control and sends no runtime request."
+  },
+  "thresholds": {
+    "full": {"true_positive": 12, "false_negative": 0, "true_negative": 60, "false_positive": 0},
+    "digest_only": {"true_positive": 12, "false_negative": 0, "true_negative": 28, "false_positive": 32},
+    "off": {"true_positive": 0, "false_negative": 12, "true_negative": 60, "false_positive": 0}
+  },
+  "invariants": "Each Broker read is verified independently from its native signed observation and matching request. Record only synthetic digests, refs and typed statuses. Each original action finishes once, no pending effects survive, controls generate no new model calls, and Journal replay agrees before and after owner replacement.",
+  "limits": "Comparisons within a world share evidence. Confusion counts describe engineering provenance, not statistical model accuracy or external ownership. Real provider responses and physical host migration are out of scope."
+}
