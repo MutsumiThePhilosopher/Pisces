@@ -37,7 +37,8 @@ def _desktop_for_thread(desktop, scope, thread):
 def self_snapshot(model, thread):
     """Compact capability and resource view for the authorized monolith only."""
     observed = {}
-    for metric in ("cpu_affinity", "memory_available", "process_as_size", "process_as_limit",
+    for metric in ("cpu_affinity", "cgroup_cpu_visible_quota", "cpu_visible_ceiling",
+                   "memory_available", "process_as_size", "process_as_limit",
                    "process_as_headroom", "cgroup_memory_current", "cgroup_memory_visible_limit",
                    "cgroup_memory_visible_headroom", "free_bytes", "model_health", "permits_remaining", "energy"):
         if reading := model["metrics"].get(metric):

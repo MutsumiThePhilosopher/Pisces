@@ -7,7 +7,7 @@ import os
 from . import budget, probes
 from .adapter import plain_file
 from .codec import Rejected, canonical, native_time, number, parse, require
-from .soma_cgroup import METRICS as CGROUP_METRICS, memory_readings
+from .soma_cgroup import CPU_CEILING, CPU_QUOTA, METRICS as CGROUP_METRICS, resource_readings
 from .store import rows, value
 
 SCHEMA = """
@@ -138,7 +138,13 @@ def host_readings():
             readings[metric] = dict(value=amount, sensor=sensor) if amount >= 0 else {"error": "unknown"}
         except (AttributeError, OSError, ValueError):
             readings[metric] = {"error": "unknown"}
-    return {**readings, **process_address_space(), **memory_readings()}
+    limits = resource_readings()
+    affinity = readings["cpu_affinity"].get("value")
+    quota = limits[CPU_QUOTA].get("value")
+    ceiling = min(1000 * affinity, quota) if affinity is not None and quota is not None else None
+    limits[CPU_CEILING] = (dict(value=ceiling, sensor="process.visible_cpu_ceiling")
+                          if ceiling is not None else dict(error="unknown"))
+    return {**readings, **process_address_space(), **limits}
 
 
 def sample(runtime, *, force=False, simulated=None, owner=None):

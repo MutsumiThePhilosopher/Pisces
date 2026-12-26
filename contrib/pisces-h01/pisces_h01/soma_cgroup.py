@@ -1,4 +1,4 @@
-"""Read explicit memory scopes from the sampler's visible Linux cgroup v2 mount."""
+"""Read scoped memory and CPU data from the sampler's visible Linux cgroup v2 mount."""
 from pathlib import Path
 import os
 import re
@@ -11,6 +11,14 @@ METRICS = {
     "cgroup_memory_visible_limit": "linux.cgroup2.visible.memory.max",
     "cgroup_memory_visible_headroom": "linux.cgroup2.visible.memory_headroom",
 }
+CPU_STAT = {
+    "cgroup_cpu_usage": "usage_usec",
+    "cgroup_cpu_throttled_periods": "nr_throttled",
+}
+CPU_QUOTA = "cgroup_cpu_visible_quota"
+CPU_CEILING = "cpu_visible_ceiling"
+CPU_METRICS = {name: "linux.cgroup2.cpu.stat." + field for name, field in CPU_STAT.items()}
+CPU_METRICS[CPU_QUOTA] = "linux.cgroup2.visible.cpu.max"
 
 
 def read(path, cap):
@@ -88,18 +96,69 @@ def visible_bounds(mount, leaf, hierarchy_root, leaf_current):
     return min(ceilings, default=None), headroom
 
 
-def memory_readings():
-    used = ceiling = headroom = None
+def memory_values(mount, leaf, hierarchy_root):
+    used = current(leaf)
+    ceiling, headroom = visible_bounds(mount, leaf, hierarchy_root, used)
+    return dict(zip(METRICS, (used, ceiling, headroom), strict=True))
+
+
+def cpu_quota(mount, leaf, hierarchy_root):
+    """Smallest finite quota/period ratio encountered in the visible hierarchy."""
+    limit = None
+    for path in (leaf, *leaf.parents):
+        try:
+            quota, period = read(path / "cpu.max", 64).split()
+        except FileNotFoundError:
+            # The global root can lack a CPU bandwidth controller.
+            return limit if path == mount and hierarchy_root else None
+        except (OSError, ValueError):
+            return None
+        if not period.isdigit() or len(period) > 20 or int(period) == 0:
+            return None
+        if quota != b"max":
+            if not quota.isdigit() or len(quota) > 20 or int(quota) == 0:
+                return None
+            normalized = 1000 * int(quota) // int(period)
+            limit = normalized if limit is None else min(limit, normalized)
+        if path == mount:
+            break
+    return limit
+
+
+def cpu_values(mount, leaf, hierarchy_root):
+    stats = {}
+    try:
+        for line in read(leaf / "cpu.stat", 4096).splitlines():
+            key, _, value = line.partition(b" ")
+            if key and key not in stats and value.isdigit() and len(value) <= 20:
+                stats[key] = int(value)
+            else:
+                stats[key] = None
+    except (OSError, ValueError):
+        pass
+    return {**{name: stats.get(field.encode()) for name, field in CPU_STAT.items()},
+            CPU_QUOTA: cpu_quota(mount, leaf, hierarchy_root)}
+
+
+def scoped_readings(*groups):
+    values = {}
     try:
         membership = read(SELF_CGROUP, 65536)
         where = location(membership, read(SELF_MOUNTINFO, 2**20))
         if where is not None:
-            mount, leaf, hierarchy_root = where
-            used = current(leaf)
-            ceiling, headroom = visible_bounds(mount, leaf, hierarchy_root, used)
+            for _, measure in groups:
+                values.update(measure(*where))
             if membership != read(SELF_CGROUP, 65536):
-                used = ceiling = headroom = None
+                values.clear()
     except (OSError, ValueError):
-        used = ceiling = headroom = None
-    return {name: dict(value=amount, sensor=sensor) if amount is not None else {"error": "unknown"}
-            for (name, sensor), amount in zip(METRICS.items(), (used, ceiling, headroom), strict=True)}
+        values.clear()
+    return {name: dict(value=values[name], sensor=sensor) if values.get(name) is not None else {"error": "unknown"}
+            for metrics, _ in groups for name, sensor in metrics.items()}
+
+
+def memory_readings():
+    return scoped_readings((METRICS, memory_values))
+
+
+def resource_readings():
+    return scoped_readings((METRICS, memory_values), (CPU_METRICS, cpu_values))

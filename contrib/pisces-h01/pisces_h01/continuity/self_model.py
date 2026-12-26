@@ -15,6 +15,10 @@ CGROUP_HEADROOM = "cgroup_memory_visible_headroom"
 CGROUP_MARGIN = "cgroup_memory_exhausted"
 METRICS = {
     "cpu_affinity": ("process.sched_getaffinity", "measured", "logical_cpus"),
+    "cgroup_cpu_visible_quota": ("linux.cgroup2.visible.cpu.max", "estimated", "millicpus"),
+    "cpu_visible_ceiling": ("process.visible_cpu_ceiling", "estimated", "millicpus"),
+    "cgroup_cpu_usage": ("linux.cgroup2.cpu.stat.usage_usec", "measured", "cgroup_leaf_cpu_microseconds"),
+    "cgroup_cpu_throttled_periods": ("linux.cgroup2.cpu.stat.nr_throttled", "measured", "cgroup_leaf_periods"),
     "memory_available": ("os.available_pages", "estimated", "host_bytes"),
     "process_as_size": ("linux.proc.statm", "measured", "sampler_virtual_bytes"),
     "process_as_limit": ("posix.rlimit_as.soft", "measured", "sampler_virtual_bytes"),

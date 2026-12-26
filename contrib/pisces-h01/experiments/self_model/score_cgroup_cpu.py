@@ -31,7 +31,8 @@ def score(rows):
             values = {QUOTA: quota * 1000 // period, CEILING: min(affinity * 1000, quota * 1000 // period)}
             values.update({metric: row["sampled"][metric] for metric in STATS})
             exact_values = all(row["sampled"][metric] == value for metric, value in values.items())
-            bounded = all(row["before"][metric] <= values[metric] <= row["after"][metric] for metric in STATS)
+            bounded = all(type(values[metric]) is int and row["before"][metric] <= values[metric] <= row["after"][metric]
+                          for metric in STATS)
             present = all(
                 row["model"].get(metric) == dict(value=values[metric], source=row["ref"],
                     confidence="measured" if metric in STATS else "estimated", unit=PROTOCOL["units"][metric])
@@ -45,6 +46,7 @@ def score(rows):
         results[name] = dict(readings=all(reads),
                              affinity_control=phases[0]["affinity"] > 1 and phases[1]["affinity"] == 1
                                  and phases[0]["affinity"] == phases[2]["affinity"]
+                                 and all(type(phase["sampled"][CEILING]) is int for phase in phases)
                                  and phases[0]["sampled"][CEILING] > phases[1]["sampled"][CEILING]
                                  and phases[0]["sampled"][CEILING] == phases[2]["sampled"][CEILING],
                              boundaries=trial["replay"] and trial["before_permits"]==trial["after_permits"]
