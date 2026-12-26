@@ -10,7 +10,7 @@ import socket
 import time
 from unittest.mock import patch
 
-from test_managed_native import bash
+from test_managed_native import bash, until
 from test_workspace import continuity
 
 from pisces_h01 import budget, events, soma
@@ -166,6 +166,10 @@ class AdvisoryFixture(ResearchFixture):
                     with patch.object(budget, "reserve_packet", mirrored):
                         first = await host.step(thread)
                         request = reserved[0]["request"]
+                        if stopped_before_response:
+                            # Native stop can return before the cancelled provider settles.
+                            await until(lambda: j.get("unit", request, required=True).data["receipt"] is not None,
+                                        seconds=5)
                         origin = j.get("unit", request, required=True).data
                         if correction and recovery is None:
                             recovery = sample(relieved=True, force=False)
