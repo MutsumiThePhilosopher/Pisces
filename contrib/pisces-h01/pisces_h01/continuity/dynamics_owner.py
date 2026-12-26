@@ -212,7 +212,7 @@ class DynamicsOwner:
                 s=replace(s,nodes=read_samples(j,s.nodes,self.profile))
                 if service_activity not in ("idle","occupied","unknown"): raise ValueError("h02_activity")
                 occ=1. if g.active or service_activity=="occupied" else None if (g.admitting or g.queue or service_activity=="unknown") else 0.
-                budget_risk=1.-g.ledger.remaining()/g.grant.calls if g.grant.calls else None
+                budget_risk=g.ledger.budget_risk()
                 from .dynamics_soma import latest_disk
                 resource_ref,disk_risk=latest_disk(j, owner=marker if self.opening else None)
                 known=[x for x in (budget_risk,disk_risk) if x is not None]
@@ -296,7 +296,12 @@ class DynamicsOwner:
         # Read-only nomination. Existing board is the sole selector.
         if self.degraded: return None
         try:
-            s=self.read()
+            j = self.j
+            with j._mutex:
+                s = self.read()
+                state = j.get("cursor", self.id)
+                budget_risk = self.g.ledger.budget_risk()
+                budget = j.get("grant", self.g.grant.id)
             n=next((n for n in s.nodes if n.id==outcome.thread),None)
             if not n or any(not feedback_ref_current(self.j,r,self.g.grant.backends[self.g.grant.primary].domains) for r in n.feedback_refs) or not self.g.image_cognition.fresh_refs(n.refs,self.g.grant.backends[self.g.grant.primary].domains):
                 return None
@@ -307,10 +312,20 @@ class DynamicsOwner:
             # or a stale sample as a current resource estimate.
             if s.disk_risk is not None:
                 from .dynamics_soma import latest_disk
-                j = self.j
                 resource_ref,_=latest_disk(j, owner=(j.boot, j.epoch, j.grant) if self.opening else None)
                 if resource_ref!=s.resource_ref:
                     s=replace(s,disk_risk=None,risk=s.budget_risk)
+            budget_ref = None
+            if budget_risk != s.budget_risk:
+                # The current signed booking total explains a live ranking
+                # rebase without rewriting the prior H02 cursor.
+                if (budget and set(budget.domains) == {j._domain}
+                        and budget.data["epoch"] == j.epoch):
+                    budget_ref = budget.ref
+                else:
+                    budget_risk = None
+                risk = max((x for x in (s.disk_risk, budget_risk) if x is not None), default=None)
+                s = replace(s, budget_risk=budget_risk, risk=risk)
             prediction=self.prediction(s,outcome)
             ig=None
             cost=None
@@ -323,6 +338,7 @@ class DynamicsOwner:
                                       cost=cost,information_value=ig,
                                       regulation_delta=prediction["delta"] if prediction else None),),self.profile)
             return dict(value=.55+.40*opts[0].value,features=dict(opts[0].features),
-                        forecast=prediction,state_ref=self.j.get("cursor",self.id).ref) if opts else None
+                        forecast=prediction,state_ref=state.ref,
+                        **({"budget_ref":budget_ref} if budget_ref else {})) if opts else None
         except (ValueError,KeyError,TypeError,OverflowError):
             return None

@@ -288,11 +288,18 @@ class Ledger:
         self.j, self.controls, self.grant = journal, controls, controls.grant
         self.admit = admit
 
-    def _units(self):
+    def _units(self, *, before_reservation=None):
         # Journal reduction replaces frozen records. Snapshot references once,
         # without materializing every historical manifest at each admission.
         # As in View.items(), callers making a decision hold the journal lock.
-        return {k: row for (kind, k), row in self.j.records.copy().items() if kind == "unit"}
+        snapshot = {k: row for (kind, k), row in self.j.records.copy().items() if kind == "unit"}
+        # A packet's self-view describes the ledger before its own booking.
+        # The comparison never changes the booked unit or admission capacity.
+        row = snapshot.get(before_reservation)
+        if (row and row.data["grant"] == self.grant.id and row.data["state"] == "reserved"
+                and row.data.get("presented") is None):
+            del snapshot[before_reservation]
+        return snapshot
 
     @staticmethod
     def _pending(u):
@@ -302,21 +309,21 @@ class Ledger:
     def current(self):
         return {k: deepcopy(r) for k, r in self._units().items() if r.data["grant"] == self.grant.id}
 
-    def remaining(self):
-        used = sum(r.data["grant"] == self.grant.id for r in self._units().values())
+    def remaining(self, *, before_reservation=None):
+        used = sum(r.data["grant"] == self.grant.id
+                   for r in self._units(before_reservation=before_reservation).values())
         return self.grant.calls-used
+
+    def budget_risk(self, *, before_reservation=None):
+        if not self.grant.calls:
+            return None
+        return 1. - self.remaining(before_reservation=before_reservation) / self.grant.calls
 
     def pending(self):
         return {k: deepcopy(r) for k, r in self._units().items() if self._pending(r.data)}
 
     def report(self, *, before_reservation=None):
-        snapshot = self._units()
-        # A packet's self-view describes the ledger before its own booking.
-        # The comparison never changes the booked unit or admission capacity.
-        row = snapshot.get(before_reservation)
-        if (row and row.data["grant"] == self.grant.id and row.data["state"] == "reserved"
-                and row.data.get("presented") is None):
-            del snapshot[before_reservation]
+        snapshot = self._units(before_reservation=before_reservation)
         rows = [r.data for r in snapshot.values() if r.data["grant"] == self.grant.id]
         remaining = self.grant.calls-len(rows)
         pending = [k for k, r in snapshot.items() if self._pending(r.data)]

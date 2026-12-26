@@ -859,6 +859,8 @@ class Workspace:
                     # Ledger/cursor references explain ranking, not candidate
                     # semantic content or a separate effect authorization.
                     roots=[info["state_ref"]]+([info["forecast"]["source"]] if info.get("forecast") else [])
+                    if info.get("budget_ref"):
+                        roots.append(info["budget_ref"])
                     refs.extend(r for r in roots if r in j.events and set(j.events[r]["domains"])=={j._domain})
             charge_total = self._charge(snapshot)
             state = dict(epoch=j.epoch, enabled=self.cfg.broadcast, selected=selected, cap=cap,

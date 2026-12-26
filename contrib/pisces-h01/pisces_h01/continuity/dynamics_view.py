@@ -215,6 +215,11 @@ def _mask_permits(snapshot, names):
     return True
 
 
+def _stale_budget(g, data, reservation=None):
+    risk = data["resource"]["budget_risk"]
+    return risk is not None and risk != g.ledger.budget_risk(before_reservation=reservation)
+
+
 def _soma_fields(data, model):
     if not model or not model.get("sample"):
         return []
@@ -289,6 +294,10 @@ def live(g,part,thread,allowed,*,before_dispatch=False,reservation=None):
             return False
         if not _mask_soma(data, model, part.get("soma_omitted", [])):
             return False
+        if part.get("budget_risk_omitted") is True:
+            if data["resource"]["budget_risk"] is None:
+                return False
+            data["resource"]["budget_risk"] = None
         for key in ("publication_storage", "storage_refusal"):
             if part.get(f"{key}_omitted") is True and not snapshot.pop(key, None):
                 return False
@@ -312,6 +321,8 @@ def live(g,part,thread,allowed,*,before_dispatch=False,reservation=None):
         return False
     if before_dispatch and _stale_soma(g, data, model, disk_ref, before_dispatch=True):
         raise SelfSnapshotChanged("host_measurement_changed")
+    if before_dispatch and _stale_budget(g, data, reservation):
+        raise SelfSnapshotChanged("budget_risk_changed")
     if include_self and before_dispatch:
         from .self_model import desktop_capability, storage_publication_current, storage_refusal_active
         if _stale_provider_health(g, snapshot, model):
@@ -354,6 +365,9 @@ def present(g,thread,allowed,*,include_self=False):
     _mask_permits(snapshot, omitted_permits)
     omitted_soma = _stale_soma(g, data, model, disk_ref)
     _mask_soma(data, model, omitted_soma)
+    omit_budget = _stale_budget(g, data)
+    if omit_budget:
+        data["resource"]["budget_risk"] = None
     omit_refusal = False
     if proof := snapshot.get("storage_refusal"):
         from .self_model import storage_refusal_active
@@ -377,6 +391,8 @@ def present(g,thread,allowed,*,include_self=False):
         part["soma_bound"] = True
     if omitted_soma:
         part["soma_omitted"] = omitted_soma
+    if omit_budget:
+        part["budget_risk_omitted"] = True
     if omit_refusal:
         part["storage_refusal_omitted"] = True
     if omit_publication:
