@@ -90,7 +90,7 @@ def _activation(record, now):
 
 
 def propose(records, query, *, authorize, encoder=None, now=None, limit=6, mode="current",
-            hops=1, pages=1):
+            hops=1, pages=1, related_navigation=False):
     """Read bounded caller-selected pages and return globally ranked bundles.
 
     Records are dictionaries: ref, kind, text; optional status, links (a list
@@ -104,11 +104,15 @@ def propose(records, query, *, authorize, encoder=None, now=None, limit=6, mode=
     can grant permission, modify memory, or turn an interpretation into a fact.
     Two-hop traversal requires a typed, currently authorized bridge on each
     intermediate record. Challenges are shown but never traversed.
+    An archive reader can opt in to one separate navigation document via
+    two related edges when the bundle has a free document slot.
     """
     if (mode not in MODES or type(query) is not str or not query.strip()
             or len(query) > 512 or type(limit) is not int or not 1 <= limit <= 6
             or type(hops) is not int or hops not in (1, 2)
-            or type(pages) is not int or not 1 <= pages <= MAX_PAGES):
+            or type(pages) is not int or not 1 <= pages <= MAX_PAGES
+            or type(related_navigation) is not bool
+            or related_navigation and (mode != "current" or hops != 2)):
         raise ValueError("invalid memory query")
     whole = _norm(query).strip()
     words = whole.split()
@@ -206,13 +210,33 @@ def propose(records, query, *, authorize, encoder=None, now=None, limit=6, mode=
                             cap=min(len(targets)+1,MULTIHOP_LINKED),bridge=bridge))
                 if any(path["hop"] == 2 for path in paths):
                     break
+        navigation = None
+        if related_navigation and len(direct) == len(targets) == 1:
+            middle, relation = direct[0]
+            edges = entries[middle].get("links", ())
+            if relation == "related" and authorize(*middle) and isinstance(edges, (list, tuple)):
+                for edge in edges[:MAX_LINKS]:
+                    target = _identity(edge)
+                    if (target and target[0] not in seen and edge.get("relation") == "related"
+                            and target in entries and authorize(*target)):
+                        navigation = middle, target
+                        break
+            if not authorize(*key) or not authorize(*middle):
+                continue
+            if navigation and not authorize(*navigation[1]):
+                navigation = None
         # One slot is reserved for a bridge result; do not evict either
         # direct source. A compact excerpt leaves room for the complete path
         # in the native attention card, without upgrading cite permission.
-        cap = MULTIHOP_EXCERPT if any(path["hop"]==2 for path in paths) else MAX_PREVIEW_BYTES
+        cap = MULTIHOP_EXCERPT if navigation or any(path["hop"]==2 for path in paths) else MAX_PREVIEW_BYTES
         bundle=dict(seed=_preview(record,cap),
                     linked=[_preview(entries[target],cap) for target in targets],match=reasons)
         if paths and hops==2:
             bundle["paths"]=paths
+        if navigation:
+            middle, target = navigation
+            bundle["navigation"] = dict(via=dict(ref=middle[0], kind=middle[1]),
+                                        document=_preview(entries[target], cap),
+                                        relation="related", evidence=False)
         result.append(bundle)
     return result

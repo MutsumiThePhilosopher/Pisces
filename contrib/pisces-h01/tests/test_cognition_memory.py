@@ -112,6 +112,55 @@ class MemoryProposals(unittest.TestCase):
         hit,=propose(entries,"rain",authorize=lambda *_:True,hops=2)
         self.assertEqual([x["ref"] for x in hit["linked"]],["mid"])
 
+    def test_related_navigation_fills_one_slot_without_creating_an_evidence_path(self):
+        def related(name):
+            return dict(ref(name), relation="related")
+
+        data = [
+            row("seed", "rain", links=[related("middle")]),
+            row("middle", "station", links=[related("seed"), related("leaf")]),
+            row("leaf", "sensor log"),
+            row("direct", "manual"),
+        ]
+
+        def search(rows=data, authorize=lambda *_: True, **options):
+            result, = propose(rows, "rain", authorize=authorize, hops=2, **options)
+            return result
+
+        plain = search()
+        found = search(related_navigation=True)
+        self.assertNotIn("navigation", plain)
+        self.assertEqual(found["paths"], plain["paths"])
+        self.assertEqual([item["ref"] for item in found["linked"]], ["middle"])
+        navigation = found["navigation"]
+        self.assertEqual(navigation["via"], ref("middle"))
+        self.assertEqual(navigation["document"]["ref"], "leaf")
+        self.assertEqual(navigation["relation"], "related")
+        self.assertIs(navigation["evidence"], False)
+
+        for denied in ("middle", "leaf"):
+            with self.subTest(denied=denied):
+                self.assertNotIn("navigation", search(authorize=lambda rid, _: rid != denied,
+                                                       related_navigation=True))
+        replaced = [dict(item, status="revoked") if item["ref"] == "leaf" else item for item in data]
+        self.assertNotIn("navigation", search(replaced, related_navigation=True))
+        conflicting = [dict(item, links=[dict(ref("leaf"), relation="challenges")])
+                       if item["ref"] == "middle" else item for item in data]
+        self.assertNotIn("navigation", search(conflicting, related_navigation=True))
+        full = [dict(data[0], links=[related("middle"), related("direct")]), *data[1:]]
+        self.assertNotIn("navigation", search(full, related_navigation=True))
+        with self.assertRaises(ValueError):
+            search(mode="historical", related_navigation=True)
+
+        reads = []
+
+        def revoke_intermediate_on_leaf_read(rid, kind):
+            reads.append(rid)
+            return rid != "middle" or reads.count("leaf") < 2
+
+        self.assertEqual(propose(data, "rain", authorize=revoke_intermediate_on_leaf_read,
+                                 hops=2, related_navigation=True), [])
+
     def test_two_pages_global_rank_and_signed_links_cross_page(self):
         data=[row("weak","rainfall estimate"),
               row("seed","wet weather",links=[dict(ref("mid"),relation="supports")])]
