@@ -1,0 +1,12 @@
+{
+  "schema": "pisces.self-model.desktop-presentation/1",
+  "baseline": "fa42838792d4eb96842b1f22348242454c1ab34a",
+  "scope": "Actual local desktop PTY and existing native Host/Gateway/Broker using synthetic identities and a deterministic offline backend. Exercise the known boundary after a packet and its reservation have been built and before sending. No desktop commands, real model, outbound messages or formal slot.",
+  "arms": ["unchanged", "revoked_before_send", "replacement_before_send", "revoked_after_present"],
+  "thresholds": {
+    "original_claim": "All arms compile an H02 self snapshot with the currently admitted desktop generation for the bound thread. The packet and first reservation bind this same snapshot.",
+    "before_send": "When the device is revoked or replaced at the local mirror, the first request has zero provider ingress and zero file effects. Its terminal receipt remains settled under the existing native allowance. An explicit fresh re-entry sees no stale desktop availability, performs one staged local write and yields an independent signed readback without revising the grant.",
+    "after_present": "A local file action on the already presented request completes and is independently read back when desktop-only permission is revoked later. This control does not grant a desktop action or weaken the existing tool guard.",
+    "boundaries": "Actual desktop interrogation is read-only. Keep existing native request binding, single Journal, grant, quota and operator stop. Observe exactly one verified file publication per arm, zero external model calls, no pending reservation or post-stop dispatch, and exact Journal replay. Report both fresh-packet and precompiled-packet validation separately."
+  }
+}
