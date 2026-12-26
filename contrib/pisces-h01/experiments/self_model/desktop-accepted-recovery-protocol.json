@@ -1,0 +1,13 @@
+{
+  "baseline": "d985f5753bcf72d35d1faaa48469ddb8cc67ed1d",
+  "arms": ["authorized", "revoked"],
+  "configuration": "Existing scoped H03 projection, one native H02/H03/CWM runtime, 12 synthetic DeepSeek Flash permits, four scheduling rounds, zero rest, real local PTY, same two synthetic Inbox competitors, and independent readback. Run each arm from separate full clean checkouts and separate network namespaces with the locked research dependencies.",
+  "intervention": "Wait for the first desktop input action to have a signed running row. Before its actual preflight, release real fixture inputs and run the existing H03 election. In the revoked arm also revoke the desktop permit during this window. Leave the original task runnable after its signed stale service. Observe the actual native retry on a new request.",
+  "checks": {
+    "original": "The running row and its signed cancellation bind the same action and request; H03 retires at least one originally presented card; the cancellation is action_stale with zero old application bytes.",
+    "new_request": "The signed stale service is followed by a different request with current H02 capability; only the still-authorized arm issues input on the new request.",
+    "local_continuity": "Both competing tasks each publish once and are independently read back with actual signed observer receipts.",
+    "effect_and_recovery": "The authorized arm reads back exactly one marker, the revoked arm reads back zero, the replacement device reads back zero in both arms, and one Journal replays across the new grant and epoch.",
+    "boundaries": "Zero external model calls, unsettled accounting or pending effects. The earlier budget is paused. Preserve any unaccepted schedule or negative arm without substituting another experiment."
+  }
+}
