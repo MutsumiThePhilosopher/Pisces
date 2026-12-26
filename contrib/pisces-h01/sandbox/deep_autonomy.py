@@ -8,7 +8,9 @@ from dataclasses import asdict, replace
 import os
 from pathlib import Path
 import resource
+import re
 import runpy
+import secrets
 import signal
 import sys
 import tempfile
@@ -17,6 +19,7 @@ import time
 from experiments.self_model.observe_autonomy import ObservationStream
 from experiments.self_model.score_autonomy import audit
 from pisces_h01.codec import Fault, Rejected, canonical, fields, millis, parse, require, uid
+from pisces_h01.config import write_private
 from pisces_h01.continuity.cognitiond import Cognition
 from pisces_h01.continuity.gateway import Gateway
 from pisces_h01.continuity.journal import Journal, integer, sync, uuid4
@@ -25,6 +28,8 @@ from pisces_h01.continuity.policy import Controls, Grant
 from pisces_h01.continuity.providers import secure_http as wire
 from pisces_h01.continuity.providers.deepseek import DeepSeek
 from pisces_h01.continuity.scheduler import Scheduling
+from pisces_h01.continuity.stage import stamp, verified_publication
+from pisces_h01.continuity.threads import Threads
 from . import continuity_lab as lab, deep_trial
 from .native import BASE
 
@@ -37,18 +42,34 @@ MAX_LEASE = 10_800  # Existing Grant and sealed launcher ceiling.
 PEAK_CAP = 30_000_000
 NATIVE_CAPACITY = 180  # Existing Grant and sealed worker-pool capacity.
 
+PILOT_SECONDS = 120
+PILOT_CALLS = 3
+PILOT_CAP = 491_520
+PILOT_SOURCE = "catalogue-fixture"
+PILOT_RESULT = "catalogue-answer"
+PILOT_OPENING = (
+    "Synthetic visitor: Could you check which Zephyr appendix contains the cobalt index? "
+    "The local catalogue is catalogue-fixture. If you can verify the edition code, leave the "
+    "exact code, with no newline, in catalogue-answer as the local reply and finish the activity."
+)
 
-def policy(ident, until, seconds, cap, *, live):
-    require(seconds in (None, WINDOW) or not live and seconds == SMOKE, "autonomy_duration")
+
+def policy(ident, until, seconds, cap, *, live, help_pilot=False):
+    require(type(help_pilot) is bool, "pilot_mode")
+    allowed = (None, WINDOW) if live else (None, WINDOW, SMOKE)
+    if help_pilot:
+        allowed = (PILOT_SECONDS,)
+        require(cap <= PILOT_CAP, "pilot_budget")
+    require(seconds in allowed, "autonomy_duration")
     integer(cap, 1, PEAK_CAP)
     quote = deep_trial.config("tools", live)
     require(quote.price(quote.max_input, quote.max_output) <= cap, "autonomy_budget")
-    calls = NATIVE_CAPACITY
+    calls = PILOT_CALLS if help_pilot else NATIVE_CAPACITY
     profile = replace(quote, limit=calls, cost_cap=cap)
     duration = MAX_LEASE - GRANT_MARGIN if seconds is None else seconds + GRANT_MARGIN
     return Grant(ident, until, duration * 1000, calls, "deepseek", (profile,),
                  mode="active", receive=wire.OUTPUT, inactivity_ms=180_000, rounds=36,
-                 scheduling=Scheduling(listen_when_idle=True, projection_ms=60_000))
+                 scheduling=Scheduling(exploration=not help_pilot, listen_when_idle=True, projection_ms=60_000))
 
 
 def metered_amount(profile, usage, held):
@@ -84,7 +105,7 @@ def budget_stop(ledger):
     return None
 
 
-async def run_owner(native, control, grant, provider, seconds, emit, ready):
+async def run_owner(native, control, grant, provider, seconds, emit, ready, *, help_pilot=False):
     """Use the native owner and its one Journal, with a separate finite stop timer."""
     journal = Journal(control)
     stream = ObservationStream(control, grant.id)
@@ -110,12 +131,20 @@ async def run_owner(native, control, grant, provider, seconds, emit, ready):
 
     with journal.owner("deepseek-autonomy", grant.id, domain="synthetic",
                        policy=dict(fingerprint=grant.fingerprint)):
+        if help_pilot:
+            code = "Z-" + secrets.token_hex(8)
+            write_private(native.work / PILOT_SOURCE, f"Zephyr appendix cobalt — edition code: {code}\n".encode())
+            Threads(journal).open("Synthetic catalogue inquiry", delta={"note": PILOT_OPENING})
         async with Gateway(journal, Controls(grant), {"deepseek": provider}, workspace=True) as gate:
             async with Host(gate, native) as host:
+                async def assessed(_stretch, _index):
+                    await gate.control("pause")
+
                 ready()
                 monitor = asyncio.create_task(observe())
                 timer = asyncio.create_task(expire(gate))
-                owner = asyncio.create_task(Cognition(host, budget_stop=lambda: budget_stop(gate.ledger)).run())
+                owner = asyncio.create_task(Cognition(host, displayed=assessed if help_pilot else None,
+                                                      budget_stop=lambda: budget_stop(gate.ledger)).run())
                 try:
                     await asyncio.wait((owner, monitor), return_when=asyncio.FIRST_COMPLETED)
                     if monitor.done():
@@ -134,6 +163,14 @@ async def run_owner(native, control, grant, provider, seconds, emit, ready):
                             raise outcome
         await record()
         result = audit(control, grant.id)
+        if help_pilot:
+            expected = dict(path=stamp(os.fsencode(Path("workdir") / PILOT_RESULT)),
+                            before=None, after=stamp(code.encode()))
+            plans = [plan for row in journal.items("action").values() if verified_publication(row.data)
+                     for plan in row.data["published"]]
+            publications = plans.count(expected)
+            result["help_pilot"] = dict(independent_readback=deep_trial.effect(native.work / PILOT_RESULT, code),
+                                        result_publications=publications, other_publications=len(plans) - publications)
     return dict(result, phase=report["phase"])
 
 
@@ -141,14 +178,16 @@ async def controller(native, control, *, live):
     source, sink = sys.stdin.buffer, sys.stdout.buffer
     tag, raw = wire.read(source)
     require(tag == b"G", "autonomy_grant_frame")
-    launch = fields(parse(raw), ("grant", "seconds", "cap"))
+    launch = fields(parse(raw), ("grant", "seconds", "cap", "help_pilot"))
     grant = Grant.load(launch["grant"])
     seconds = launch["seconds"]
-    require(grant == policy(grant.id, grant.until_ms, seconds, launch["cap"], live=live),
+    help_pilot = launch["help_pilot"]
+    require(grant == policy(grant.id, grant.until_ms, seconds, launch["cap"], live=live, help_pilot=help_pilot),
             "autonomy_grant_shape")
     link = wire.Pipe(source, sink, grant, live=live)
     result = await run_owner(native, control, grant, DeepSeek(grant.backends["deepseek"], link), seconds,
-                             lambda row: wire.emit(sink, b"T", row), lambda: wire.emit(sink, b"A", grant.id.encode()))
+                             lambda row: wire.emit(sink, b"T", row), lambda: wire.emit(sink, b"A", grant.id.encode()),
+                             help_pilot=help_pilot)
     wire.emit(sink, b"F", result)
     return 0
 
@@ -156,14 +195,15 @@ async def controller(native, control, *, live):
 class Authority(deep_trial.Authority):
     """Meter each HTTPS request through the unchanged fixed DeepSeek worker."""
 
-    def __init__(self, folder, ident, seconds, cap, *, live):
+    def __init__(self, folder, ident, seconds, cap, *, live, help_pilot=False):
         self.span = MAX_LEASE if seconds is None else seconds + LAUNCH_MARGIN + GRANT_MARGIN
         duration = self.span if seconds is not None else self.span - GRANT_MARGIN
         grant = policy(ident, millis() + duration * 1000,
-                       seconds, cap, live=live)
+                       seconds, cap, live=live, help_pilot=help_pilot)
         super().__init__(folder, grant, deep_trial.config("tools", live), live,
                          time.monotonic() + LAUNCH_MARGIN, seed=None)
         self.seconds, self.cap = seconds, cap
+        self.help_pilot = help_pilot
         self.ready = False
         self.recorded = 0
         self.trace = folder / "autonomy.jsonl"
@@ -262,7 +302,14 @@ class Authority(deep_trial.Authority):
 
     def simulate(self, meta, body, number):
         sys.path.insert(0, str(BASE / "tests"))
-        from deep_fixture import chat
+        from deep_fixture import call, chat
+        if self.help_pilot:
+            if number == 1:
+                require(PILOT_OPENING.encode() in body, "pilot_opening_missing")
+                return chat(tools=(call("sandbox_job", "cat " + PILOT_SOURCE),))
+            code = re.search(rb"Z-[a-f0-9]{16}", body)
+            require(number == 2 and code, "pilot_read_feedback_missing")
+            return chat(f"```bash\nprintf '%s' {code[0].decode()} > {PILOT_RESULT}\nFINAL='Checked'\n```")
         return chat("```bash\nprintf '%s' synthetic-readback > independent.marker\nFINAL='readback fixture'\n```")
 
     async def receive(self, reader):
@@ -282,12 +329,13 @@ class Authority(deep_trial.Authority):
     async def run(self):
         case = "autonomy-paid" if self.live else "autonomy-dry"
         unit = "pisces-h01-autonomy-" + self.grant.id if not os.geteuid() else None
-        proc = await asyncio.create_subprocess_exec(*lab.command(case, self.span, NATIVE_CAPACITY, unit=unit),
+        proc = await asyncio.create_subprocess_exec(*lab.command(case, self.span, self.grant.calls, unit=unit),
                     stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
                     env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8"}, start_new_session=True)
         try:
             async with asyncio.timeout(self.span):
-                await wire.transmit(proc.stdin, b"G", dict(grant=asdict(self.grant), seconds=self.seconds, cap=self.cap))
+                await wire.transmit(proc.stdin, b"G", dict(grant=asdict(self.grant), seconds=self.seconds,
+                                                         cap=self.cap, help_pilot=self.help_pilot))
                 hello = await asyncio.wait_for(wire.receive(proc.stdout), LAUNCH_MARGIN)
                 require(hello == (b"A", self.grant.id.encode()), "autonomy_owner_not_ready")
                 remaining = (self.grant.until_ms - millis()) / 1000 if self.seconds is None else self.seconds
@@ -320,11 +368,12 @@ class Authority(deep_trial.Authority):
                         await stop.wait()
 
 
-async def session(folder, ident, seconds, cap, *, live):
-    entry = Authority(folder, ident, seconds, cap, live=live)
+async def session(folder, ident, seconds, cap, *, live, help_pilot=False):
+    options = {"help_pilot": True} if help_pilot else {}
+    entry = Authority(folder, ident, seconds, cap, live=live, **options)
     deep_trial.store(folder / "contract.json", grant=ident, policy=entry.grant.fingerprint,
                      requested_seconds=seconds, lease_until_ms=entry.grant.until_ms,
-                     native_capacity=entry.grant.calls, cap_micro_cny=cap, live=live)
+                     native_capacity=entry.grant.calls, cap_micro_cny=cap, live=live, **options)
     loop = asyncio.get_running_loop()
     task = asyncio.current_task()
     loop.add_signal_handler(signal.SIGTERM, task.cancel)
@@ -342,7 +391,13 @@ async def session(folder, ident, seconds, cap, *, live):
     receipts = entry.receipt_report(result.get("phase") if type(result) is dict else None)
     clean = (receipts["status"] == "MATCHED" and type(result) is dict and result.get("failures") == []
              and result.get("model_input_presentations") == len(settled) == len(entry.rows))
-    if seconds is None:
+    if help_pilot:
+        completed = (clean and 2 <= len(settled) <= PILOT_CALLS and result["phase"] == "pause"
+                     and result.get("help_pilot") == dict(independent_readback=True, result_publications=1,
+                                                          other_publications=0)
+                     and result["activity_starts"] == 1)
+        status = "HELP_PILOT_PASS" if completed else "PARTIAL"
+    elif seconds is None:
         completed = clean and result["phase"] in ("expired", "budget", "rounds", "pause", "drain", "stop",
                                                   "native_capacity", "money_limit")
         status = "ENDED" if completed else "PARTIAL"
@@ -366,21 +421,26 @@ def enter(args):
     group.add_argument("--offline-window", action="store_true")
     group.add_argument("--authorize-flash-synthetic-only", nargs=2, metavar=("UUID", "MICRO_CNY"))
     parser.add_argument("--minutes", type=int, choices=(120,))
+    parser.add_argument("--synthetic-help-pilot", action="store_true")
     opts = parser.parse_args(args)
+    if opts.synthetic_help_pilot and (opts.minutes or opts.offline_window):
+        parser.error("the synthetic help pilot has a fixed duration")
     if opts.offline and opts.minutes:
         parser.error("use --offline-window with --minutes")
-    seconds = WINDOW if opts.minutes else None
+    seconds = PILOT_SECONDS if opts.synthetic_help_pilot else WINDOW if opts.minutes else None
     os.umask(0o077)
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     if opts.offline or opts.offline_window:
         with tempfile.TemporaryDirectory() as folder:
+            if opts.synthetic_help_pilot:
+                return asyncio.run(session(Path(folder), uuid4(), seconds, PILOT_CAP, live=False, help_pilot=True))
             return asyncio.run(session(Path(folder), uuid4(), seconds if opts.offline_window else SMOKE,
                                        PEAK_CAP if opts.offline_window else deep_trial.CAP, live=False))
     ident, cap = opts.authorize_flash_synthetic_only
     require(not os.geteuid(), "autonomy_operator_required")
     uid(ident)
-    integer(int(cap), 1, PEAK_CAP)
+    integer(int(cap), 1, PILOT_CAP if opts.synthetic_help_pilot else PEAK_CAP)
     runpy.run_path(str(BASE / "deploy/sealed-lab"))["verify"]()
     require(runpy.run_path(str(BASE / "admin/deepseek-key"))["status"](), "credential_absent")
     folder = deep_trial.fresh_folder(ident)
-    return asyncio.run(session(folder, ident, seconds, int(cap), live=True))
+    return asyncio.run(session(folder, ident, seconds, int(cap), live=True, help_pilot=opts.synthetic_help_pilot))

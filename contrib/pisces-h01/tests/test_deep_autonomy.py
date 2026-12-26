@@ -9,7 +9,7 @@ from unittest.mock import patch
 
 from deep_fixture import HTTP, chat
 from continuity_fixture import message
-from pisces_h01.codec import Rejected, millis
+from pisces_h01.codec import Rejected, canonical, millis
 from pisces_h01.continuity.cognitiond import Cognition
 from pisces_h01.continuity.gateway import Gateway
 from pisces_h01.continuity.journal import Journal, replay, uuid4
@@ -26,6 +26,31 @@ from test_managed_native import bash
 
 
 class Window(Case):
+    def test_help_pilot_publishes_one_independently_verified_answer(self):
+        async def run(folder):
+            entry = Authority(Path(folder), uuid4(), deep_autonomy.PILOT_SECONDS,
+                              deep_autonomy.PILOT_CAP, live=False, help_pilot=True)
+            grant = entry.grant
+            trace = []
+
+            def response(calls):
+                return entry.simulate({}, canonical(calls[-1]).encode(), len(calls))
+
+            transport = HTTP(response)
+            provider = DeepSeek(grant.backends["deepseek"], transport)
+            result = await run_owner(self.native, self.control, grant, provider, None,
+                                     trace.append, lambda: None, help_pilot=True)
+            self.assertEqual(result["phase"], "pause")
+            self.assertEqual(result["activity_starts"], 1)
+            self.assertEqual(result["model_input_presentations"], 2)
+            self.assertEqual(result["help_pilot"],
+                             dict(independent_readback=True, result_publications=1, other_publications=0))
+            self.assertEqual(result["failures"], [])
+            self.assertEqual(trace[-1]["kind"], "runtime.stopped")
+
+        with TemporaryDirectory() as folder:
+            asyncio.run(run(folder))
+
     def test_standby_runs_existing_and_late_work_in_one_grant(self):
         async def run():
             grant = policy(uuid4(), millis() + 90_000, None, 1_000_000, live=False)
