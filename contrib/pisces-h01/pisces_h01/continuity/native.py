@@ -71,7 +71,6 @@ def prepare(n, c, controls):
                          "It cannot run commands. It shares this grant and may be refused.\n")
     (overlay/"monolith/prompt.md").write_text(
         (budget.BASE/"thinkers/continuous/prompt.md").read_text())
-    budget.provision(c.directory, controls)
     time = str(max(1,(controls.left()+999)//1000))
     n.env["HEADLONG_H01_RECAP_CLAIMS"] = tempfile.mkdtemp(dir=n.home/"tmp",prefix="recap-")
     if controls.grant.native_history:
@@ -178,6 +177,8 @@ class Host:
         await self.broker.recover()
         require(not any(x.data["state"]=="unknown" for x in self.g.j.items("action").values()),
                 "unknown_actions")
+        # A blocked owner may record recovery evidence but cannot arm a budget.
+        await asyncio.to_thread(budget.provision, self.c.directory, self.g.controls)
         read, write = os.pipe2(os.O_NONBLOCK | os.O_CLOEXEC)
         listener = fcntl.fcntl(write,fcntl.F_DUPFD_CLOEXEC,96)
         os.close(write)
