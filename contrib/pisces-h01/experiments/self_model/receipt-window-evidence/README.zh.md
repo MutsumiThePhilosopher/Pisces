@@ -9,4 +9,4 @@
 
 首回执的共同触发在 224 局出现，其中 149 局第一条分歧指令就产生新增观测。首回执臂仅有 48 局的实际指令序列不同于单命令臂。全部局仍进入预登记分母。短期开关历史未达到效用门；整局历史只在冻结的两组场景达到因果门槛。固定预算的策略收益限于这些模拟器。正式行动、真实七天迁移及本轮 PS-06 均为 `NOT_RUN`。
 
-冷复验使用 Python 3.12.14、NumPy 2.5.5、libseccomp2 和冻结的 Linux CPU 运行时。Memory Gym 依赖 Gymnasium 0.29.0，MiniGrid 依赖 Gymnasium 1.1.1。按原包 `HANDOFF.zh.md` 建立各自的运行时并核对保存的 `*-freeze.json`。公开源码版本为 Memory Gym `a94f2b60d1769ea44df3226561488768e1dff9f4` 和 MiniGrid `0dba116feef167e4318626c7742603b42030253f`。`*-comparison.json` 含两次采集费用及轨迹摘要，`*-resource-profile.json` 记录规划耗时和分配峰值。真实模型调用与 GPU 使用均为零。合成模拟器不改变总整合运行时、NI-5 的影子权限或正式验收状态。
+冷复验使用 Python 3.12.14、NumPy 2.5.5、libseccomp2 和冻结的 Linux CPU 运行时。Memory Gym 依赖 Gymnasium 0.29.0，MiniGrid 依赖 Gymnasium 1.1.1。按原包 `HANDOFF.zh.md` 建立各自的运行时并核对保存的 `*-freeze.json`。公开源码版本为 Memory Gym `a94f2b60d1769ea44df3226561488768e1dff9f4` 和 MiniGrid `0dba116feef167e4318626c7742603b42030253f`。`*-comparison.json` 含两次采集的资源统计及轨迹摘要，`*-resource-profile.json` 记录规划耗时和分配峰值。真实模型调用与 GPU 使用均为零。

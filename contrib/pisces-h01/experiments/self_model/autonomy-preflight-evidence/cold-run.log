@@ -1,0 +1,10 @@
+test_exploration (__main__.AutonomyPreflight.test_exploration) ... ok
+test_exploration_disabled (__main__.AutonomyPreflight.test_exploration_disabled) ... ok
+test_integrated_empty_room (__main__.AutonomyPreflight.test_integrated_empty_room) ... ok
+test_operator_paused (__main__.AutonomyPreflight.test_operator_paused) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 24.881s
+
+OK
+Reaped 14 adopted children
