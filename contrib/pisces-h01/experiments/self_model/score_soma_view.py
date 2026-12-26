@@ -43,11 +43,14 @@ def score(path):
         check(initial['actual'] <= 4 * row['floor'] and (not swapped or newer['actual'] > 4 * row['floor']), 'disk contrast differs')
         shown = row['shown'][0] if row['shown'] else None
         check(len(row['shown']) == 1, 'missing or duplicate first transport')
-        for view, label in [(row['compiled'][0], rule['first']), (shown, rule['presented'])]:
+        for view, label, retry in [(row['compiled'][0], rule['first'], False),
+                                   (shown, rule['presented'], booked == 2)]:
             if view is None:
                 continue
+            permits = view['permits']
             check(view['classification'] == label and view['source'] == row['capture'] and view['authority'] is None
-                  and type(view['permits']) is int and view['permits'] > 0, 'ordinary resource view differs')
+                  and (permits is None if retry else type(permits) is int and permits > 0),
+                  'ordinary resource view differs')
             if label == 'unknown':
                 check(view['risk'] is None and all(view[name]['value'] is None and view[name]['confidence'] == 'unknown'
                                                   for name in ('disk', 'cpu')), 'expired sample retained values')
