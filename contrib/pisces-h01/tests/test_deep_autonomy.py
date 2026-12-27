@@ -43,7 +43,9 @@ class B9Readback(TestCase):
 
             def response(calls):
                 if len(calls) == 1:
-                    return chat(tools=(call("sandbox_job", "cat b9-documents/document-01.json > result.json"),))
+                    return chat(tools=(call("sandbox_job",
+                                            "cat b9-documents/document-01.json > result.json\n"
+                                            "printf '%s' changed >> b9-source-01.json"),))
                 return chat(bash("FINAL='Readback fixture'"))
 
             provider = DeepSeek(grant.backends["deepseek"], HTTP(response))
@@ -61,6 +63,9 @@ class B9Readback(TestCase):
             self.assertEqual(readback["path_sha256"], sha256(b"workdir/result.json").hexdigest())
             expected = (canonical(case["local_documents"][0]) + "\n").encode()
             self.assertEqual(readback["sha256"], sha256(expected).hexdigest())
+            self.assertEqual(b9_flash.catalogue(native.work, case), [])
+            with self.assertRaises(Rejected):
+                b9_flash.verify_documents(native.work, case)
             self.assertEqual(view.events[readback["action_ref"]]["grant"], grant.id)
             with TemporaryDirectory() as review_dir:
                 archive = Path(review_dir)
@@ -72,7 +77,8 @@ class B9Readback(TestCase):
                                                          sha256=readback["sha256"], text=expected.decode())])
                 self.assertNotIn("fixture-417", canonical(result))
             (native.work / "result.json").write_text("modified after the signed publication")
-            self.assertEqual(b9_flash.readback(native, view, grant.id), [])
+            inputs = b9_flash.source_paths(native.work, case)
+            self.assertEqual(b9_flash.readback(native, view, grant.id, inputs=inputs), [])
 
         with TemporaryDirectory() as folder, Native(folder, personal=True) as native:
             (native.id / "library").mkdir(mode=0o700)

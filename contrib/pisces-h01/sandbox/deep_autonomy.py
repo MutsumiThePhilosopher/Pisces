@@ -151,6 +151,8 @@ async def run_owner(native, control, grant, provider, seconds, emit, ready, *,
 
                 paired = await b9_flash.intake(host, b9_case) if b9_case is not None else None
                 verified_documents = b9_flash.verify_documents(native.work, b9_case) if paired else 0
+                if verified_documents:
+                    gate.compiler.synthetic_attachments = lambda: b9_flash.catalogue(native.work, b9_case)
                 ready()
                 monitor = asyncio.create_task(observe())
                 timer = asyncio.create_task(expire(gate))
@@ -180,6 +182,7 @@ async def run_owner(native, control, grant, provider, seconds, emit, ready, *,
             from pisces_h01.continuity.journal import replay
 
             view = replay(control)
+            inputs = b9_flash.source_paths(native.work, b9_case)
             opening_events = 0
             with suppress(ValueError):
                 opening_events = bind(view, grant.id, b9_case)
@@ -188,13 +191,13 @@ async def run_owner(native, control, grant, provider, seconds, emit, ready, *,
             if b9_case["local_documents"]:
                 file_readbacks = None
                 with suppress(OSError, Rejected):
-                    file_readbacks = b9_flash.readback(native, view, grant.id)
+                    file_readbacks = b9_flash.readback(native, view, grant.id, inputs=inputs)
                 result["b9_flash"].update(verified_local_documents=verified_documents,
                                           file_readbacks=file_readbacks)
             if (review_effects and result["b9_flash"]["signed_replay"]
                     and opening_events == len(b9_case["paired_events_oldest_first"])):
                 with suppress(OSError, Fault, Rejected):
-                    packet = b9_flash.synthetic_effects(native, view, grant.id)
+                    packet = b9_flash.synthetic_effects(native, view, grant.id, inputs=inputs)
                     candidate = dict(result, phase=report["phase"], effect_review=packet)
                     if len(canonical(candidate).encode()) <= wire.LIMIT:
                         result["effect_review"] = packet
