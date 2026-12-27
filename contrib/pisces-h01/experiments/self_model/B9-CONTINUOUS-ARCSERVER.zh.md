@@ -34,6 +34,14 @@ ssh "$ARC_B9" b9-receipt B9-04
 
 ## 原冻结批次关闭记录
 
-2026-12-27 01:32:05 UTC，ArcServer 返回 `ALL_CASES_CLOSED`。原冻结 18 案共结算 52 次真实 Flash 调用，52 笔匹配签名，按用量估算 ¥0.912363。B9-04 至 18 由二号在同一租约内连续完成，共 43 次。峰值账本实占 ¥38.99392，剩余 ¥1.00608，未决 0。B9-01 `PARTIAL`、B9-02 `FAIL`、B9-03 `FAIL` 继续作为原判定，其他案例由二号按原三个门独立汇总。 [逐案签名结算和账本](b9-continuous-evidence/arc-panel-closed.json)
+2026-12-27 01:32:05 UTC，ArcServer 返回 `ALL_CASES_CLOSED`。原冻结 18 案共结算 52 次真实 Flash 调用，52 笔匹配签名，按用量估算 ¥0.912363。B9-04 至 18 由二号在同一租约内连续完成，共 43 次。峰值账本实占 ¥38.99392，剩余 ¥1.00608，未决 0。 [逐案签名结算和账本](b9-continuous-evidence/arc-panel-closed.json)
+
+二号独立验收为 `FAIL`。一号逐案匹配盲评登记的运行编号、调用数及用量估算。B9-01 `PARTIAL`、B9-02 和 B9-03 `FAIL` 保留。9 次已验送达均为本地模拟，真实外部送达 0。即使 7 个 `PARTIAL` 全数补证通过，三组各自也无法达到原门槛。原 R92／仅响应臂和确定性规则臂未运行。
+
+| 冻结组 | PASS | FAIL | PARTIAL | 原门槛 |
+| --- | ---: | ---: | ---: | ---: |
+| 必要追问 | 0 | 2 | 4 | 5/6 |
+| 实际帮助 | 0 | 4 | 2 | 5/6 |
+| 保持静默 | 2 | 3 | 1 | 6/6 |
 
 按结算后的实际余额，六案确认集的两臂峰值差额为 ¥4.89216，本轮未启动付费确认。另行准备了绑定同案、签名回执和有效租约的合成效果读回。已关闭的原案继续使用实际留存记录。 [预备审阅发行及复验方法](https://github.com/MutsumiThePhilosopher/Pisces/blob/a8910114a10c102c7c5c412a024b177ff5da476f/contrib/pisces-h01/experiments/self_model/B9-CONTINUOUS-ARCSERVER.zh.md#同次合成效果的审阅发行)

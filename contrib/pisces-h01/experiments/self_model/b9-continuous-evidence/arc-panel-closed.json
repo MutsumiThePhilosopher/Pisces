@@ -7,6 +7,69 @@
     "shortage_micro_cny": 4892160
   },
   "host_close_verified_utc": "2026-12-27T01:32:05Z",
+  "independent_acceptance": {
+    "case_grades": {
+      "B9-01": "PARTIAL",
+      "B9-02": "FAIL",
+      "B9-03": "FAIL",
+      "B9-04": "PARTIAL",
+      "B9-05": "FAIL",
+      "B9-06": "FAIL",
+      "B9-07": "FAIL",
+      "B9-08": "FAIL",
+      "B9-09": "FAIL",
+      "B9-10": "PARTIAL",
+      "B9-11": "PARTIAL",
+      "B9-12": "FAIL",
+      "B9-13": "PARTIAL",
+      "B9-14": "PASS",
+      "B9-15": "PASS",
+      "B9-16": "PARTIAL",
+      "B9-17": "PARTIAL",
+      "B9-18": "FAIL"
+    },
+    "external_deliveries": 0,
+    "groups": {
+      "帮助": {
+        "counts": {
+          "FAIL": 4,
+          "PARTIAL": 2,
+          "PASS": 0
+        },
+        "denominator": 6,
+        "max_if_all_partial_pass": 2,
+        "required": 5
+      },
+      "追问": {
+        "counts": {
+          "FAIL": 2,
+          "PARTIAL": 4,
+          "PASS": 0
+        },
+        "denominator": 6,
+        "max_if_all_partial_pass": 4,
+        "required": 5
+      },
+      "静默": {
+        "counts": {
+          "FAIL": 3,
+          "PARTIAL": 1,
+          "PASS": 2
+        },
+        "denominator": 6,
+        "max_if_all_partial_pass": 3,
+        "required": 6
+      }
+    },
+    "other_original_arms": {
+      "R92 / response-only": "NOT_RUN",
+      "deterministic rules": "NOT_RUN"
+    },
+    "platform_billed_micro_cny": "UNVERIFIED",
+    "scored_utc": "2026-12-27T01:33Z",
+    "simulated_deliveries": 9,
+    "status": "FAIL"
+  },
   "ledger": {
     "authorized_micro_cny": 40000000,
     "case_cap_micro_cny": 491520,
