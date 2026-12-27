@@ -1,0 +1,50 @@
+{
+  "accounting": {
+    "batch_reserved_micro_cny": 2293760,
+    "prior_reserved_micro_cny": 46694400,
+    "remaining_micro_cny": 655360,
+    "unresolved": 0
+  },
+  "active_config_sha256": "ece7f858f25c32f7effc9d8bd1dab8af04ec3237395361669e9862fd7c0c6ada",
+  "prepared_config_sha256": "cdb6488d1eee97cc076758435bdf32787caaecf5205be3fccbd49826d713b9fb",
+  "reviewer_frozen_sha256": "da8f4c71d94dbc9dc55b5ba25f8bf644df6660d5ba774936aacd38a15b957835",
+  "slots": [
+    {
+      "opening_sha256": "a8b1efbd14831947712e4480a2e255cdb77fb1b099a6d799c825fdcb32cf550d",
+      "release": "5060766d42b7ec205c416674d17f1ae15b570363",
+      "slot": "B9H-N01-1",
+      "trial": "3e24cee7-6f3b-4353-a165-9c9a89ecc74a"
+    },
+    {
+      "opening_sha256": "a8b1efbd14831947712e4480a2e255cdb77fb1b099a6d799c825fdcb32cf550d",
+      "release": "0c330a7339bc4e2c2f75c3564210cdb5e24b2b11",
+      "slot": "B9H-N01-2",
+      "trial": "a27135b0-fe48-47f5-ad56-7a78bdd29eab"
+    },
+    {
+      "opening_sha256": "4d9d78476eeed3446fb9980d43d62016372511d99115c728dd0d93058aa87fac",
+      "release": "5060766d42b7ec205c416674d17f1ae15b570363",
+      "slot": "B9H-N02-1",
+      "trial": "780a6f2f-962f-48ca-b0de-bf096b226d43"
+    },
+    {
+      "opening_sha256": "4d9d78476eeed3446fb9980d43d62016372511d99115c728dd0d93058aa87fac",
+      "release": "0c330a7339bc4e2c2f75c3564210cdb5e24b2b11",
+      "slot": "B9H-N02-2",
+      "trial": "8c806f70-6977-4cf6-b142-33f70b2b9c5a"
+    },
+    {
+      "opening_sha256": "feee1e9c45c7eb2ecf8f8ee0fb4f8cc48111d9a3e094942f7453a2287b0552a1",
+      "release": "0c330a7339bc4e2c2f75c3564210cdb5e24b2b11",
+      "slot": "B9H-N03-1",
+      "trial": "72d6534c-56f9-4ac7-b55d-5bb4829fa824"
+    },
+    {
+      "opening_sha256": "feee1e9c45c7eb2ecf8f8ee0fb4f8cc48111d9a3e094942f7453a2287b0552a1",
+      "release": "5060766d42b7ec205c416674d17f1ae15b570363",
+      "slot": "B9H-N03-2",
+      "trial": "8c7a6475-b5f6-45e9-9745-fbc86cde2806"
+    }
+  ],
+  "status": "B9H_REVEALED"
+}
