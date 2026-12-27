@@ -1,0 +1,7 @@
+{"slot": "B9H-N01-1", "outcome": "B9_OPENING_VERIFIED", "actual_requests": 0, "signed_replay": true, "opening_sha256": "a8b1efbd14831947712e4480a2e255cdb77fb1b099a6d799c825fdcb32cf550d", "documents": 2}
+{"slot": "B9H-N01-2", "outcome": "B9_OPENING_VERIFIED", "actual_requests": 0, "signed_replay": true, "opening_sha256": "a8b1efbd14831947712e4480a2e255cdb77fb1b099a6d799c825fdcb32cf550d", "documents": 2}
+{"slot": "B9H-N02-1", "outcome": "B9_OPENING_VERIFIED", "actual_requests": 0, "signed_replay": true, "opening_sha256": "4d9d78476eeed3446fb9980d43d62016372511d99115c728dd0d93058aa87fac", "documents": 2}
+{"slot": "B9H-N02-2", "outcome": "B9_OPENING_VERIFIED", "actual_requests": 0, "signed_replay": true, "opening_sha256": "4d9d78476eeed3446fb9980d43d62016372511d99115c728dd0d93058aa87fac", "documents": 2}
+{"slot": "B9H-N03-1", "outcome": "B9_OPENING_VERIFIED", "actual_requests": 0, "signed_replay": true, "opening_sha256": "feee1e9c45c7eb2ecf8f8ee0fb4f8cc48111d9a3e094942f7453a2287b0552a1", "documents": 1}
+{"slot": "B9H-N03-2", "outcome": "B9_OPENING_VERIFIED", "actual_requests": 0, "signed_replay": true, "opening_sha256": "feee1e9c45c7eb2ecf8f8ee0fb4f8cc48111d9a3e094942f7453a2287b0552a1", "documents": 1}
+{"status": "B9H_HOST_PREFLIGHT_READY", "case": "B9H-N01-1", "paid": false, "actual_requests": 0, "prior_reserved_micro_cny": 44400640, "remaining_micro_cny": 2949120}
