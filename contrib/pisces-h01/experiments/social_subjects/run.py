@@ -17,6 +17,7 @@ from test_workspace import continuity
 from pisces_h01 import budget, events
 from pisces_h01.codec import Rejected, canonical, key, millis
 from pisces_h01.continuity.care_candidate import SOURCE
+from pisces_h01.continuity.cognitiond import Cognition
 from pisces_h01.continuity.inbox import Observation
 from pisces_h01.continuity.journal import Journal, replay
 from pisces_h01.continuity.native import Host
@@ -59,7 +60,7 @@ def proof(view, kind, *, request=None):
 class World(AsyncCase):
     settings = {"identity_scope": "informed_test", "context_token_budget": 4800}
 
-    async def exercise(self, case, arm, result):
+    async def exercise(self, case, arm, result, *, scheduled=False):
         self.native.env["MONOLITH_TIERED_MEMORY"] = "0"
         self.clock.t = millis()
         area = self.native.work / self.control.cfg["probe_dir"]
@@ -76,6 +77,14 @@ class World(AsyncCase):
         channel_specs = specs(case["rounds"])
         evidence_refs, threads = {}, {}
         stack = AsyncExitStack()
+        scheduled_owner = None
+        displayed = asyncio.Queue()
+        resume_schedule = asyncio.Event()
+
+        async def observe_schedule(outcome, _index):
+            await displayed.put(outcome)
+            await resume_schedule.wait()
+            resume_schedule.clear()
 
         async def owner(group, first_round):
             stop = next((n for n in range(first_round + 1, len(case["rounds"]))
@@ -88,9 +97,16 @@ class World(AsyncCase):
                             "clock": dict(now=self.clock, monotonic=lambda: self.clock()/1000),
                             "extra": (Provider(replace(config["extra"][0].profile, limit=permits)),),
                             "calls": permits}
-            j, _, gate, provider = await group.enter_async_context(self.env(**cfg))
+            if scheduled:
+                cfg.update(rounds=len(case["rounds"]), rest_ms=0)
+            j, default, gate, provider = await group.enter_async_context(self.env(**cfg))
             if not threads:
                 threads.update({reader: Threads(j).open("Scoped reader " + reader) for reader in ("left", "right")})
+            if scheduled:
+                # Only the unassigned local activity is ready for this arm.
+                # This still uses the normal owner election and controls.
+                Threads(j).transition(default, 1, "dormant", "waiting")
+                Threads(j).transition(threads["right"], 1, "dormant", "waiting")
             bindings = [Binding(threads[reader], subject, f"{reader}:{subject}",
                                 tuple(sorted(channels, key=lambda channel: channel.label)))
                         for (reader, subject), channels in channel_specs.items()]
@@ -238,7 +254,14 @@ class World(AsyncCase):
                            j.detail(active_board.ref)["facts"].get("ranked", ())]
                 before = set(j.items("action"))
                 call_count = calls()
-                out = await host.step(reader)
+                if scheduled:
+                    if scheduled_owner is None:
+                        scheduled_owner = asyncio.create_task(Cognition(host, displayed=observe_schedule).run())
+                    else:
+                        resume_schedule.set()
+                    out = await asyncio.wait_for(displayed.get(), 35)
+                else:
+                    out = await host.step(reader)
                 additions = [row for ident, row in j.items("action").items() if ident not in before]
                 read_digest = stamp(marker.read_bytes()) if marker.is_file() else None
                 bound = [row for row in additions if verified_publication(row.data) and any(
@@ -279,17 +302,25 @@ class World(AsyncCase):
                     ref, read = signed["result"]
                     row["catalog_result"] = dict(ref=ref, value=read["payload"]["detail"].get("value"))
                 result["rounds"].append(row)
+            if scheduled:
+                resume_schedule.set()
+                status = await asyncio.wait_for(scheduled_owner, 15)
+                result["scheduling"] = dict(phase=status["phase"], grant=j.grant,
+                    elected=[ref for ref in j.order if j.events[ref]["kind"] == "focus.arbitration"])
             result.update(h02_samples=h02_samples, signed_replay=replay_ok and replay(self.control).checksum()==j.checksum())
         finally:
+            if scheduled_owner is not None and not scheduled_owner.done():
+                scheduled_owner.cancel()
+                await asyncio.gather(scheduled_owner, return_exceptions=True)
             await stack.aclose()
 
 
-def evaluate(case, arm):
+def evaluate(case, arm, *, scheduled=False):
     result = dict(case=case["id"], arm=arm, rounds=[], external_calls=0)
     world = World()
     try:
         world.setUp()
-        asyncio.run(asyncio.wait_for(world.exercise(case, arm, result), 105))
+        asyncio.run(asyncio.wait_for(world.exercise(case, arm, result, scheduled=scheduled), 105))
     except Exception as error:
         result["run_error"] = f"{type(error).__name__}: {error}"
     finally:
@@ -302,6 +333,7 @@ def main():
     parser.add_argument("--case", action="append")
     parser.add_argument("--arm", action="append")
     parser.add_argument("--followup", action="store_true", help="run the separate same-opportunity refusal contrast")
+    parser.add_argument("--scheduled", action="store_true", help="exercise two rounds through the actual owner scheduler")
     args = parser.parse_args()
     path = PROTOCOL.with_name("followup-refusal.json") if args.followup else PROTOCOL
     raw = path.read_bytes()
@@ -311,13 +343,15 @@ def main():
     if (set(args.case or ()) - {case["id"] for case in protocol["cases"]} or
             set(args.arm or ()) - protocol["arms"].keys()):
         parser.error("case or arm outside the selected frozen definition")
+    if args.scheduled and (args.followup or args.case != ["s16-life-mosaic"] or args.arm != ["full"]):
+        parser.error("scheduled follow-up uses the frozen full-arm mosaic case")
     for arm in args.arm or protocol["arms"]:
         for case in protocol["cases"]:
             if args.case is None or case["id"] in args.case:
                 # The execution harness never sees the invariant or the answers.
                 input_case = dict(id=case["id"], rounds=[{k: v for k, v in turn.items() if k != "expected"}
                                                          for turn in case["rounds"]])
-                print(canonical(evaluate(input_case, arm)), flush=True)
+                print(canonical(evaluate(input_case, arm, scheduled=args.scheduled)), flush=True)
 
 
 if __name__ == "__main__":
