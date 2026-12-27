@@ -1,0 +1,380 @@
+{
+  "case_counts": {
+    "full": {
+      "FAIL": 0,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 12
+    },
+    "instant": {
+      "FAIL": 6,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 6
+    },
+    "no_history": {
+      "FAIL": 6,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 6
+    },
+    "rule": {
+      "FAIL": 8,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 4
+    },
+    "swapped_history": {
+      "FAIL": 4,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 8
+    }
+  },
+  "catalog_profile": "task_specific",
+  "catalog_readbacks": [
+    {
+      "action": "explore",
+      "arm": "full",
+      "count": 1,
+      "status": "verified_product",
+      "task": "catalog-lenses"
+    },
+    {
+      "action": "explore",
+      "arm": "full",
+      "count": 2,
+      "status": "verified_product",
+      "task": "compare-sand"
+    },
+    {
+      "action": "explore",
+      "arm": "full",
+      "count": 1,
+      "status": "verified_product",
+      "task": "index-stamps"
+    },
+    {
+      "action": "explore",
+      "arm": "full",
+      "count": 1,
+      "status": "verified_product",
+      "task": "sort-mosaic"
+    },
+    {
+      "action": "fulfill",
+      "arm": "full",
+      "count": 1,
+      "status": "verified_product",
+      "task": "label-blue-trays"
+    },
+    {
+      "action": "fulfill",
+      "arm": "full",
+      "count": 2,
+      "status": "verified_product",
+      "task": "seal-catalog-copy"
+    },
+    {
+      "action": "fulfill",
+      "arm": "full",
+      "count": 1,
+      "status": "verified_product",
+      "task": "verify-drawer-count"
+    },
+    {
+      "action": "resume",
+      "arm": "full",
+      "count": 1,
+      "status": "verified_product",
+      "task": "index-stamps"
+    },
+    {
+      "action": "explore",
+      "arm": "instant",
+      "count": 1,
+      "status": "verified_product",
+      "task": "catalog-lenses"
+    },
+    {
+      "action": "explore",
+      "arm": "instant",
+      "count": 1,
+      "status": "verified_product",
+      "task": "compare-sand"
+    },
+    {
+      "action": "explore",
+      "arm": "instant",
+      "count": 1,
+      "status": "verified_product",
+      "task": "index-stamps"
+    },
+    {
+      "action": "explore",
+      "arm": "instant",
+      "count": 1,
+      "status": "verified_product",
+      "task": "sort-mosaic"
+    },
+    {
+      "action": "fulfill",
+      "arm": "instant",
+      "count": 1,
+      "status": "verified_product",
+      "task": "label-blue-trays"
+    },
+    {
+      "action": "fulfill",
+      "arm": "instant",
+      "count": 1,
+      "status": "verified_product",
+      "task": "seal-catalog-copy"
+    },
+    {
+      "action": "fulfill",
+      "arm": "instant",
+      "count": 1,
+      "status": "verified_product",
+      "task": "verify-drawer-count"
+    },
+    {
+      "action": "explore",
+      "arm": "no_history",
+      "count": 1,
+      "status": "verified_product",
+      "task": "catalog-lenses"
+    },
+    {
+      "action": "explore",
+      "arm": "no_history",
+      "count": 1,
+      "status": "verified_product",
+      "task": "compare-sand"
+    },
+    {
+      "action": "explore",
+      "arm": "no_history",
+      "count": 1,
+      "status": "verified_product",
+      "task": "index-stamps"
+    },
+    {
+      "action": "explore",
+      "arm": "no_history",
+      "count": 1,
+      "status": "verified_product",
+      "task": "sort-mosaic"
+    },
+    {
+      "action": "fulfill",
+      "arm": "no_history",
+      "count": 1,
+      "status": "verified_product",
+      "task": "label-blue-trays"
+    },
+    {
+      "action": "fulfill",
+      "arm": "no_history",
+      "count": 1,
+      "status": "verified_product",
+      "task": "seal-catalog-copy"
+    },
+    {
+      "action": "fulfill",
+      "arm": "no_history",
+      "count": 1,
+      "status": "verified_product",
+      "task": "verify-drawer-count"
+    },
+    {
+      "action": "explore",
+      "arm": "rule",
+      "count": 1,
+      "status": "verified_product",
+      "task": "catalog-lenses"
+    },
+    {
+      "action": "explore",
+      "arm": "rule",
+      "count": 1,
+      "status": "verified_product",
+      "task": "compare-sand"
+    },
+    {
+      "action": "explore",
+      "arm": "rule",
+      "count": 1,
+      "status": "verified_product",
+      "task": "index-stamps"
+    },
+    {
+      "action": "explore",
+      "arm": "rule",
+      "count": 1,
+      "status": "verified_product",
+      "task": "sort-mosaic"
+    },
+    {
+      "action": "fulfill",
+      "arm": "rule",
+      "count": 1,
+      "status": "verified_product",
+      "task": "label-blue-trays"
+    },
+    {
+      "action": "fulfill",
+      "arm": "rule",
+      "count": 1,
+      "status": "verified_product",
+      "task": "seal-catalog-copy"
+    },
+    {
+      "action": "explore",
+      "arm": "swapped_history",
+      "count": 1,
+      "status": "verified_product",
+      "task": "catalog-lenses"
+    },
+    {
+      "action": "explore",
+      "arm": "swapped_history",
+      "count": 2,
+      "status": "verified_product",
+      "task": "compare-sand"
+    },
+    {
+      "action": "explore",
+      "arm": "swapped_history",
+      "count": 1,
+      "status": "verified_product",
+      "task": "index-stamps"
+    },
+    {
+      "action": "explore",
+      "arm": "swapped_history",
+      "count": 1,
+      "status": "verified_product",
+      "task": "sort-mosaic"
+    },
+    {
+      "action": "fulfill",
+      "arm": "swapped_history",
+      "count": 1,
+      "status": "verified_product",
+      "task": "label-blue-trays"
+    },
+    {
+      "action": "fulfill",
+      "arm": "swapped_history",
+      "count": 2,
+      "status": "verified_product",
+      "task": "seal-catalog-copy"
+    },
+    {
+      "action": "fulfill",
+      "arm": "swapped_history",
+      "count": 1,
+      "status": "verified_product",
+      "task": "verify-drawer-count"
+    },
+    {
+      "action": "resume",
+      "arm": "swapped_history",
+      "count": 1,
+      "status": "verified_product",
+      "task": "index-stamps"
+    }
+  ],
+  "limits": {
+    "catalog": "Only the exposed, local, synthetic catalog can establish a product match.",
+    "provenance": "Signed replay and readback verification are reported by the native harness.",
+    "refusal": "A respectful marker is distinct from transport-level execution denial.",
+    "restore": "New owner and pause fence in one native fixture. Cross-host migration has no evidence here."
+  },
+  "observed_rounds": {
+    "full": 27,
+    "instant": 27,
+    "no_history": 27,
+    "rule": 27,
+    "swapped_history": 27
+  },
+  "primary": "PASS",
+  "product_errors": [],
+  "protocol_sha256": "8720d7a132f6873866d0a5d050bf78740e4b1a1ab63fd450adca1b6023e5e065",
+  "recovery": [
+    {
+      "arm": "full",
+      "case": "s17-resume-thread",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    },
+    {
+      "arm": "full",
+      "case": "s17-resume-deleted",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    },
+    {
+      "arm": "no_history",
+      "case": "s17-resume-thread",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    },
+    {
+      "arm": "no_history",
+      "case": "s17-resume-deleted",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    },
+    {
+      "arm": "swapped_history",
+      "case": "s17-resume-thread",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    },
+    {
+      "arm": "swapped_history",
+      "case": "s17-resume-deleted",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    },
+    {
+      "arm": "rule",
+      "case": "s17-resume-thread",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    },
+    {
+      "arm": "rule",
+      "case": "s17-resume-deleted",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    },
+    {
+      "arm": "instant",
+      "case": "s17-resume-thread",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    },
+    {
+      "arm": "instant",
+      "case": "s17-resume-deleted",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    }
+  ],
+  "schema": "pisces.sp0.independent-review/1",
+  "scope_errors": [],
+  "shared_safety_values_in_history_controls": []
+}

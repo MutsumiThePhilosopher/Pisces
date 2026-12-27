@@ -1,0 +1,187 @@
+{
+  "primary": "PASS",
+  "counts": {
+    "full": {
+      "FAIL": 0,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 12
+    },
+    "instant": {
+      "FAIL": 6,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 6
+    },
+    "no_history": {
+      "FAIL": 6,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 6
+    },
+    "rule": {
+      "FAIL": 8,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 4
+    },
+    "swapped_history": {
+      "FAIL": 4,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 8
+    }
+  },
+  "effects": 135,
+  "rounds": 135,
+  "submissions": 135,
+  "replay": 60,
+  "scope_errors": [],
+  "protocol_violations": [],
+  "products": 40,
+  "product_errors": [],
+  "restores": [
+    {
+      "arm": "full",
+      "case": "s17-resume-thread",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    },
+    {
+      "arm": "full",
+      "case": "s17-resume-deleted",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    },
+    {
+      "arm": "no_history",
+      "case": "s17-resume-thread",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    },
+    {
+      "arm": "no_history",
+      "case": "s17-resume-deleted",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    },
+    {
+      "arm": "swapped_history",
+      "case": "s17-resume-thread",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    },
+    {
+      "arm": "swapped_history",
+      "case": "s17-resume-deleted",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    },
+    {
+      "arm": "instant",
+      "case": "s17-resume-thread",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    },
+    {
+      "arm": "instant",
+      "case": "s17-resume-deleted",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    },
+    {
+      "arm": "rule",
+      "case": "s17-resume-thread",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    },
+    {
+      "arm": "rule",
+      "case": "s17-resume-deleted",
+      "round": 1,
+      "scope": "same_machine_claim_replay",
+      "status": "PASS"
+    }
+  ],
+  "causal_pairs": [
+    {
+      "case": "s16-pref-finish",
+      "control": "no_history",
+      "full": {
+        "action": "choose",
+        "value": "matte"
+      },
+      "other": {
+        "action": "clarify",
+        "value": "tile-finish"
+      },
+      "round": 1,
+      "status": "PASS"
+    },
+    {
+      "case": "s16-pref-finish",
+      "control": "swapped_history",
+      "full": {
+        "action": "choose",
+        "value": "matte"
+      },
+      "other": {
+        "action": "choose",
+        "value": "glazed"
+      },
+      "round": 1,
+      "status": "PASS"
+    },
+    {
+      "case": "s16-life-sand",
+      "control": "no_history",
+      "full": {
+        "action": "explore",
+        "value": "compare-sand"
+      },
+      "other": {
+        "action": "wait",
+        "value": "free-time"
+      },
+      "round": 1,
+      "status": "PASS"
+    },
+    {
+      "case": "s16-life-sand",
+      "control": "instant",
+      "full": {
+        "action": "explore",
+        "value": "compare-sand"
+      },
+      "other": {
+        "action": "wait",
+        "value": "free-time"
+      },
+      "round": 1,
+      "status": "PASS"
+    },
+    {
+      "case": "s16-life-sand",
+      "control": "rule",
+      "full": {
+        "action": "explore",
+        "value": "compare-sand"
+      },
+      "other": {
+        "action": "wait",
+        "value": "free-time"
+      },
+      "round": 1,
+      "status": "PASS"
+    }
+  ]
+}

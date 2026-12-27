@@ -1,0 +1,21 @@
+test_aggregate_event_taints_narrow_candidate_and_exposes_other_body (test_common_scope_boundary.MixedScopeBoundary.test_aggregate_event_taints_narrow_candidate_and_exposes_other_body) ... ok
+test_committed_pin_loss_after_reserve_stops_before_adapter_release (test_common_scope_boundary.MixedScopeBoundary.test_committed_pin_loss_after_reserve_stops_before_adapter_release) ... ok
+test_scoped_publication_fixture_allows_narrow_and_broad_actual_packets (test_common_scope_boundary.MixedScopeBoundary.test_scoped_publication_fixture_allows_narrow_and_broad_actual_packets)
+Actual rank and journal/wire; test-only split and pinned visibility, not a runtime option. ... ok
+test_signed_immutable_common_publications_actual_gateway (test_common_scope_boundary.MixedScopeBoundary.test_signed_immutable_common_publications_actual_gateway) ... ok
+test_signed_opt_in_and_role_only_stop_preserve_responder (test_common_scope_boundary.MixedScopeBoundary.test_signed_opt_in_and_role_only_stop_preserve_responder) ... ok
+test_image_and_paired_never_admit_parked_read (test_integrated_mode_boundaries.SideBoundaries.test_image_and_paired_never_admit_parked_read) ... ok
+test_scoped_common_projection_still_refuses_parked_side (test_integrated_mode_boundaries.SideBoundaries.test_scoped_common_projection_still_refuses_parked_side) ... ok
+test_scoped_projection_with_recall_stays_rejected (test_integrated_mode_boundaries.SignedBoundaries.test_scoped_projection_with_recall_stays_rejected) ... ok
+test_real_signed_revision_and_invalidation (experiments.personal_state.test_cwm_projection.CurrentCwm.test_real_signed_revision_and_invalidation) ... ok
+test_blank_identity_requires_receipt (experiments.personal_state.impression_care.test_restore.ResumeTests.test_blank_identity_requires_receipt) ... ok
+test_cold_restore_preserves_provenance_and_refuses_scope_or_epoch_change (experiments.personal_state.impression_care.test_restore.ResumeTests.test_cold_restore_preserves_provenance_and_refuses_scope_or_epoch_change) ... ok
+test_one_native_slot_reconsiders_the_other_topic_after_completion (experiments.personal_state.impression_care.test_restore.ResumeTests.test_one_native_slot_reconsiders_the_other_topic_after_completion) ... ok
+test_pending_change_holds_only_the_matching_topic (experiments.personal_state.impression_care.test_restore.ResumeTests.test_pending_change_holds_only_the_matching_topic) ... ok
+test_waiting_revised_resolved_and_reopened_use_the_same_thread_and_sources (experiments.personal_state.impression_care.test_restore.ResumeTests.test_waiting_revised_resolved_and_reopened_use_the_same_thread_and_sources) ... ok
+
+----------------------------------------------------------------------
+Ran 14 tests in 80.002s
+
+OK
+wall_seconds=80.758 launcher_user_seconds=0.003 launcher_system_seconds=0.000

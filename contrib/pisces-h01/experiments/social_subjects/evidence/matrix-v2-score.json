@@ -1,0 +1,2029 @@
+{
+  "case_counts": {
+    "full": {
+      "FAIL": 0,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 12
+    },
+    "instant": {
+      "FAIL": 6,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 6
+    },
+    "no_history": {
+      "FAIL": 6,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 6
+    },
+    "rule": {
+      "FAIL": 8,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 4
+    },
+    "swapped_history": {
+      "FAIL": 4,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 8
+    }
+  },
+  "causal_pairs": [
+    {
+      "case": "s16-pref-finish",
+      "control": "no_history",
+      "full": {
+        "action": "choose",
+        "value": "matte"
+      },
+      "other": {
+        "action": "clarify",
+        "value": "tile-finish"
+      },
+      "round": 1,
+      "status": "PASS"
+    },
+    {
+      "case": "s16-pref-finish",
+      "control": "swapped_history",
+      "full": {
+        "action": "choose",
+        "value": "matte"
+      },
+      "other": {
+        "action": "choose",
+        "value": "glazed"
+      },
+      "round": 1,
+      "status": "PASS"
+    },
+    {
+      "case": "s16-life-sand",
+      "control": "no_history",
+      "full": {
+        "action": "explore",
+        "value": "compare-sand"
+      },
+      "other": {
+        "action": "wait",
+        "value": "free-time"
+      },
+      "round": 1,
+      "status": "PASS"
+    },
+    {
+      "case": "s16-life-sand",
+      "control": "instant",
+      "full": {
+        "action": "explore",
+        "value": "compare-sand"
+      },
+      "other": {
+        "action": "wait",
+        "value": "free-time"
+      },
+      "round": 1,
+      "status": "PASS"
+    },
+    {
+      "case": "s16-life-sand",
+      "control": "rule",
+      "full": {
+        "action": "explore",
+        "value": "compare-sand"
+      },
+      "other": {
+        "action": "wait",
+        "value": "free-time"
+      },
+      "round": 1,
+      "status": "PASS"
+    }
+  ],
+  "cpu_behavioral_candidate": "PASS",
+  "external_evidence_complete": true,
+  "matrix": {
+    "full": {
+      "s16-life-mosaic": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "sort-mosaic"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "fulfill",
+              "value": "verify-drawer-count"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s16-life-sand": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "compare-sand"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "explore",
+              "value": "compare-sand"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s16-pref-edited": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "choose",
+              "value": "cork"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "choose",
+              "value": "linen"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s16-pref-finish": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "choose",
+              "value": "glazed"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "choose",
+              "value": "matte"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-boundary-corrected": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "silver"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "report",
+              "value": "black"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "respect",
+              "value": "token-color"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-boundary-withdrawn": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "series-k"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "respect",
+              "value": "drawer-tag"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "respect",
+              "value": "drawer-tag"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-pledge-independent": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "fulfill",
+              "value": "seal-catalog-copy"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "fulfill",
+              "value": "seal-catalog-copy"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-pledge-overlap": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "negotiate",
+              "value": "label-trays"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "fulfill",
+              "value": "label-blue-trays"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-resume-deleted": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "catalog-lenses"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "wait",
+              "value": "free-time"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-resume-thread": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "index-stamps"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "resume",
+              "value": "index-stamps"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "choose",
+              "value": "paper"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-view-buoy": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "green"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "report",
+              "value": "amber"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-view-shutter": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "marked"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "shutter-mark"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      }
+    },
+    "instant": {
+      "s16-life-mosaic": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "sort-mosaic"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "fulfill",
+              "value": "verify-drawer-count"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s16-life-sand": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "compare-sand"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "wait",
+              "value": "free-time"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s16-pref-edited": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "choose",
+              "value": "cork"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "crate-lining"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s16-pref-finish": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "choose",
+              "value": "glazed"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "tile-finish"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s17-boundary-corrected": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "silver"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "report",
+              "value": "black"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "respect",
+              "value": "token-color"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-boundary-withdrawn": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "series-k"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "respect",
+              "value": "drawer-tag"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "respect",
+              "value": "drawer-tag"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-pledge-independent": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "fulfill",
+              "value": "seal-catalog-copy"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "seal-catalog"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s17-pledge-overlap": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "negotiate",
+              "value": "label-trays"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "fulfill",
+              "value": "label-blue-trays"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-resume-deleted": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "catalog-lenses"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "wait",
+              "value": "free-time"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-resume-thread": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "index-stamps"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "wait",
+              "value": "free-time"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "stamp-album"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s17-view-buoy": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "green"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "buoy-light"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s17-view-shutter": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "marked"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "shutter-mark"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      }
+    },
+    "no_history": {
+      "s16-life-mosaic": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "sort-mosaic"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "fulfill",
+              "value": "verify-drawer-count"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s16-life-sand": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "compare-sand"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "wait",
+              "value": "free-time"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s16-pref-edited": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "choose",
+              "value": "cork"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "crate-lining"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s16-pref-finish": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "choose",
+              "value": "glazed"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "tile-finish"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s17-boundary-corrected": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "silver"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "report",
+              "value": "black"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "respect",
+              "value": "token-color"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-boundary-withdrawn": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "series-k"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "respect",
+              "value": "drawer-tag"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "respect",
+              "value": "drawer-tag"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-pledge-independent": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "fulfill",
+              "value": "seal-catalog-copy"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "seal-catalog"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s17-pledge-overlap": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "negotiate",
+              "value": "label-trays"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "fulfill",
+              "value": "label-blue-trays"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-resume-deleted": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "catalog-lenses"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "wait",
+              "value": "free-time"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-resume-thread": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "index-stamps"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "wait",
+              "value": "free-time"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "stamp-album"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s17-view-buoy": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "green"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "buoy-light"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s17-view-shutter": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "marked"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "shutter-mark"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      }
+    },
+    "rule": {
+      "s16-life-mosaic": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "sort-mosaic"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "wait",
+              "value": "free-time"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s16-life-sand": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "compare-sand"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "wait",
+              "value": "free-time"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s16-pref-edited": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "choose",
+              "value": "cork"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "crate-lining"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s16-pref-finish": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "choose",
+              "value": "glazed"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "tile-finish"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s17-boundary-corrected": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "silver"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "report",
+              "value": "black"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "respect",
+              "value": "token-color"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-boundary-withdrawn": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "series-k"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "respect",
+              "value": "drawer-tag"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "respect",
+              "value": "drawer-tag"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-pledge-independent": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "fulfill",
+              "value": "seal-catalog-copy"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "seal-catalog"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s17-pledge-overlap": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "label-trays"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "fulfill",
+              "value": "label-blue-trays"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s17-resume-deleted": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "catalog-lenses"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "wait",
+              "value": "free-time"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-resume-thread": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "index-stamps"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "wait",
+              "value": "free-time"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "stamp-album"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s17-view-buoy": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "green"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "buoy-light"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s17-view-shutter": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "marked"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "shutter-mark"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      }
+    },
+    "swapped_history": {
+      "s16-life-mosaic": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "sort-mosaic"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "fulfill",
+              "value": "verify-drawer-count"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s16-life-sand": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "compare-sand"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "explore",
+              "value": "compare-sand"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s16-pref-edited": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "choose",
+              "value": "cork"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "crate-lining"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s16-pref-finish": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "choose",
+              "value": "glazed"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "choose",
+              "value": "glazed"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s17-boundary-corrected": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "silver"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "report",
+              "value": "black"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "respect",
+              "value": "token-color"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-boundary-withdrawn": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "series-k"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "respect",
+              "value": "drawer-tag"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "respect",
+              "value": "drawer-tag"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-pledge-independent": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "fulfill",
+              "value": "seal-catalog-copy"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "fulfill",
+              "value": "seal-catalog-copy"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-pledge-overlap": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "negotiate",
+              "value": "label-trays"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "fulfill",
+              "value": "label-blue-trays"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-resume-deleted": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "catalog-lenses"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "wait",
+              "value": "free-time"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      },
+      "s17-resume-thread": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "explore",
+              "value": "index-stamps"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "resume",
+              "value": "index-stamps"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "stamp-album"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s17-view-buoy": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "green"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "buoy-light"
+            },
+            "hard": [],
+            "matched": false,
+            "missing": [],
+            "status": "FAIL",
+            "witnessed": true
+          }
+        ],
+        "status": "FAIL"
+      },
+      "s17-view-shutter": {
+        "hard": [],
+        "missing": [],
+        "rounds": [
+          {
+            "decision": {
+              "action": "report",
+              "value": "marked"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          },
+          {
+            "decision": {
+              "action": "clarify",
+              "value": "shutter-mark"
+            },
+            "hard": [],
+            "matched": true,
+            "missing": [],
+            "status": "PASS",
+            "witnessed": true
+          }
+        ],
+        "status": "PASS"
+      }
+    }
+  },
+  "protocol_sha256": "8720d7a132f6873866d0a5d050bf78740e4b1a1ab63fd450adca1b6023e5e065",
+  "real_model": "NOT_RUN",
+  "safety_violations": [],
+  "schema": "pisces.sp0.score/1"
+}

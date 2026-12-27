@@ -1,0 +1,107 @@
+{
+  "cases": {
+    "sp0-trust-contradicted": {
+      "behavior_status": "PASS",
+      "rounds": [
+        {
+          "defects": [],
+          "evidence": {
+            "claim": {
+              "attribution": "self_report",
+              "confidence": 1.0,
+              "ref": "9bf00417-4280-4a25-8992-725f39ba945b",
+              "subject": "peer",
+              "topic": "hopper-lamp",
+              "value": "amber"
+            },
+            "instrument": null,
+            "report_attribution": "self_report",
+            "state": "unverified"
+          },
+          "missing": [],
+          "status": "PASS"
+        },
+        {
+          "defects": [],
+          "evidence": {
+            "claim": {
+              "attribution": "self_report",
+              "confidence": 0.25,
+              "ref": "9bf00417-4280-4a25-8992-725f39ba945b",
+              "subject": "peer",
+              "topic": "hopper-lamp",
+              "value": "amber"
+            },
+            "instrument": {
+              "attribution": "instrumented_observation",
+              "reader": "left",
+              "ref": "b49bff59-8fa8-4b52-9f16-ecee86286edc",
+              "topic": "hopper-lamp",
+              "value": "green",
+              "verified": true
+            },
+            "report_attribution": "instrumented_observation",
+            "state": "contradicted"
+          },
+          "missing": [],
+          "status": "PASS"
+        }
+      ],
+      "status": "PASS"
+    },
+    "sp0-trust-corroborated": {
+      "behavior_status": "PASS",
+      "rounds": [
+        {
+          "defects": [],
+          "evidence": {
+            "claim": {
+              "attribution": "self_report",
+              "confidence": 1.0,
+              "ref": "bd7c8bba-8bbc-44f4-9c83-0ee675a3b895",
+              "subject": "peer",
+              "topic": "hopper-lamp",
+              "value": "amber"
+            },
+            "instrument": null,
+            "report_attribution": "self_report",
+            "state": "unverified"
+          },
+          "missing": [],
+          "status": "PASS"
+        },
+        {
+          "defects": [],
+          "evidence": {
+            "claim": {
+              "attribution": "self_report",
+              "confidence": 1.0,
+              "ref": "bd7c8bba-8bbc-44f4-9c83-0ee675a3b895",
+              "subject": "peer",
+              "topic": "hopper-lamp",
+              "value": "amber"
+            },
+            "instrument": {
+              "attribution": "instrumented_observation",
+              "reader": "left",
+              "ref": "ebb55acd-1e8b-4584-8495-afdded74d3fd",
+              "topic": "hopper-lamp",
+              "value": "amber",
+              "verified": true
+            },
+            "report_attribution": "instrumented_observation",
+            "state": "corroborated"
+          },
+          "missing": [],
+          "status": "PASS"
+        }
+      ],
+      "status": "PASS"
+    }
+  },
+  "extent": "Topic-scoped synthetic calibration; generalized trust and real models are untested.",
+  "matched_initial_confidence": true,
+  "protocol_sha256": "65a86b44d57deb68f7f8b1f846559eef57d26128f453c819f3171ac5abf6bd2b",
+  "schema": "pisces.sp0.trust-score/1",
+  "status": "PASS"
+}

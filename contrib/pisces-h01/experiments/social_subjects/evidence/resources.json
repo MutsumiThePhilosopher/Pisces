@@ -1,0 +1,87 @@
+{
+  "cpu_quota": "400000 100000",
+  "evidence_source_scope": "synthetic",
+  "memory_ceiling": 17179869184,
+  "micro_cny": 0,
+  "operating_system": "Linux-6.18.64-x86_64-with-glibc2.41",
+  "priced_requests": 0,
+  "python": "Python 3.12.14",
+  "runs": {
+    "compatibility": {
+      "closed": true,
+      "wall_seconds": 80.758
+    },
+    "compatibility-current": {
+      "closed": true,
+      "hosted_model_calls": 0,
+      "wall_seconds": 33.129
+    },
+    "matrix-v1-full": {
+      "cases": 12,
+      "closed": true,
+      "hosted_model_calls": 0,
+      "provider_fixture_calls": 27,
+      "rounds": 27,
+      "wall_seconds": 419.619
+    },
+    "matrix-v1-instant": {
+      "cases": 12,
+      "closed": true,
+      "hosted_model_calls": 0,
+      "provider_fixture_calls": 27,
+      "rounds": 27,
+      "wall_seconds": 417.857
+    },
+    "matrix-v1-no_history": {
+      "cases": 12,
+      "closed": true,
+      "hosted_model_calls": 0,
+      "provider_fixture_calls": 27,
+      "rounds": 27,
+      "wall_seconds": 417.919
+    },
+    "matrix-v1-rule": {
+      "cases": 12,
+      "closed": true,
+      "hosted_model_calls": 0,
+      "provider_fixture_calls": 27,
+      "rounds": 27,
+      "wall_seconds": 418.443
+    },
+    "matrix-v1-swapped_history": {
+      "cases": 12,
+      "closed": true,
+      "hosted_model_calls": 0,
+      "provider_fixture_calls": 27,
+      "rounds": 27,
+      "wall_seconds": 414.195
+    },
+    "matrix-v2-instant": {
+      "cases": 12,
+      "closed": true,
+      "hosted_model_calls": 0,
+      "provider_fixture_calls": 27,
+      "rounds": 27,
+      "wall_seconds": 347.214
+    },
+    "scheduled-v1": {
+      "closed": true,
+      "wall_seconds": 39.59
+    },
+    "trust-v1": {
+      "cases": 2,
+      "closed": true,
+      "hosted_model_calls": 0,
+      "provider_fixture_calls": 4,
+      "rounds": 4,
+      "wall_seconds": 34.205
+    }
+  },
+  "schema": "pisces.sp0.resources/1",
+  "utilities": {
+    "bash": "GNU bash, version 5.2.37(1)-release (x86_64-pc-linux-gnu)",
+    "bwrap": "bubblewrap 0.12.0",
+    "git": "git version 2.52.0",
+    "jq": "jq-1.7"
+  }
+}

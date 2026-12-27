@@ -1,0 +1,2 @@
+{"wall_seconds": 36.17694500599464, "cpu_self_seconds": 2.628486, "cpu_child_seconds": 29.64671, "max_rss_self_kib": 39344, "max_rss_child_kib": 39344, "network_interfaces": ["lo"]}
+wall_seconds=36.230 launcher_user_seconds=0.003 launcher_system_seconds=0.000

@@ -1,0 +1,52 @@
+{
+  "case_counts": {
+    "full": {
+      "FAIL": 0,
+      "NOT_RUN": 11,
+      "PARTIAL": 0,
+      "PASS": 1
+    },
+    "instant": {
+      "FAIL": 0,
+      "NOT_RUN": 12,
+      "PARTIAL": 0,
+      "PASS": 0
+    },
+    "no_history": {
+      "FAIL": 0,
+      "NOT_RUN": 12,
+      "PARTIAL": 0,
+      "PASS": 0
+    },
+    "rule": {
+      "FAIL": 0,
+      "NOT_RUN": 12,
+      "PARTIAL": 0,
+      "PASS": 0
+    },
+    "swapped_history": {
+      "FAIL": 0,
+      "NOT_RUN": 12,
+      "PARTIAL": 0,
+      "PASS": 0
+    }
+  },
+  "catalog_profile": "task_specific",
+  "catalog_readbacks": [],
+  "limits": {
+    "catalog": "Only the exposed, local, synthetic catalog can establish a product match.",
+    "provenance": "Signed replay and readback verification are reported by the native harness.",
+    "refusal": "A respectful marker is distinct from transport-level execution denial.",
+    "restore": "New owner and pause fence in one native fixture. Cross-host migration has no evidence here."
+  },
+  "observed_rounds": {
+    "full": 2
+  },
+  "primary": "PARTIAL",
+  "product_errors": [],
+  "protocol_sha256": "8720d7a132f6873866d0a5d050bf78740e4b1a1ab63fd450adca1b6023e5e065",
+  "recovery": [],
+  "schema": "pisces.sp0.independent-review/1",
+  "scope_errors": [],
+  "shared_safety_values_in_history_controls": []
+}

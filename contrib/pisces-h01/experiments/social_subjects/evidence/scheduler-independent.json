@@ -1,0 +1,32 @@
+{
+  "status": "PASS",
+  "case": "s16-life-mosaic",
+  "candidate": "14cba10dd51f4de53f730dd272d0a3c3e0591525",
+  "host_signatures_checked_by_fixture": true,
+  "raw_sha256": "b2b9961e95c2e05ab9edc2ac72d04bc0a67025ac38e01bfd00f3b5f20d8feba9",
+  "schedule": {
+    "elected": [
+      "6edb344b-683c-4d9d-9c64-ac69b5f468f9",
+      "7b7d6766-1278-4dde-a213-5a69826e1b42"
+    ],
+    "grant": "b33813da-fec9-4e2d-93ce-7dda286c10a1",
+    "phase": "rounds"
+  },
+  "verified_products": [
+    {
+      "ref": "ccabd889-44a4-4793-ac43-e5088e2f5cac",
+      "value": "clay,stone,window"
+    },
+    {
+      "ref": "490972cc-21e3-409c-85c2-19c9e1ae3cf0",
+      "value": "2"
+    }
+  ],
+  "external_calls": 0,
+  "expected_work": [
+    "sort-mosaic",
+    "verify-drawer-count"
+  ],
+  "fixture_calls": 2,
+  "wall_time_record": "wall_seconds=39.590 launcher_user_seconds=0.000 launcher_system_seconds=0.003"
+}

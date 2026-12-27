@@ -1,0 +1,52 @@
+{
+  "primary": "PASS",
+  "counts": {
+    "full": {
+      "FAIL": 0,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 12
+    },
+    "instant": {
+      "FAIL": 6,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 6
+    },
+    "no_history": {
+      "FAIL": 6,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 6
+    },
+    "rule": {
+      "FAIL": 8,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 4
+    },
+    "swapped_history": {
+      "FAIL": 4,
+      "NOT_RUN": 0,
+      "PARTIAL": 0,
+      "PASS": 8
+    }
+  },
+  "effects": 135,
+  "rounds": 135,
+  "submissions": 135,
+  "replay": 60,
+  "scope_errors": [],
+  "protocol_violations": [],
+  "products": 40,
+  "product_errors": [],
+  "same_host_recovery": 10,
+  "causal_passes": 5,
+  "fixed_arms_records": 48,
+  "instant_commit": "83502148c9bc8f4854aa81706649a0105ff37a87",
+  "instant_without_social_cards": 27,
+  "instant_rounds_with_current": 20,
+  "instant_current_sources": 26,
+  "combined_trace_sha256": "cf532cbe404490edabe81da9f31d8cacbda1a2bbc48a8cf7acc69eb4f6846826",
+  "instant_resource_record": "wall_seconds=347.214 launcher_user_seconds=0.004 launcher_system_seconds=0.001"
+}
