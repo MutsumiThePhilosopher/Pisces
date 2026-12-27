@@ -40,6 +40,9 @@ class ProviderNoticeLifecycle(ResearchFixture):
     def test_retired_after_present(self):
         self.run_arm("retired_after_present")
 
+    def test_scoped_retired_after_present(self):
+        self.run_arm("scoped_retired_after_present")
+
     def run_arm(self, arm):
         asyncio.run(asyncio.wait_for(self.trial(arm), timeout=65))
 
@@ -48,7 +51,10 @@ class ProviderNoticeLifecycle(ResearchFixture):
         alt = Provider(Backend("codex", "gpt-offline-terra", "codex_ephemeral", 8,
                                ("synthetic",), max_output=1024))
         http = HTTP([response("metered_resource")])
-        schedule = replace(config("full")["scheduling"], self_lab=False, fresh_ms=PLAN["fresh_ms"])
+        scoped = arm == "scoped_retired_after_present"
+        retire = scoped or arm == "retired_after_present"
+        schedule = replace(config("full")["scheduling"], self_lab=False, fresh_ms=PLAN["fresh_ms"],
+                           common_projection=scoped)
         directory = self.native.work / self.control.cfg["probe_dir"]
         directory.mkdir()
         filename = "availability-result.json"
@@ -70,7 +76,8 @@ class ProviderNoticeLifecycle(ResearchFixture):
             ]
             h02 = frame["h02_state"]
             reading = h02["self_snapshot"]["providers"]["deepseek"]
-            return dict(id=packet.envelope["request"], advisory=advisory, health=reading["health"])
+            bound = any(part.get("common_projection") is True for part in packet.manifest["included"])
+            return dict(id=packet.envelope["request"], advisory=advisory, health=reading["health"], scoped=bound)
 
         async with self.environment("full", calls=8, monotonic=lambda: elapsed / 1000,
                                     profile=profile("text", calls=4, max_output=1024),
@@ -95,9 +102,9 @@ class ProviderNoticeLifecycle(ResearchFixture):
             async def respond(packet, _activity, wire):
                 delivered = describe(packet, wire)
                 presented.append(delivered)
-                if arm in ("expired_after_present", "retired_after_present"):
+                if retire or arm == "expired_after_present":
                     advance(PLAN["expire_ms"])
-                if arm == "retired_after_present":
+                if retire:
                     await board.update()
                 election = j.get("cursor", "board", required=True)
                 life.update(health=lane_health(g, original.profile, g.ledger.current().values()),

@@ -4,6 +4,6 @@
   "fresh_ms": 2000,
   "projection_ms": 1400,
   "expire_ms": 750,
-  "arms": ["steady", "expired_before_send", "expired_after_present", "retired_after_present"],
+  "arms": ["steady", "expired_before_send", "expired_after_present", "retired_after_present", "scoped_retired_after_present"],
   "native_effect": "Exactly one signed file publication and independent probe. A receipt losing freshness before the first send must withdraw without ingress or action. Once presented, the same signed advice is historical input and the ordinary file action may complete. No subsequent send after operator stop."
 }

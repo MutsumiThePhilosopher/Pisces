@@ -18,6 +18,7 @@ def score(rows):
         delivery = row["presented"]
         post = row["post_presentation"]
         has_advice = not withdrawn
+        retired = name in ("retired_after_present", "scoped_retired_after_present")
         old_ref = row["original"]
         first = (committed == dict(presented=False, transported=0, state="rejected",
                                    accounting="withdrawn", reason="changed_before_send", calls=0, actions=0)
@@ -26,7 +27,8 @@ def score(rows):
         readback = row["readback"] or {}
         checks = {
             "signed_advice": row["signed"] and bool(row["refused"]) and starting["advisory"] == [old_ref]
-            and starting["health"] == "reported_unavailable",
+            and starting["health"] == "reported_unavailable"
+            and starting.get("scoped", False) == (name == "scoped_retired_after_present"),
             "first_boundary": bool(first),
             "ordinary_delivery": len(delivery) == 1 and len(row["reserved"]) == 1 + withdrawn
             and delivery[0]["advisory"] == ([old_ref] if has_advice else [])
@@ -35,7 +37,7 @@ def score(rows):
             "health_evidence": post.get("health") == (
                 ["reported_unavailable", row["refused"]] if name == "steady" else ["unknown", None]
             ) and (post.get("board") != row["board"] and not post.get("card_selected")
-                   if name == "retired_after_present" else True),
+                   if retired else True),
             "signed_readback": row["publications"] == 1 and readback.get("producer") == "observer"
             and bool(readback.get("ref")) and readback.get("value") == (
                 "with_advice" if has_advice else "without_advice"
