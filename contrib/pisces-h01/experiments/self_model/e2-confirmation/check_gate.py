@@ -34,8 +34,13 @@ def main(frozen):
         entry = release / program["ENTRY"]
         entry.parent.mkdir(parents=True)
         entry.write_bytes(b"local fixture\n")
-        release_raw = json.dumps(dict(commit=release.name,
-                                      files={program["ENTRY"]: dict(sha256=sha256(entry.read_bytes()).hexdigest())})).encode()
+        catalog = release / program["CATALOG"]
+        catalog.parent.mkdir(parents=True)
+        catalog.write_bytes((repo / program["CATALOG"]).read_bytes())
+        release_raw = json.dumps(dict(commit=release.name, files={
+            program["ENTRY"]: dict(sha256=sha256(entry.read_bytes()).hexdigest()),
+            program["CATALOG"]: dict(sha256=sha256(catalog.read_bytes()).hexdigest()),
+        })).encode()
         (release / "H01-RELEASE.json").write_bytes(release_raw)
         program["prepare"].__globals__["RELEASE_SHA"] = sha256(release_raw).hexdigest()
         now = datetime.now(timezone.utc).replace(microsecond=0)
@@ -49,9 +54,10 @@ def main(frozen):
             LOCK, STATE, TRIALS = (fixture / name for name in ("lock", "state", "trials"))
             paid = 0
             unresolved = 0
+            other_peak = 0
 
             def budget(self):
-                used = config["prior_peak_micro_cny"] + self.paid * self.CASE_MICRO_CNY
+                used = config["prior_peak_micro_cny"] + self.paid * self.CASE_MICRO_CNY + self.other_peak
                 return dict(prior_reserved_micro_cny=used, remaining_micro_cny=self.TOTAL_MICRO_CNY-used,
                             unresolved=self.unresolved)
 
@@ -78,8 +84,20 @@ def main(frozen):
                 (folder / "contract.json").write_text(json.dumps(dict(
                     grant=trial, opening_sha256=fingerprint, live=True, cap_micro_cny=self.CASE_MICRO_CNY,
                     b9_mode="paired-flash-only")))
-                return dict(status="B9_OPENING_VERIFIED", phase="pause", signed_replay=True,
-                            receipt_status="MATCHED", money=dict(unresolved_requests=0))
+                peak = self.CASE_MICRO_CNY // 3
+                for number in range(1, 4):
+                    unit = str(number)
+                    self.write(folder / f"dispatch-{number:02d}", dict(unit=unit))
+                    self.write(folder / f"reserve-{number:02d}", dict(unit=unit, hold=peak))
+                    self.write(folder / f"outcome-{number:02d}", dict(
+                        unit=unit, hold=peak, status="terminal", http=200, completion=f"{number:064x}",
+                        usage=dict(in_tok=1000, uncached=1000, cached=0, out_tok=1000)))
+                money = dict(unresolved_requests=0, held_micro_cny=0, metered_estimate_micro_cny=30_000,
+                             committed_micro_cny=30_000, remaining_micro_cny=self.CASE_MICRO_CNY - 30_000)
+                self.write(folder / "report.json", dict(result=dict(phase="pause", b9_flash=dict(signed_replay=True)),
+                    receipts=dict(status="MATCHED", matched=3, findings=[]), external_completed=3,
+                    request_reservations=3, reserved_micro_cny=self.CASE_MICRO_CNY, money=money))
+                return dict(status="B9_OPENING_VERIFIED", phase="pause", signed_replay=True, receipt_status="MATCHED", money=money)
 
             def effect_view(self, _trial):
                 return {"bound_readbacks": 0}
@@ -92,9 +110,22 @@ def main(frozen):
             def read_json(path):
                 return json.loads(path.read_bytes())
 
+            @staticmethod
+            def write(path, record):
+                path.write_text(json.dumps(record))
+
+            def indexed(self, folder, pattern):
+                rows = {}
+                for path in folder.glob(pattern):
+                    row = self.read_json(path)
+                    review.require(row["unit"] not in rows, "duplicate_budget_record")
+                    rows[row["unit"]] = row
+                return rows
+
         gate = Gate()
         gate.TRIALS.mkdir()
         gate.STATE.mkdir()
+        raw_budget = gate.budget
         series = program["prepare"](review, gate, config, manifest, lambda path, limit=0: path.read_bytes())
 
         def query(verb, slot=None, data=None):
@@ -129,7 +160,36 @@ def main(frozen):
         final = query("e2-next")
         assert final["status"] == "AWAITING_AUTHORIZED_BUDGET" and final["next_slot"] == "E2-04"
         assert final["formal_cases"] == 18 and gate.paid == 3 and final["remaining_micro_cny"] == 0
-    print("PASS: immutable 18-case denominator, three bounded admissions, original receipts, and 15 NOT_RUN cases")
+        old = query("e2-receipt", "E2-03")
+        meeting = dict(config, allocated_micro_cny=1_644_160)
+        del meeting["approved_cases"]
+        gate.budget = raw_budget
+        series = program["prepare"](review, gate, meeting, manifest, lambda path, limit=0: path.read_bytes())
+        snapshot = query("e2-next")
+        assert snapshot["case"] == "E2-04" and snapshot["settled_runs"] == 3
+        assert snapshot["remaining_micro_cny"] == 1_554_160
+        assert snapshot["committed_micro_cny"] == 90_000 and snapshot["released_micro_cny"] == 1_384_560
+        assert query("e2-receipt", "E2-03") == old
+        folder = gate.TRIALS / old["trial"]
+        path = folder / "outcome-01"
+        authentic = path.read_bytes()
+        row = gate.read_json(path)
+        row["usage"]["out_tok"] = 20
+        gate.write(path, row)
+        blocked = query("e2-next")
+        assert blocked["status"] == "AWAITING_RECONCILIATION" and blocked["held_micro_cny"] == gate.CASE_MICRO_CNY
+        query("e2-preflight", "E2-04")
+        denied("e2-run-synthetic", "E2-04", "budget_unavailable")
+        path.write_bytes(authentic)
+        query("e2-run-synthetic", "E2-04")
+        after = query("e2-next")
+        assert after["case"] == "E2-05" and after["committed_micro_cny"] == 120_000
+        assert after["remaining_micro_cny"] == 1_524_160
+        gate.other_peak = 1_100_000
+        blocked = query("e2-next")
+        assert blocked["status"] == "AWAITING_AUTHORIZED_BUDGET" and blocked["remaining_micro_cny"] == 424_160
+        assert query("e2-receipt", "E2-18")["status"] == "NOT_RUN"
+    print("PASS: frozen cases and receipts, signed usage reconciliation, continued admissions, and fail-closed budget limits")
 
 
 if __name__ == "__main__":
