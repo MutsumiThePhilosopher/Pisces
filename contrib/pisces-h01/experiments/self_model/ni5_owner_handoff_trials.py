@@ -6,7 +6,7 @@ import os
 from continuity_fixture import AsyncCase
 from test_multi_reflections import settings
 
-from experiments.three_line_integration.native_sustained_advisory import SustainedAdvisory
+from experiments.three_line_integration import native_sustained_advisory
 from experiments.three_line_integration.test_ni5_shadow import SyntheticFixture
 from pisces_h01 import predict
 from pisces_h01.codec import millis
@@ -34,7 +34,7 @@ class NI5OwnerHandoff(SyntheticFixture, AsyncCase):
     async def exercise(self, arm):
         self.assertTrue(os.environ.get("PISCES_NI5_FIXED_EXAMPLES"))
         self.clock.t = millis()
-        trial, _, expected = SustainedAdvisory.trial(self)
+        trial, _, expected = native_sustained_advisory.SustainedAdvisory.trial(self)
         journal = Journal(self.control, clock=self.clock, monotonic=lambda: self.clock() / 1000)
         options = settings()
         options["scheduling"] = replace(options["scheduling"], h02_dynamics=True, self_model=True)
