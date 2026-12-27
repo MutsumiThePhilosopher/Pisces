@@ -1,0 +1,10 @@
+test_authorized (experiments.self_model.provider_notice_publication_fence_trials.ProviderNoticePublicationFence.test_authorized) ... ok
+test_operator_pause (experiments.self_model.provider_notice_publication_fence_trials.ProviderNoticePublicationFence.test_operator_pause) ... ok
+test_scoped_stop (experiments.self_model.provider_notice_publication_fence_trials.ProviderNoticePublicationFence.test_scoped_stop) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 26.875s
+
+OK
+Reaped 24 adopted children
+elapsed=27.365 user=0.000 sys=0.003

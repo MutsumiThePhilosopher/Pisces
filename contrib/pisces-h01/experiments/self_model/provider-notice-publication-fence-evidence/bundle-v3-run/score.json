@@ -1,0 +1,33 @@
+{
+  "arms": {
+    "authorized": {
+      "closed": true,
+      "current_authority": true,
+      "old_signed_advice": true,
+      "passed": true,
+      "reached_staged_publish": true,
+      "signed_file": true,
+      "terminal": true
+    },
+    "operator_pause": {
+      "closed": true,
+      "current_authority": true,
+      "old_signed_advice": true,
+      "passed": true,
+      "reached_staged_publish": true,
+      "signed_file": true,
+      "terminal": true
+    },
+    "scoped_stop": {
+      "closed": true,
+      "current_authority": true,
+      "old_signed_advice": true,
+      "passed": true,
+      "reached_staged_publish": true,
+      "signed_file": true,
+      "terminal": true
+    }
+  },
+  "passed": 3,
+  "status": "PASS"
+}

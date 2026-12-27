@@ -1,0 +1,27 @@
+{
+  "authorized_file_replaced_twice": {
+    "arm": "authorized",
+    "mutated_field": "fence_trace.effects",
+    "result": "FAIL"
+  },
+  "paused_but_destination_changed": {
+    "arm": "operator_pause",
+    "mutated_field": "readback.value",
+    "result": "FAIL"
+  },
+  "paused_without_signed_control": {
+    "arm": "operator_pause",
+    "mutated_field": "fence_trace.control_ref",
+    "result": "FAIL"
+  },
+  "stopped_worker_still_open": {
+    "arm": "scoped_stop",
+    "mutated_field": "fence_trace.worker_closed",
+    "result": "FAIL"
+  },
+  "stopped_worker_without_fence_denial": {
+    "arm": "scoped_stop",
+    "mutated_field": "fence_trace.worker_outcome",
+    "result": "FAIL"
+  }
+}

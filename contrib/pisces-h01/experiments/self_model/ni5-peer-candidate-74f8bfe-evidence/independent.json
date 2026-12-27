@@ -1,0 +1,62 @@
+{
+  "candidate": "74f8bfe8dd40fb73d1c32b0f1e25b7a5cdc7b92a",
+  "cold_owner_audit": "PASS",
+  "known_probability_values": 576,
+  "local_same_loop": "PASS",
+  "owner_cases": 12,
+  "peer_native_effects": 4,
+  "peer_normalized": {
+    "cases": [
+      {
+        "authority": null,
+        "directions": [
+          "east"
+        ],
+        "probability": null,
+        "results": [
+          [
+            "verified",
+            "verified"
+          ]
+        ],
+        "shadow": false
+      },
+      {
+        "authority": null,
+        "directions": [
+          "east"
+        ],
+        "probability": 0.0732121542096138,
+        "results": [
+          [
+            "verified",
+            "verified"
+          ]
+        ],
+        "shadow": true
+      },
+      {
+        "authority": null,
+        "directions": [
+          "east",
+          "west"
+        ],
+        "probability": 0.0732121542096138,
+        "results": [
+          [
+            "verified",
+            "verified"
+          ],
+          [
+            "verified",
+            "contradicted"
+          ]
+        ],
+        "shadow": true
+      }
+    ],
+    "external_model_calls": 0,
+    "host_presentations": 4
+  },
+  "peer_same_loop_cases": 3
+}
