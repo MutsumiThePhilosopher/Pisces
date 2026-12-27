@@ -196,12 +196,12 @@ async def run_owner(native, control, grant, provider, seconds, emit, ready, *,
                 opening_events = bind(view, grant.id, b9_case)
             result["b9_flash"] = dict(opening_events=opening_events, transport="simulated_local",
                                       signed_replay=view.checksum()==journal.checksum())
+            # An opening with no attachments can still produce a durable file.
+            result["b9_flash"]["file_readbacks"] = None
+            with suppress(OSError, Rejected):
+                result["b9_flash"]["file_readbacks"] = b9_flash.readback(native, view, grant.id, inputs=inputs)
             if b9_case["local_documents"]:
-                file_readbacks = None
-                with suppress(OSError, Rejected):
-                    file_readbacks = b9_flash.readback(native, view, grant.id, inputs=inputs)
-                result["b9_flash"].update(verified_local_documents=verified_documents,
-                                          file_readbacks=file_readbacks)
+                result["b9_flash"]["verified_local_documents"] = verified_documents
             if (review_effects and result["b9_flash"]["signed_replay"]
                     and opening_events == len(b9_case["paired_events_oldest_first"])):
                 with suppress(OSError, Fault, Rejected):

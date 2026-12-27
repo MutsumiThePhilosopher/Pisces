@@ -5,7 +5,7 @@ import asyncio
 from dataclasses import dataclass
 import time
 
-from ...codec import Fault, Rejected, canonical, flag, hashed, require, unique_ids
+from ...codec import Fault, Rejected, canonical, flag, hashed, parse, require, unique_ids
 from ...codex_rpc import native_reply
 from ..journal import integer
 from ..policy import MIXED, FLASH_STREAMS, FLASH_OUTPUT, PAIRED_OUTPUT
@@ -388,6 +388,28 @@ class DeepSeek:
         await self.service.close()
 
 
+def paired_effect_feedback(action, raw):
+    """Summarize only the broker effects joined to this verified tool result."""
+    from ..stage import verified_publication
+
+    if action["capability"] != "staged_local" or action["state"] != "finished" or raw["rc"] != 0:
+        return {}
+    publication = verified_publication(action)
+    files = publication["files"] if publication else (None if action.get("published") else 0)
+    posts = [effect for effect in action.get("effects", ()) if effect["operation"] == "slack"]
+    simulated = 0 if not posts else None
+    if len(posts) == 1:
+        try:
+            delivery = parse(raw["stdout"], 8192)
+            parts = delivery["parts"]
+            if (posts[0]["receipt"] == hashed(delivery) and delivery["simulation"] is True
+                    and type(parts) is list and all(type(part) is str for part in parts)):
+                simulated = parts.count("simulated")
+        except (Rejected, KeyError, TypeError):
+            pass
+    return dict(verified_effects=dict(committed_files=files, simulated_deliveries=simulated))
+
+
 def verified_results(gate,e,profile,domains,proofs,*,skipped=()):
     """Resolve tool results only at the trusted, networkless journal owner."""
     request=e["request"]
@@ -411,10 +433,15 @@ def verified_results(gate,e,profile,domains,proofs,*,skipped=()):
                 (ordinary or verified_denial(v,raw) or timed_out),
                 "unverified_tool")
         profile.allows(set(domains)|set(action.domains),e["role"])
-        payload=canonical(raw)
+        effect_feedback = {}
+        if (ordinary and gate.grant.event_dm and gate.grant.purpose == "synthetic"
+                and (set(domains) | set(action.domains)) == {"synthetic"}):
+            effect_feedback = paired_effect_feedback(v, raw)
+        payload=canonical(dict(raw, **effect_feedback))
         if not profile.target and len(payload.encode())>8192:
             payload=canonical(dict(truncated=True,rc=raw["rc"],hash=hashed(raw),
-                              prefix=payload.encode()[:4096].decode("utf-8","ignore")))
+                              prefix=canonical(raw).encode()[:4096].decode("utf-8","ignore"),
+                              **effect_feedback))
         rows.append(dict(role="tool",tool_call_id=v["call"],content=payload))
     if skipped:
         # Resolve outstanding call IDs explicitly. A final retires the buffer.

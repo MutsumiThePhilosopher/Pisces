@@ -337,6 +337,14 @@ class Compiler:
                 data["communication"] = info
                 included.append(dict(kind="communication",refs=[],hash=hashed(info),
                                      domains=sorted(labels)))
+        if (primary and not probe and g.event_dm and g.purpose == "synthetic"
+                and b.provider == "deepseek" and b.mode == "tools"):
+            data["orientation"]["work_product"] = (
+                "A relative file in the working directory can persist after the broker commits it. "
+                "Files in /tmp are discarded. FINAL ends the run. "
+                "Use the current communication offer for a paired message. "
+                "In verified_effects, null is unverified. A zero count records no such effect for this action."
+            )
         if self.horizon is not None and not probe:
             info = self.horizon(inv.thread)
             fields(info, ("values", "refs", "dependencies", "domains"))

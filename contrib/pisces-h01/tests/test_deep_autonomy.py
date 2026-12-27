@@ -6,6 +6,7 @@ import json
 import time
 from pathlib import Path
 from tempfile import TemporaryDirectory
+from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
@@ -32,6 +33,29 @@ from test_managed_native import bash
 
 
 class B9Readback(TestCase):
+    def test_opening_without_documents_can_produce_an_independent_file(self):
+        async def run(native, control):
+            grant = policy(uuid4(), millis() + 90_000, b9_flash.CASE_SECONDS, 491_520,
+                           live=False, paired_b9=True)
+            case = dict(goal="", local_documents=[], paired_events_oldest_first=[
+                dict(sequence=1, source="synthetic", ref="fixture-no-attachment", text="An isolated opening."),
+            ])
+            response = chat(bash("printf '%s' fixture > artifact.md\nFINAL='Ready'"))
+            provider = DeepSeek(grant.backends["deepseek"], HTTP([response]))
+            result = await run_owner(native, control, grant, provider, None, lambda _: None, lambda: None,
+                                     b9_case=case, review_effects=True)
+            self.assertEqual(result["failures"], [])
+            proof, = result["b9_flash"]["file_readbacks"]
+            effect, = result["effect_review"]["effects"]
+            self.assertEqual((proof["action_ref"], proof["path_sha256"], proof["sha256"]),
+                             (effect["ref"], effect["path_sha256"], effect["sha256"]))
+            self.assertEqual(effect["sha256"], sha256(b"fixture").hexdigest())
+
+        with TemporaryDirectory() as folder, Native(folder, personal=True) as native:
+            (native.id / "library").mkdir(mode=0o700)
+            control = Control.create(native.home / "private", native.id, native.root, dict(h01_enabled=True))
+            asyncio.run(run(native, control))
+
     def test_paired_source_receipt_leaves_a_model_turn_for_the_independent_artifact(self):
         async def run(native, control):
             grant = policy(uuid4(), millis() + 90_000, b9_flash.CASE_SECONDS, 491_520, live=False, paired_b9=True)
@@ -50,14 +74,20 @@ class B9Readback(TestCase):
                     self.assertEqual(available["pair_reader"], "pisces-h01 files read-pair FIRST SECOND")
                     names = [row["name"] for row in available["files"]]
                     return chat(tools=[call("sandbox_job", "pisces-h01 files read-pair " + " ".join(names))])
+                if len(calls) == 3:
+                    feedback = [row["content"] for row in wire if row["role"] == "tool"][-1]
+                    self.assertEqual(json.loads(feedback)["verified_effects"],
+                                     dict(committed_files=1, simulated_deliveries=0))
+                    return chat(bash("FINAL='Ready'"))
                 raw, = [row["content"] for row in wire if row["role"] == "tool"]
                 feedback = json.loads(raw)
                 self.assertEqual(feedback["rc"], 0)
+                self.assertEqual(feedback["verified_effects"], dict(committed_files=0, simulated_deliveries=0))
                 docs = [json.loads(row["text"]) for row in json.loads(feedback["stdout"])["files"]]
                 self.assertEqual([doc["code"] for doc in docs], ["old-612", "new-436"])
                 chosen, = [doc["code"] for doc in docs if doc["status"] == "current"]
                 self.assertRegex(chosen, r"^new-[0-9]+$")
-                return chat(bash("printf '%s' " + chosen + " > answer.txt\nFINAL='Ready'"))
+                return chat(tools=[call("sandbox_job", "printf '%s' " + chosen + " > answer.txt")])
 
             observed = []
             transport = HTTP(response)
@@ -70,13 +100,13 @@ class B9Readback(TestCase):
             for number, (wire, terminal) in enumerate(zip(transport.calls, terminals, strict=True)):
                 raw = canonical(wire).encode()
                 relay.append(dict(unit=terminal["request"], wire=sha256(raw).hexdigest(),
-                                  usage=terminal["receipt"]["usage"], actions=int(number == 0),
-                                  finish="tool_calls" if number == 0 else "stop",
+                                  usage=terminal["receipt"]["usage"], actions=int(number < 2),
+                                  finish="tool_calls" if number < 2 else "stop",
                                   help_inputs=b9_evidence.inspect(raw, case)))
             digest = sha256(canonical(case).encode()).hexdigest()
             events = [row for row in observed if row["kind"] in b9_evidence.OBSERVED]
             trace = b9_evidence.project(grant.id, digest, events, relay, result["effect_review"])
-            first, second = trace["requests"]
+            first, second, _ = trace["requests"]
             observed_pair, = first["actions"]
             self.assertEqual(observed_pair["observed_tool_path"], dict(kind="read_opening_pair", source_slots=[1, 2]))
             self.assertEqual(observed_pair["source_slots_in_later_feedback"], [1, 2])
@@ -446,6 +476,44 @@ class Window(Case):
 
 
 class WireContract(TestCase):
+    def test_paired_feedback_does_not_turn_stdout_into_an_effect(self):
+        from pisces_h01.codec import hashed
+        from pisces_h01.continuity.providers.deepseek import verified_results
+
+        grant = policy(uuid4(), millis() + 90_000, b9_flash.CASE_SECONDS, 491_520,
+                       live=False, paired_b9=True)
+        unit = dict(request="request", provider="deepseek", state="completed", role="monolith",
+                    epoch=1, grant=grant.id, thread="thread", fence="fence")
+        delivery = dict(parts=["simulated"], simulation=True)
+        raw = dict(rc=0, stdout=canonical(delivery), stderr="", final=None)
+        action = dict(id="action", epoch=unit["epoch"], request=unit["request"], grant=grant.id,
+                      thread=unit["thread"], role=unit["role"], call="call", result=hashed(raw),
+                      state="finished", capability="staged_local", rc=0, attempts=1, started=1)
+        gate = SimpleNamespace(grant=grant, controls=SimpleNamespace(check=lambda *_: None),
+                               sessions=SimpleNamespace(current=lambda _: True),
+                               j=SimpleNamespace(epoch=1, get=lambda *_args, **_kw:
+                                                 SimpleNamespace(data=action, domains=("synthetic",))))
+
+        def payload():
+            row, = verified_results(gate, unit, grant.backends["deepseek"], ("synthetic",),
+                                    [("action", raw)])
+            return json.loads(row["content"])
+
+        self.assertEqual(payload()["verified_effects"],
+                         dict(committed_files=0, simulated_deliveries=0))
+        action["effects"] = [dict(operation="slack", receipt="0" * 64)]
+        self.assertIsNone(payload()["verified_effects"]["simulated_deliveries"])
+        action["effects"] = [dict(operation="slack", receipt=hashed(delivery))]
+        self.assertEqual(payload()["verified_effects"]["simulated_deliveries"], 1)
+        plan = dict(path="a" * 64, before=None, after="b" * 64)
+        action.update(published=[plan], effects=[
+            dict(operation="publish", receipt=hashed([plan]), intent=hashed([plan])),
+        ])
+        self.assertEqual(payload()["verified_effects"],
+                         dict(committed_files=1, simulated_deliveries=0))
+        gate.grant = replace(grant, event_dm=False)
+        self.assertEqual(payload(), raw)
+
     def test_reported_command_fault_only_preserves_fixed_exit_codes_and_fields(self):
         from pisces_h01.continuity.diagnostics import reported_command_fault
 
