@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-ae-full-23b723a-20261227/main/contrib/pisces-h01",
+  "evidence": [
+    "source-feedback"
+  ],
+  "exit_code": 0,
+  "group": "source-feedback",
+  "system_cpu_seconds": 16.911,
+  "tests": [
+    "experiments.cd.native_ae_source_feedback_reuse.SourceFeedbackReuse"
+  ],
+  "user_cpu_seconds": 51.866,
+  "wall_seconds": 87.556
+}

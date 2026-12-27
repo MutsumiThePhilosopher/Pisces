@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-ae-full-23b723a-20261227/main/contrib/pisces-h01",
+  "evidence": [
+    "d-twohop"
+  ],
+  "exit_code": 0,
+  "group": "d",
+  "system_cpu_seconds": 17.776,
+  "tests": [
+    "experiments.cd.native_ae_d_twohop.TwoHopDispatch"
+  ],
+  "user_cpu_seconds": 56.746,
+  "wall_seconds": 85.778
+}

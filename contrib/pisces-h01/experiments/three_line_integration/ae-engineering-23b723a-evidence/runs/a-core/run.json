@@ -1,0 +1,16 @@
+{
+  "checkout": "/workspace/scratch/pisces-ae-full-23b723a-20261227/main/contrib/pisces-h01",
+  "evidence": [
+    "a-race",
+    "a-scope"
+  ],
+  "exit_code": 0,
+  "group": "a-core",
+  "system_cpu_seconds": 62.091,
+  "tests": [
+    "experiments.cd.native_ae_a.SourceRace",
+    "experiments.cd.native_ae_a_sources.SourceAttribution"
+  ],
+  "user_cpu_seconds": 184.663,
+  "wall_seconds": 296.013
+}

@@ -1,0 +1,12 @@
+{
+  "banks": 6,
+  "cpu_s": 13.558451999999999,
+  "external_models": 0,
+  "gpu": false,
+  "outputs": 7,
+  "persistent_bytes_per_arm": 64,
+  "prediction_batches": 60,
+  "rss_child_kib": 236956,
+  "rss_host_kib": 238108,
+  "wall_s": 12.633093265001662
+}

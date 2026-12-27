@@ -1,0 +1,16 @@
+{
+  "closed": 360,
+  "compared_snapshot_bytes": 57344,
+  "cpu_s": 114.139118,
+  "external_calls": 0,
+  "fixed_coeff_bytes": 16,
+  "forecast_wall_s": 130.3452413460036,
+  "gpu": false,
+  "output_bytes": 21504,
+  "peak_host_kib": 189544,
+  "peak_worker_kib": 68468,
+  "query_bytes": 13824,
+  "state_bytes_per_arm": 256,
+  "validation_calls": 80640,
+  "wall_s": 141.30204169500212
+}

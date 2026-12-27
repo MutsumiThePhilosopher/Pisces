@@ -1,0 +1,65 @@
+{
+  "load_31_per_panel": {
+    "extend/sqlite": {
+      "changed_plan": 0,
+      "changed_success": 0,
+      "net_success_vs_dense": 0,
+      "net_success_vs_legacy": 54,
+      "pairs": 192
+    },
+    "extend/xml": {
+      "changed_plan": 0,
+      "changed_success": 0,
+      "net_success_vs_dense": 0,
+      "net_success_vs_legacy": 39,
+      "pairs": 192
+    },
+    "rebound/sqlite": {
+      "changed_plan": 0,
+      "changed_success": 0,
+      "net_success_vs_dense": 0,
+      "net_success_vs_legacy": 18,
+      "pairs": 192
+    },
+    "rebound/xml": {
+      "changed_plan": 0,
+      "changed_success": 0,
+      "net_success_vs_dense": 0,
+      "net_success_vs_legacy": 27,
+      "pairs": 192
+    },
+    "rename/sqlite": {
+      "changed_plan": 3,
+      "changed_success": 0,
+      "net_success_vs_dense": 0,
+      "net_success_vs_legacy": 51,
+      "pairs": 192
+    },
+    "rename/xml": {
+      "changed_plan": 9,
+      "changed_success": 6,
+      "net_success_vs_dense": 0,
+      "net_success_vs_legacy": 45,
+      "pairs": 192
+    }
+  },
+  "primary_gate": "FAIL",
+  "rated_cells": 16,
+  "rated_original_causal": 12,
+  "rated_original_exact": 6,
+  "rated_original_frozen": 16,
+  "raw_committed_plans": 80640,
+  "sealed_batches": 360,
+  "target_context": {
+    "31": {
+      "compact": 1152,
+      "legacy": 0,
+      "readable": 1152
+    },
+    "32": {
+      "compact": 0,
+      "legacy": 0,
+      "readable": 1152
+    }
+  }
+}

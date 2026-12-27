@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-ae-full-23b723a-20261227/main/contrib/pisces-h01",
+  "evidence": [
+    "c-window"
+  ],
+  "exit_code": 0,
+  "group": "c-window",
+  "system_cpu_seconds": 13.805,
+  "tests": [
+    "experiments.cd.native_ae_c_replay_window.ReplayWindow"
+  ],
+  "user_cpu_seconds": 41.479,
+  "wall_seconds": 72.197
+}

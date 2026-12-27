@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-ae-full-23b723a-20261227/main/contrib/pisces-h01",
+  "evidence": [
+    "a-edit"
+  ],
+  "exit_code": 0,
+  "group": "a-edit",
+  "system_cpu_seconds": 23.102,
+  "tests": [
+    "experiments.cd.native_ae_a_authoritative_edit.AuthoritativeEdit"
+  ],
+  "user_cpu_seconds": 71.102,
+  "wall_seconds": 127.122
+}

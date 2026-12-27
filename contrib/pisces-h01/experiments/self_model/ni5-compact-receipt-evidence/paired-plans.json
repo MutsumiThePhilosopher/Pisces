@@ -1,0 +1,222 @@
+{
+  "columns": [
+    "plans",
+    "compact_vs_dense_diff",
+    "compact_vs_legacy_diff",
+    "compact_vs_swap_diff",
+    "compact_vs_dense_success_diff"
+  ],
+  "panels": {
+    "extend/sqlite/0": [
+      192,
+      0,
+      15,
+      96,
+      0
+    ],
+    "extend/sqlite/23": [
+      192,
+      0,
+      15,
+      96,
+      0
+    ],
+    "extend/sqlite/31": [
+      192,
+      0,
+      180,
+      96,
+      0
+    ],
+    "extend/sqlite/32": [
+      192,
+      0,
+      0,
+      0,
+      0
+    ],
+    "extend/sqlite/7": [
+      192,
+      0,
+      15,
+      96,
+      0
+    ],
+    "extend/xml/0": [
+      192,
+      0,
+      6,
+      102,
+      0
+    ],
+    "extend/xml/23": [
+      192,
+      0,
+      6,
+      102,
+      0
+    ],
+    "extend/xml/31": [
+      192,
+      0,
+      177,
+      102,
+      0
+    ],
+    "extend/xml/32": [
+      192,
+      0,
+      0,
+      0,
+      0
+    ],
+    "extend/xml/7": [
+      192,
+      0,
+      6,
+      102,
+      0
+    ],
+    "rebound/sqlite/0": [
+      192,
+      0,
+      69,
+      114,
+      0
+    ],
+    "rebound/sqlite/23": [
+      192,
+      0,
+      69,
+      114,
+      0
+    ],
+    "rebound/sqlite/31": [
+      192,
+      0,
+      189,
+      114,
+      0
+    ],
+    "rebound/sqlite/32": [
+      192,
+      0,
+      0,
+      0,
+      0
+    ],
+    "rebound/sqlite/7": [
+      192,
+      0,
+      69,
+      114,
+      0
+    ],
+    "rebound/xml/0": [
+      192,
+      0,
+      99,
+      150,
+      0
+    ],
+    "rebound/xml/23": [
+      192,
+      0,
+      99,
+      150,
+      0
+    ],
+    "rebound/xml/31": [
+      192,
+      0,
+      186,
+      150,
+      0
+    ],
+    "rebound/xml/32": [
+      192,
+      0,
+      0,
+      0,
+      0
+    ],
+    "rebound/xml/7": [
+      192,
+      0,
+      99,
+      150,
+      0
+    ],
+    "rename/sqlite/0": [
+      192,
+      3,
+      6,
+      90,
+      0
+    ],
+    "rename/sqlite/23": [
+      192,
+      3,
+      6,
+      90,
+      0
+    ],
+    "rename/sqlite/31": [
+      192,
+      3,
+      171,
+      90,
+      0
+    ],
+    "rename/sqlite/32": [
+      192,
+      0,
+      0,
+      0,
+      0
+    ],
+    "rename/sqlite/7": [
+      192,
+      3,
+      6,
+      90,
+      0
+    ],
+    "rename/xml/0": [
+      192,
+      9,
+      9,
+      96,
+      6
+    ],
+    "rename/xml/23": [
+      192,
+      9,
+      9,
+      96,
+      6
+    ],
+    "rename/xml/31": [
+      192,
+      9,
+      180,
+      96,
+      6
+    ],
+    "rename/xml/32": [
+      192,
+      0,
+      0,
+      0,
+      0
+    ],
+    "rename/xml/7": [
+      192,
+      9,
+      9,
+      96,
+      6
+    ]
+  },
+  "scope": "secondary after outcome lock"
+}

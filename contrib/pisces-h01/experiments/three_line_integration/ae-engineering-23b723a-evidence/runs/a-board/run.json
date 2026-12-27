@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-ae-full-23b723a-20261227/main/contrib/pisces-h01",
+  "evidence": [
+    "a-board"
+  ],
+  "exit_code": 0,
+  "group": "a-board",
+  "system_cpu_seconds": 23.294,
+  "tests": [
+    "experiments.cd.native_ae_board_note_lineage.BoardNoteLineage"
+  ],
+  "user_cpu_seconds": 74.059,
+  "wall_seconds": 131.938
+}

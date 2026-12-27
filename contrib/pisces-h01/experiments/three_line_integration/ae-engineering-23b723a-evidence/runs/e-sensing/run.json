@@ -1,0 +1,16 @@
+{
+  "checkout": "/workspace/scratch/pisces-ae-full-23b723a-20261227/main/contrib/pisces-h01",
+  "evidence": [
+    "e-event-time",
+    "e-focus-screen"
+  ],
+  "exit_code": 0,
+  "group": "e-sensing",
+  "system_cpu_seconds": 8.491,
+  "tests": [
+    "experiments.cd.native_ae_e_device_event_time.DeviceEventTime",
+    "experiments.cd.native_ae_e_focus_and_screen.FocusAndScreen"
+  ],
+  "user_cpu_seconds": 28.121,
+  "wall_seconds": 44.467
+}

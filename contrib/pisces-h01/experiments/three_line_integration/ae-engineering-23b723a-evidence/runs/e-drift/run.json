@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-ae-full-23b723a-20261227/main/contrib/pisces-h01",
+  "evidence": [
+    "e-drift"
+  ],
+  "exit_code": 0,
+  "group": "e-drift",
+  "system_cpu_seconds": 21.023,
+  "tests": [
+    "experiments.cd.native_ae_e_browser_target_drift.BrowserTargetDrift"
+  ],
+  "user_cpu_seconds": 69.911,
+  "wall_seconds": 97.466
+}

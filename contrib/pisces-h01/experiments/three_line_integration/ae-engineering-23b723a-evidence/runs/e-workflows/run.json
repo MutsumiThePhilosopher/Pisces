@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-ae-full-23b723a-20261227/main/contrib/pisces-h01",
+  "evidence": [
+    "e-workflows"
+  ],
+  "exit_code": 0,
+  "group": "e-workflows",
+  "system_cpu_seconds": 42.515,
+  "tests": [
+    "experiments.cd.native_ae_e_desktop_tasks.DesktopTasks"
+  ],
+  "user_cpu_seconds": 136.61,
+  "wall_seconds": 174.727
+}

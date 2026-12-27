@@ -1,0 +1,27 @@
+{
+  "bundle_sha256": "b4470126a086497146e891012dd056d923361d17021b42fbc64fe0c37b9c18bc",
+  "bwrap": "bubblewrap 0.12.0",
+  "care_git_archive_bytes": 7304246,
+  "care_git_archive_sha256": "c5a2f6a5844f360d12f2f96b735f4e753e8afb878afb74659fa507f82a21074c",
+  "chromium": "Chromium 156.0.8078.79 built on Debian GNU/Linux 13 (trixie)",
+  "external_model_calls": 0,
+  "git": {
+    "care": [
+      "b662ffc6fabc1e1a752ede30cb1047f38c16968c",
+      "9bbe7660fb6ea5d82e31a4c56f8c8d5993ba6e62"
+    ],
+    "main": [
+      "23b723a4ab7ee13ab2df1f9bded7c56ebce611fb",
+      "17bb6253ec9ff20ab504ff2a08c73b2bb927adfc"
+    ]
+  },
+  "isolated_private_tmp": true,
+  "pexpect": "4.9.0",
+  "platform": "x86_64",
+  "playwright": "1.62.0",
+  "ptyprocess": "0.7.0",
+  "pyte": "0.8.2",
+  "python": "3.12.14",
+  "sqlite": "3.53.1",
+  "wcwidth": "0.2.13"
+}

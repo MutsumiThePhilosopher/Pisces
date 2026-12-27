@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-ae-full-23b723a-20261227/main/contrib/pisces-h01",
+  "evidence": [
+    "a-recall"
+  ],
+  "exit_code": 0,
+  "group": "a-recall",
+  "system_cpu_seconds": 24.327,
+  "tests": [
+    "experiments.cd.native_ae_recalled_note_lineage.RecalledNoteLineage"
+  ],
+  "user_cpu_seconds": 74.212,
+  "wall_seconds": 133.021
+}

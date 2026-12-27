@@ -1,0 +1,215 @@
+{
+  "encoding_cpu_s": 33.035303856000034,
+  "samples": [
+    {
+      "engine": "sqlite",
+      "family": "rename",
+      "interference": 0,
+      "traced_core_work_peak_b": 448696,
+      "warm_batch_cpu_ns": 3707165
+    },
+    {
+      "engine": "sqlite",
+      "family": "rename",
+      "interference": 7,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 3731024
+    },
+    {
+      "engine": "sqlite",
+      "family": "rename",
+      "interference": 23,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 3693542
+    },
+    {
+      "engine": "sqlite",
+      "family": "rename",
+      "interference": 31,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 3722574
+    },
+    {
+      "engine": "sqlite",
+      "family": "rename",
+      "interference": 32,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 3471727
+    },
+    {
+      "engine": "xml",
+      "family": "rename",
+      "interference": 0,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 2393966
+    },
+    {
+      "engine": "xml",
+      "family": "rename",
+      "interference": 7,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 2403856
+    },
+    {
+      "engine": "xml",
+      "family": "rename",
+      "interference": 23,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 2407417
+    },
+    {
+      "engine": "xml",
+      "family": "rename",
+      "interference": 31,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 2399839
+    },
+    {
+      "engine": "xml",
+      "family": "rename",
+      "interference": 32,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 2323103
+    },
+    {
+      "engine": "sqlite",
+      "family": "extend",
+      "interference": 0,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 3553512
+    },
+    {
+      "engine": "sqlite",
+      "family": "extend",
+      "interference": 7,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 3560617
+    },
+    {
+      "engine": "sqlite",
+      "family": "extend",
+      "interference": 23,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 2985262
+    },
+    {
+      "engine": "sqlite",
+      "family": "extend",
+      "interference": 31,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 3158264
+    },
+    {
+      "engine": "sqlite",
+      "family": "extend",
+      "interference": 32,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 3084121
+    },
+    {
+      "engine": "xml",
+      "family": "extend",
+      "interference": 0,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 2403234
+    },
+    {
+      "engine": "xml",
+      "family": "extend",
+      "interference": 7,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 2488065
+    },
+    {
+      "engine": "xml",
+      "family": "extend",
+      "interference": 23,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 2368041
+    },
+    {
+      "engine": "xml",
+      "family": "extend",
+      "interference": 31,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 2296990
+    },
+    {
+      "engine": "xml",
+      "family": "extend",
+      "interference": 32,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 2320646
+    },
+    {
+      "engine": "sqlite",
+      "family": "rebound",
+      "interference": 0,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 2296809
+    },
+    {
+      "engine": "sqlite",
+      "family": "rebound",
+      "interference": 7,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 2349062
+    },
+    {
+      "engine": "sqlite",
+      "family": "rebound",
+      "interference": 23,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 2346517
+    },
+    {
+      "engine": "sqlite",
+      "family": "rebound",
+      "interference": 31,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 2367614
+    },
+    {
+      "engine": "sqlite",
+      "family": "rebound",
+      "interference": 32,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 3706344
+    },
+    {
+      "engine": "xml",
+      "family": "rebound",
+      "interference": 0,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 3521392
+    },
+    {
+      "engine": "xml",
+      "family": "rebound",
+      "interference": 7,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 3656577
+    },
+    {
+      "engine": "xml",
+      "family": "rebound",
+      "interference": 23,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 3505288
+    },
+    {
+      "engine": "xml",
+      "family": "rebound",
+      "interference": 31,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 3865320
+    },
+    {
+      "engine": "xml",
+      "family": "rebound",
+      "interference": 32,
+      "traced_core_work_peak_b": 448680,
+      "warm_batch_cpu_ns": 3964641
+    }
+  ]
+}

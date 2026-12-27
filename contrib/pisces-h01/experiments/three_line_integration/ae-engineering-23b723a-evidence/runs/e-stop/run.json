@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-ae-full-23b723a-20261227/main/contrib/pisces-h01",
+  "evidence": [
+    "e-stop"
+  ],
+  "exit_code": 0,
+  "group": "e-stop",
+  "system_cpu_seconds": 10.13,
+  "tests": [
+    "experiments.cd.native_ae_e_explicit_stop.DesktopStop"
+  ],
+  "user_cpu_seconds": 35.875,
+  "wall_seconds": 50.58
+}

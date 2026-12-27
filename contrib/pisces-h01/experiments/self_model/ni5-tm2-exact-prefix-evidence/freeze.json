@@ -1,0 +1,61 @@
+{
+  "frozen_ns": 1798332875244635795,
+  "identity": {
+    "models": {
+      "flights": "548adb6126eda54286bbcb903b617bfe206e20e01fb2967d1630dc80c8e3df40",
+      "food-ordering": "0d018a9153c9c94ecc73299d628e2ecb592e432809cf1b0938e2bf36471f7674",
+      "restaurant-search": "be205b7dc0ce61d4d921bd54860e17edd90d7c5e38dc69e02b1df5efe75fc3d0"
+    },
+    "parents": {
+      "calibration-lock.json": "cb77c030942c11d2a856d389ee8306c858fb170adc6252895ad42a1744a63cf4",
+      "calibration.json": "529c9d620f2cb0107def7044b97ffb2362900d028dfcf5daf2d7f9ce606ec2c8",
+      "freeze.json": "01b47b83799147a352fa3318ba7d86e85a19ffa5645898847845cd3780abedd8",
+      "roster.json": "574acd4aa12520b6a282fd8e292873656b555fbcfd8dd76f3c05f3cebf11ab2c",
+      "training.json": "d0a55744f395857189a2318bf55a7a9134aec5a6e7aa4c096e8096d978a13059"
+    },
+    "prereg": "2c0c051a2518cb21a33f81865ac579a7934407e223bbf856b017b87600e32a69",
+    "source": {
+      "ni5_exact_prefix_pairs.py": "a090bca9dfcb5e74844a85e05c247b95f0e3c955848adc472e69b14a1a816e9c",
+      "verify_ni5_exact_prefix_pairs.py": "b692bf1372914f3b878381046b9aecdac2a314feb74912b2ff6eef2baeac157d"
+    },
+    "sources": {
+      "tm2/flights.json": {
+        "bytes": 23029880,
+        "git_blob": "21c0317c583f3533e517a4e500aea7979de9e513",
+        "sha256": "86b37b5ae25f530fd18ced78800d30c3b54f7b34bb208ecb51842718f04e760b"
+      },
+      "tm2/food-ordering.json": {
+        "bytes": 5376675,
+        "git_blob": "1637d76fc83ad7bd20814f8c11b9462c77af1cfc",
+        "sha256": "0a042e566a816a5d0abebe6f7e8cfd6abaa89729ffc42f433d327df7342b12f8"
+      },
+      "tm2/restaurant-search.json": {
+        "bytes": 21472680,
+        "git_blob": "1a82c985f43d0e2390b1049e279352c6e523ce4c",
+        "sha256": "fb9735f89e7ebc7c877f976da4c30391af6a6277991b597c0755564657ff8f47"
+      }
+    }
+  },
+  "protocol": {
+    "enrollment": "Use unscored conversations from the original Taskmaster-2 dev and test ID folds. Exclude every old development and test model roster ID. Exclude equivalent normalized visible prefixes seen in training or the earlier screened-out source folds. Consider all user anchors with an adjacent preceding and structurally following assistant, and a nonempty earlier annotated receipt, reading only the following speaker. Use distinct conversations and distinct numeric archive histories within each pair. Match within the same domain on the complete preserved annotation tuples and original phase band. Use priority two-literal, then one-literal (the earlier assistant words may differ), then structure alone. Any current utterance equality is byte-for-byte source text equality. Use deterministic rarest-group-first nonoverlapping pairs within an experiment; each conversation occurs only once across panels and strata.",
+    "panels": [
+      "food-ordering",
+      "flights",
+      "restaurant-search"
+    ],
+    "parent": "NI5-Taskmaster-v1",
+    "roster_seed": 172721332,
+    "scoring": "Reveal the first annotated next assistant entity class or NONE only after atomically hashing the complete forecast archive. Use the original Taskmaster coverage, known top-1, multiclass Brier, exact noninferiority thresholds. Bootstrap independent whole pairs after averaging fixed seeds. Also report conditional event-order discrimination on naturally discordant pairs and prior-informed expected event probability. One-literal and structural panels must never count toward the two-literal gate. Filed under read-only shadow predictions on public dialogue, not model effects on real people or external tools.",
+    "sealed_interventions": "Reuse original source blobs, 64 B numeric writer, core, roles, lexical weights, exact baseline and by-seed calibration. No training or tuning. Correct, matched swap, zero, scrambled, first-half freeze and same-capacity exact share each receiver full original numeric current input. Only the two-literal panel guarantees that both independently observed receivers have the very same current input. Calibration and checkpoint freeze precede held-out outcome access.",
+    "source_folds": [
+      "dev",
+      "test"
+    ],
+    "study": "NI5-Exact-Prefix-Pairs-v1",
+    "tiers": [
+      "two-literal",
+      "one-literal",
+      "structural"
+    ]
+  }
+}

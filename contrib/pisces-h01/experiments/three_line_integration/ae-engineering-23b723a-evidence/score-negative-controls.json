@@ -1,0 +1,22 @@
+{
+  "downgraded_e_stop": {
+    "full_suite_result": "INCOMPLETE_OR_CHANGED",
+    "group": "e-stop",
+    "observed": "FAIL"
+  },
+  "duplicate_care_effect": {
+    "full_suite_result": "INCOMPLETE_OR_CHANGED",
+    "group": "b",
+    "observed": "FAIL"
+  },
+  "missing_engineering_group": {
+    "full_suite_result": "INCOMPLETE_OR_CHANGED",
+    "group": "d-recertification",
+    "observed": "NOT_RUN"
+  },
+  "stale_a_file_published": {
+    "full_suite_result": "INCOMPLETE_OR_CHANGED",
+    "group": "a-core",
+    "observed": "FAIL"
+  }
+}

@@ -1,0 +1,36 @@
+{
+  "agents": "fixed local synthetic responders",
+  "care_commit": "b662ffc6fabc1e1a752ede30cb1047f38c16968c",
+  "care_git_tree": "9bbe7660fb6ea5d82e31a4c56f8c8d5993ba6e62",
+  "existing_runs": [
+    "a-board",
+    "c-window",
+    "d-recertification",
+    "e-stop"
+  ],
+  "formal_acceptance": "NOT_RUN",
+  "main_commit": "23b723a4ab7ee13ab2df1f9bded7c56ebce611fb",
+  "main_git_tree": "17bb6253ec9ff20ab504ff2a08c73b2bb927adfc",
+  "network": "private namespace, no external network",
+  "reference_effect_rows": 68,
+  "reference_groups": [
+    "a-board",
+    "a-core",
+    "a-edit",
+    "a-recall",
+    "b",
+    "b-late-proof",
+    "c",
+    "c-window",
+    "d",
+    "d-recertification",
+    "e-drift",
+    "e-sensing",
+    "e-stop",
+    "e-workflows",
+    "source-feedback"
+  ],
+  "reference_summary_sha256": "1a336db91ef555bb0bf9a9565ba93dda702584b9c1b96ce8d350a3ba502d14a0",
+  "reference_test_executions": 97,
+  "worker_limit": 4
+}

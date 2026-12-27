@@ -1,0 +1,18 @@
+{
+  "checkout": "/workspace/scratch/pisces-ae-full-23b723a-20261227/care/contrib/pisces-h01",
+  "evidence": [
+    "b-inquiry",
+    "b-receipts",
+    "b-target"
+  ],
+  "exit_code": 0,
+  "group": "b",
+  "system_cpu_seconds": 18.4,
+  "tests": [
+    "native_ae_b_inquiry.NativeInquiry",
+    "native_ae_b_receipt_recovery.ReceiptRecovery",
+    "native_ae_b_receipt_target.ReceiptTarget"
+  ],
+  "user_cpu_seconds": 53.573,
+  "wall_seconds": 78.634
+}

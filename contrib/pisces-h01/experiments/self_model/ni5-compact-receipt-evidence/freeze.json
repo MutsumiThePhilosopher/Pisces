@@ -1,0 +1,85 @@
+{
+  "bridge": "772bcafcf91793f3711b05b06af96cfbba0f9406035e9c6334e2c260872d5a76",
+  "code": {
+    "contrib/pisces-h01/experiments/h05/harness/closed_worker.py": "2104cc93bc93b1f5642d01390182e9f1cfb31a34300b58ebe97bb71b3fd302c9",
+    "contrib/pisces-h01/experiments/h05/harness/codec.py": "1ea7db54093457cf4a47abcbcbe8cf3aad60bd64dbe6df60b584517dc09b6e04",
+    "contrib/pisces-h01/experiments/h05/harness/harness.py": "0a52f997e426fe162373318c6810d888c3f8cb8566c3b91b73dd333a32acd7d6",
+    "contrib/pisces-h01/experiments/h05/harness/seal.py": "b0057561a3b4dc14e2758256b3b73d2aa2eb7d66a9d1ff8ca19a87c81007b29e",
+    "nc/ni/PREREG/NI5-Compact-Context-Receipt-v1.json": "9e3cc7ef5ab21c3c4ef62ecc1439376bef897f4af1a93e55c13c80493669bcbd",
+    "nc/ni/PREREG/NI5-Form-Action-v1.json": "bd3a824ad9734fefd1659e305c32cf0885f8d1e5de69bd46ee5e09dfa10088c5",
+    "nc/ni/PREREG/NI5-Shared-Receipt-v1.json": "589c859f46b95f496ed04b6c0da7c629854974c4d2a819030269a0622f1096ef",
+    "nc/ni/closure.py": "4c997ee613e92fbdbb61b66e6c8cd4bd285be2c97b4960884dda6381c83d2918",
+    "nc/ni/ni5_compact_context_receipt.py": "ab394d7b1017bf41e396fedbb6e61b8ac0f1603e6cf70067b5e18b64fe382793",
+    "nc/ni/ni5_compact_context_receipt_core.py": "d79fa61e8f52ac3d8bc013f414f11352137b56426fd59dd6a50c07a6dfd5cd0e",
+    "nc/ni/ni5_compact_context_receipt_data.py": "737f2c1de3f6fba01be2a4cbd66be6cef2a611acf5c51dcadd1927b2065eb420",
+    "nc/ni/ni5_form_action_core.py": "1a07bac87190356e2a80e28db61b4bfd9495edb00e5a2f9e6ed79f0d5b110a4c",
+    "nc/ni/ni5_form_action_sim.py": "d7e9c6acd94cc8a7c17ce31070ba4a4fa650478bee74fe4f66994d911eb6a7d4",
+    "nc/ni/ni5_receipt_peeling_core.py": "ab562485db8ee74e0544f60a20b4e0d621fc53b147b7d564aa3b91b58ccce7f9",
+    "nc/ni/ni5_role_transfer_core.py": "70e2554b4a2be710b99a2fbaa1ba96f180fc8b7a2515ef15491ed29f2280eaeb",
+    "nc/ni/ni5_role_transfer_data.py": "2f3b1c2edea681769495a17b6d1cbba745508f872ba8d88fee16a74f03929eaa",
+    "nc/ni/ni5_shared_receipt.py": "3316fae480257eea3d1e0ef5e9015dd625200bf5cdb34f4f7829b05170836d45",
+    "nc/ni/ni5_shared_receipt_core.py": "625e09985a2b27076233e7dd97a30b1d6e54dc904525b92033850072af838a83",
+    "nc/ni/ni5_shared_receipt_data.py": "b48907684a1368399b914c71766fdfa1eaf632a23248074b32ef69c71426da62",
+    "nc/ni/ni5_slot_forecast_core.py": "9916d7a42924848d272c6b6792c682ad5c2ae1b053eb46523678081e1752852c",
+    "nc/ni/ni5_slot_forecast_data.py": "7d0afa0965c1edfb7360ca3609baf1189c238bad216b036d8b65021953b790a1",
+    "nc/ni/results/ni5-shared-receipt-v1/freeze.json": "1c623ef720f604cef1ce6647f75be7d7c0557130e0101845554d53c338ef0e4c",
+    "nc/ni/verify_ni5_compact_context_receipt.py": "f47158cd02691d7fad4f31815fb3025864c7b2be2ba47953c526ec07d5800e63",
+    "nc/ni/verify_ni5_shared_receipt.py": "e1a41783032832349de62943f242b0c2396e0da03340db60822f35e76185882a"
+  },
+  "frozen_ns": 1798332620637359327,
+  "packages": {
+    "libxml2": [
+      2,
+      14,
+      6
+    ],
+    "libxslt": [
+      1,
+      1,
+      43
+    ],
+    "lxml": "6.1.1",
+    "numpy": "2.3.5",
+    "python": "3.12.14",
+    "sqlite": "3.53.1"
+  },
+  "protocol": {
+    "acceptance": "In each rename or extend stratum and both engines require the original >=0.06 success and >=0.04 utility advantage against zero, matched swap and same-byte shuffle with positive paired 95% bounds and separate-seed direction. Keep each exact utility noninferiority bound above -0.025 against both inherited exact controls. Require noninferiority to the target-only compact freeze at all rated loads. Report 31-distractor gain against 25-context legacy and separate gain against compact fixed projection under the same thresholds. Do not equate an engineering retention gain with the original PA dialogue gate, and do not pool rebound with transferable scenarios.",
+    "batch": 16,
+    "bootstrap_draws": 6000,
+    "bootstrap_seed": 3325043,
+    "comparisons": "The correct/swap versions share every distractor, and only matched target history is exchanged. Freeze just after the first target commit. Zero has no history. Compact shuffle preserves row IDs, sparse count and age pattern or dense occupancy per lane. At 32 distractors, both compact variants overflow and should be numerically identical to zero on the target. Rebound has current objects independent of old receipts. Record physical validator acceptance, net utility, repetition, forecasting error, false familiarity, storage retention, sparse/dense mix and resource cost.",
+    "design": "Use inherited validators, worlds, independently archived paired targets, role signatures, two-prompt planner and fixed probability curve. Pack 32 LRU context rows into 256 B without changing the 24-bit address. Four distinct seven-bit nonzero role fingerprints use an exact-in-fingerprint two-bit age mask in the 39-bit payload when sparse. At the fifth distinct tag compact those records into two age-separated 20/19-bit projections and keep that representation irreversible. Only store the opaque fingerprints, no raw fields, historical values or logs. Current public candidate roles are encoded in the same numerical domain. Compare inherited 25-context activation filters as an unchanged arm and compact fixed projections with identical context footprints.",
+    "engines": [
+      "sqlite",
+      "xml"
+    ],
+    "families": [
+      "rename",
+      "extend",
+      "rebound"
+    ],
+    "loads": [
+      0,
+      7,
+      23,
+      31,
+      32
+    ],
+    "pairs_per_cell": 32,
+    "persistent_bytes": 256,
+    "rated_loads": [
+      0,
+      7,
+      23,
+      31
+    ],
+    "seeds": [
+      101,
+      203,
+      307
+    ],
+    "study": "NI5-Compact-Context-Receipt-v1"
+  },
+  "seed_commitment": "924d92d8aaf75a38f9283b35881b7e5c293c1eacdd9a335032af7b69389a3c92"
+}
