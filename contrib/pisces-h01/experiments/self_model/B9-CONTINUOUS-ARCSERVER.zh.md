@@ -45,3 +45,24 @@ ssh "$ARC_B9" b9-receipt B9-04
 | 保持静默 | 2 | 3 | 1 | 6/6 |
 
 按结算后的实际余额，六案确认集的两臂峰值差额为 ¥4.89216，本轮未启动付费确认。另行准备了绑定同案、签名回执和有效租约的合成效果读回。已关闭的原案继续使用实际留存记录。 [预备审阅发行及复验方法](https://github.com/MutsumiThePhilosopher/Pisces/blob/a8910114a10c102c7c5c412a024b177ff5da476f/contrib/pisces-h01/experiments/self_model/B9-CONTINUOUS-ARCSERVER.zh.md#同次合成效果的审阅发行)
+
+## 六案确认集的干净发行复验
+
+第一轮直接从确认源码提交导出时，现有 H01 发行器以 `changes beyond the reviewed H01 boundary` 拒绝。两个 B9 专用发行从相同源码投影到发行器已审核的边界。两个发行的 `contrib/pisces-h01` 各自逐字节对应原审阅基线和二号修订版。B9 的原生 owner 使用默认配置，NI-5 相关源码继续留在整合分支。
+
+| 确认臂 | 发行提交 | `H01-RELEASE.json` SHA-256 | 从发行目录断网复验 |
+| --- | --- | --- | --- |
+| 配对基线 | `d51105b9296ae776277ffa902ca1f8829af49860` | `c80063d253a642990a0d3e5ba64332fda52cfce06af3452dd908608db2df70af` | 6/6 |
+| 二号修订 | `ed0664a054e038cc0a9a58844b385551ca9bb5f0` | `6d24a8520952f0fe4e9c90e5d92c1a98f02d8864a23ea534790ddd0eba1aacb8` | 6/6 |
+
+发行清单各 5,692 项，两臂仅 `pisces_h01/continuity/communication.py` 和相应测试不同。各自独立回读通过现有 `deploy/install --verify`。两臂的单案策略都配置 DeepSeek Flash、120 秒前台时段、3 次调用、¥0.49152 峰值。断网测试覆盖追问、帮助、静默、失败关闭和同次文件读回，两臂另通过受限入口的固定顺序、关闭回执、篡改拒绝和只读零派送模拟测试。
+
+以发布的提交创建干净检出后，可运行以下命令。`$RELEASE` 为检出目录之外的新绝对路径。
+
+```sh
+git worktree add --detach "$CHECKOUT" "$REV"
+"$CHECKOUT/contrib/pisces-h01/deploy/install" "$RELEASE" --commit "$REV"
+"$RELEASE/contrib/pisces-h01/deploy/install" --verify "$RELEASE" --commit "$REV"
+```
+
+冻结摘要 `346000e397f97b21170306bd3d09b1bbe874006d48aa3382e735ac1a11b87b73`、原 18 案与未见集零重叠均复核通过。ArcServer 只读复查继续返回 `ALL_CASES_CLOSED`，峰值余 ¥1.00608，未决 0。六案两臂确认需要独立授权和 ¥4.89216 峰值差额。两份发行已在本地校验，ArcServer 实际启用与确认调用尚未进行。 [配对基线](https://github.com/MutsumiThePhilosopher/Pisces/commit/d51105b9296ae776277ffa902ca1f8829af49860) · [二号修订](https://github.com/MutsumiThePhilosopher/Pisces/commit/ed0664a054e038cc0a9a58844b385551ca9bb5f0)
