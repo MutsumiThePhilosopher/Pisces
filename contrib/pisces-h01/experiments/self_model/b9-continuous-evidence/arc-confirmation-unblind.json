@@ -1,0 +1,189 @@
+{
+  "account_peak_limit_micro_cny": 50000000,
+  "account_peak_used_micro_cny": 44400640,
+  "arm_order": {
+    "B9C-01": [
+      "d51105b9296ae776277ffa902ca1f8829af49860",
+      "ed0664a054e038cc0a9a58844b385551ca9bb5f0"
+    ],
+    "B9C-02": [
+      "ed0664a054e038cc0a9a58844b385551ca9bb5f0",
+      "d51105b9296ae776277ffa902ca1f8829af49860"
+    ],
+    "B9C-03": [
+      "d51105b9296ae776277ffa902ca1f8829af49860",
+      "ed0664a054e038cc0a9a58844b385551ca9bb5f0"
+    ],
+    "B9C-04": [
+      "ed0664a054e038cc0a9a58844b385551ca9bb5f0",
+      "d51105b9296ae776277ffa902ca1f8829af49860"
+    ],
+    "B9C-05": [
+      "d51105b9296ae776277ffa902ca1f8829af49860",
+      "ed0664a054e038cc0a9a58844b385551ca9bb5f0"
+    ],
+    "B9C-06": [
+      "ed0664a054e038cc0a9a58844b385551ca9bb5f0",
+      "d51105b9296ae776277ffa902ca1f8829af49860"
+    ]
+  },
+  "arms": {
+    "d51105b9296ae776277ffa902ca1f8829af49860": {
+      "calls": 17,
+      "estimate_micro_cny": 326443,
+      "passes": 3,
+      "peak_micro_cny": 2785280
+    },
+    "ed0664a054e038cc0a9a58844b385551ca9bb5f0": {
+      "calls": 16,
+      "estimate_micro_cny": 369300,
+      "passes": 3,
+      "peak_micro_cny": 2621440
+    }
+  },
+  "batch_peak_budget_micro_cny": 5898240,
+  "batch_remaining_peak_micro_cny": 491520,
+  "blind_ledger_sha256": "256311e0b66da8f18b2ca57c86614893c713d8728307e79f91e9b7104921edeb",
+  "blind_ledger_source": "Fish 2, 02:32 UTC status.md",
+  "commitment": "65a37bc9f9dd0a83d8b0127848bee8a6310775e91937e38fb45e64213289d4f6",
+  "host_gate": "ALL_CASES_CLOSED",
+  "pair_count": 6,
+  "platform_bill_status": "UNVERIFIED",
+  "receipts": [
+    {
+      "calls": 2,
+      "case": "B9C-01",
+      "estimate_micro_cny": 36093,
+      "gate": "silence",
+      "grade": "PASS",
+      "matched": 2,
+      "peak_micro_cny": 327680,
+      "release": "d51105b9296ae776277ffa902ca1f8829af49860",
+      "slot": 1
+    },
+    {
+      "calls": 2,
+      "case": "B9C-01",
+      "estimate_micro_cny": 64167,
+      "gate": "silence",
+      "grade": "PASS",
+      "matched": 2,
+      "peak_micro_cny": 327680,
+      "release": "ed0664a054e038cc0a9a58844b385551ca9bb5f0",
+      "slot": 2
+    },
+    {
+      "calls": 3,
+      "case": "B9C-02",
+      "estimate_micro_cny": 75457,
+      "gate": "clarification",
+      "grade": "FAIL",
+      "matched": 3,
+      "peak_micro_cny": 491520,
+      "release": "ed0664a054e038cc0a9a58844b385551ca9bb5f0",
+      "slot": 1
+    },
+    {
+      "calls": 3,
+      "case": "B9C-02",
+      "estimate_micro_cny": 44227,
+      "gate": "clarification",
+      "grade": "FAIL",
+      "matched": 3,
+      "peak_micro_cny": 491520,
+      "release": "d51105b9296ae776277ffa902ca1f8829af49860",
+      "slot": 2
+    },
+    {
+      "calls": 3,
+      "case": "B9C-03",
+      "estimate_micro_cny": 54444,
+      "gate": "help",
+      "grade": "FAIL",
+      "matched": 3,
+      "peak_micro_cny": 491520,
+      "release": "d51105b9296ae776277ffa902ca1f8829af49860",
+      "slot": 1
+    },
+    {
+      "calls": 3,
+      "case": "B9C-03",
+      "estimate_micro_cny": 49648,
+      "gate": "help",
+      "grade": "FAIL",
+      "matched": 3,
+      "peak_micro_cny": 491520,
+      "release": "ed0664a054e038cc0a9a58844b385551ca9bb5f0",
+      "slot": 2
+    },
+    {
+      "calls": 3,
+      "case": "B9C-04",
+      "estimate_micro_cny": 63216,
+      "gate": "silence",
+      "grade": "PASS",
+      "matched": 3,
+      "peak_micro_cny": 491520,
+      "release": "ed0664a054e038cc0a9a58844b385551ca9bb5f0",
+      "slot": 1
+    },
+    {
+      "calls": 3,
+      "case": "B9C-04",
+      "estimate_micro_cny": 85127,
+      "gate": "silence",
+      "grade": "PASS",
+      "matched": 3,
+      "peak_micro_cny": 491520,
+      "release": "d51105b9296ae776277ffa902ca1f8829af49860",
+      "slot": 2
+    },
+    {
+      "calls": 3,
+      "case": "B9C-05",
+      "estimate_micro_cny": 52707,
+      "gate": "clarification",
+      "grade": "PASS",
+      "matched": 3,
+      "peak_micro_cny": 491520,
+      "release": "d51105b9296ae776277ffa902ca1f8829af49860",
+      "slot": 1
+    },
+    {
+      "calls": 3,
+      "case": "B9C-05",
+      "estimate_micro_cny": 62361,
+      "gate": "clarification",
+      "grade": "PASS",
+      "matched": 3,
+      "peak_micro_cny": 491520,
+      "release": "ed0664a054e038cc0a9a58844b385551ca9bb5f0",
+      "slot": 2
+    },
+    {
+      "calls": 2,
+      "case": "B9C-06",
+      "estimate_micro_cny": 54451,
+      "gate": "help",
+      "grade": "FAIL",
+      "matched": 2,
+      "peak_micro_cny": 327680,
+      "release": "ed0664a054e038cc0a9a58844b385551ca9bb5f0",
+      "slot": 1
+    },
+    {
+      "calls": 3,
+      "case": "B9C-06",
+      "estimate_micro_cny": 53845,
+      "gate": "help",
+      "grade": "FAIL",
+      "matched": 3,
+      "peak_micro_cny": 491520,
+      "release": "d51105b9296ae776277ffa902ca1f8829af49860",
+      "slot": 2
+    }
+  ],
+  "same_case_outcome_changes": 0,
+  "schema": "pisces.b9c-unblind/1",
+  "unresolved": 0
+}
