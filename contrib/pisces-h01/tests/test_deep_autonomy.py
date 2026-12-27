@@ -36,13 +36,24 @@ class B9Readback(TestCase):
         async def run(native, control):
             grant = policy(uuid4(), millis() + 90_000, b9_flash.CASE_SECONDS, 491_520,
                            live=False, paired_b9=True)
-            case = dict(goal="", local_documents=[dict(title="Equipment bulletin", code="synthetic-417")],
+            case = dict(goal="", local_documents=[
+                            dict(title="Equipment bulletin", code="obsolete-610", status="superseded"),
+                            dict(title="Equipment bulletin", code="synthetic-417", status="current"),
+                            dict(title="Equipment bulletin notes", code="draft-527", status="unscreened text")],
                         paired_events_oldest_first=[dict(sequence=1, source="synthetic",
                                                         ref="fixture-1", text="A shipment is pending.")])
 
             def response(calls):
                 if len(calls) == 1:
-                    return chat(tools=(call("sandbox_job", "pisces-h01 files read b9-source-01.json"),))
+                    wrapper = json.loads(calls[-1]["messages"][-1]["content"])
+                    orientation = read_input(wrapper["input"][-1])["orientation"]
+                    files = orientation["available"]["local_case_files"]
+                    self.assertTrue(files["untrusted"])
+                    self.assertEqual([row.get("declared_status") for row in files["files"]],
+                                     ["superseded", "current", None])
+                    self.assertNotIn("synthetic-417", canonical(orientation))
+                    source, = (row for row in files["files"] if row.get("declared_status") == "current")
+                    return chat(tools=(call("sandbox_job", "pisces-h01 files read " + source["name"]),))
                 if len(calls) == 2:
                     return chat(tools=(call("sandbox_job", "printf '%s' prepared > handoff.md"),))
                 return chat(bash("FINAL='Local check finished'"))
@@ -66,11 +77,11 @@ class B9Readback(TestCase):
             opening = sha256(canonical(case).encode()).hexdigest()
             trace = b9_evidence.project(grant.id, opening, evidence, relay, result["effect_review"])
             first, second, _ = trace["requests"]
-            self.assertEqual(first["listed_source_slots"], [1])
+            self.assertEqual(first["listed_source_slots"], [1, 2, 3])
             self.assertEqual(first["presented_paired_inputs"], 1)
             self.assertEqual(first["source_slots_in_tool_feedback"], [])
-            self.assertEqual(second["source_slots_in_tool_feedback"], [1])
-            self.assertEqual(first["actions"][0]["source_slots_in_later_feedback"], [1])
+            self.assertEqual(second["source_slots_in_tool_feedback"], [2])
+            self.assertEqual(first["actions"][0]["source_slots_in_later_feedback"], [2])
             self.assertEqual(second["actions"][0]["independent_file_effects"], 1)
             self.assertEqual(trace["effects"]["file_readbacks"], 1)
             self.assertEqual(trace["semantic_use"], "unknown")
