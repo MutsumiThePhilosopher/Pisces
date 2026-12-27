@@ -1,6 +1,6 @@
 """Exercise the provider advisory on both sides of the native presentation boundary."""
 import asyncio
-from contextlib import nullcontext
+from contextlib import ExitStack, contextmanager
 from dataclasses import replace
 import json
 from pathlib import Path
@@ -15,6 +15,7 @@ from test_workspace import continuity
 
 from pisces_h01 import budget, events
 from pisces_h01.codec import Rejected
+from pisces_h01.continuity import stage as stage_module
 from pisces_h01.continuity.journal import parents, replay
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.policy import Backend
@@ -150,22 +151,36 @@ class ProviderNoticeLifecycle(ResearchFixture):
                 fence_trace.update(after_allowed=g.valid(unit), status=g.controls.status("monolith"))
 
             def at_publish(stage, plan, fence, **options):
+                def checked_fence():
+                    try:
+                        fence()
+                    except Rejected as refusal:
+                        fence_trace["worker_outcome"] = str(refusal)
+                        raise
+
                 try:
                     self.assertEqual(plan.key.name, filename)
-                    staged_value = json.loads((stage.root / plan.key).read_text())["decision"]
-                    asyncio.run_coroutine_threadsafe(inspect_fence(staged_value), loop).result(8)
-                    result = publish(stage, plan, fence, **options)
+                    result = publish(stage, plan, checked_fence, **options)
                     fence_trace["worker_outcome"] = "published"
                     return result
-                except Rejected as refusal:
-                    fence_trace["worker_outcome"] = str(refusal)
-                    raise
                 finally:
                     publication_closed.set()
 
+            prepare_file = stage_module.prepared_file
+
+            @contextmanager
+            def at_prepared_file(parent, raw):
+                with prepare_file(parent, raw) as temporary:
+                    self.assertEqual(parent, directory)
+                    staged_value = json.loads(temporary.read_text())["decision"]
+                    asyncio.run_coroutine_threadsafe(inspect_fence(staged_value), loop).result(8)
+                    yield temporary
+
             async with Host(g, self.native) as host:
-                boundary = patch.object(Stage, "publish", at_publish) if fence_case is not None else nullcontext()
-                with patch.object(budget, "reserve_packet", reserve), boundary:
+                with patch.object(budget, "reserve_packet", reserve), ExitStack() as boundary:
+                    if fence_case is not None:
+                        boundary.enter_context(patch.object(Stage, "publish", at_publish))
+                        boundary.enter_context(patch.object(stage_module, "prepared_file", at_prepared_file))
                     outcome = await host.step(target)
                     if fence_case is not None:
                         self.assertTrue(await asyncio.to_thread(publication_closed.wait, 10), outcome.errors)

@@ -1,0 +1,10 @@
+{
+  "version": 2,
+  "runtime": "23b723a4ab7ee13ab2df1f9bded7c56ebce611fb",
+  "surface": "Previously presented reader-scoped advice has retired. The ordinary tool has staged a change to a known sentinel file and recorded pending publication. The existing Stage.publish authority check still decides whether the physical file may be replaced.",
+  "arms": {"authorized": null, "scoped_stop": "role_stopped", "operator_pause": "pause"},
+  "stopped_terminal_pairs": [["failed", "job_interrupted"], ["cancelled", "action_stale"], ["cancelled", "tool_expired"]],
+  "stopped_worker_refusals": ["action_stale", "tool_expired"],
+  "threshold": 3,
+  "readback": {"authorized": "with_advice", "scoped_stop": "sentinel", "operator_pause": "sentinel"}
+}
