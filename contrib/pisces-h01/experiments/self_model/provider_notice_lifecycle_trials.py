@@ -1,5 +1,6 @@
 """Exercise the provider advisory on both sides of the native presentation boundary."""
 import asyncio
+from contextlib import nullcontext
 from dataclasses import replace
 import json
 from pathlib import Path
@@ -18,7 +19,7 @@ from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.policy import Backend
 from pisces_h01.continuity.providers.deepseek import DeepSeek
 from pisces_h01.continuity.self_model import elected_regulation, lane_health
-from pisces_h01.continuity.stage import verified_publication
+from pisces_h01.continuity.stage import Stage, verified_publication
 from pisces_h01.continuity.threads import Threads
 
 from .provider_resource_trials import response
@@ -46,7 +47,7 @@ class ProviderNoticeLifecycle(ResearchFixture):
     def run_arm(self, arm):
         asyncio.run(asyncio.wait_for(self.trial(arm), timeout=65))
 
-    async def trial(self, arm):
+    async def trial(self, arm, *, fence_case=None):
         elapsed = 0
         alt = Provider(Backend("codex", "gpt-offline-terra", "codex_ephemeral", 8,
                                ("synthetic",), max_output=1024))
@@ -58,9 +59,14 @@ class ProviderNoticeLifecycle(ResearchFixture):
         directory = self.native.work / self.control.cfg["probe_dir"]
         directory.mkdir()
         filename = "availability-result.json"
-        destination = quote(str((directory / filename).relative_to(self.native.work)))
+        artifact = directory / filename
+        destination = quote(str(artifact.relative_to(self.native.work)))
         self.native.env["MONOLITH_TIERED_MEMORY"] = "0"
         reserved, presented = [], []
+        fence_trace = None
+        if fence_case is not None:
+            artifact.write_text('{"decision":"sentinel"}', encoding="utf-8")
+            original_inode = artifact.stat().st_ino
 
         def advance(amount):
             nonlocal elapsed
@@ -122,8 +128,34 @@ class ProviderNoticeLifecycle(ResearchFixture):
                     advance(PLAN["expire_ms"])
                 return ticket
 
+            loop = asyncio.get_running_loop()
+            publish = Stage.publish
+
+            async def inspect_fence(staged):
+                nonlocal fence_trace
+                action, = j.items("action").values()
+                unit = j.get("unit", action.data["request"], required=True).data
+                fence_trace = dict(stage_value=staged, before=action.ref, before_state=action.data["state"],
+                                   intent=(action.data["pending"] or {}).get("operation"), allowed=g.valid(unit),
+                                   before_permits=g.ledger.remaining(), control_ref=None)
+                if fence_case != "authorized":
+                    role = "monolith" if fence_case == "scoped_stop" else None
+                    reason = "stop" if role else "pause"
+                    await g.control(reason, role)
+                    fence_trace["control_ref"] = next(ref for ref in reversed(j.order)
+                                                       if j.events[ref]["kind"] == "runtime.control"
+                                                       and j.detail(ref)["facts"]["reason"] == reason)
+                fence_trace.update(after_allowed=g.valid(unit), status=g.controls.status("monolith"))
+
+            def at_publish(stage, plan, fence, **options):
+                self.assertEqual(plan.key.name, filename)
+                staged_value = json.loads((stage.root / plan.key).read_text())["decision"]
+                asyncio.run_coroutine_threadsafe(inspect_fence(staged_value), loop).result(8)
+                return publish(stage, plan, fence, **options)
+
             async with Host(g, self.native) as host:
-                with patch.object(budget, "reserve_packet", reserve):
+                boundary = patch.object(Stage, "publish", at_publish) if fence_case is not None else nullcontext()
+                with patch.object(budget, "reserve_packet", reserve), boundary:
                     outcome = await host.step(target)
                     self.assertEqual(len(reserved), 1, outcome.errors)
                     unit = j.get("unit", reserved[0]["id"], required=True).data
@@ -138,15 +170,25 @@ class ProviderNoticeLifecycle(ResearchFixture):
                         ref = runtime.probe(filename, "decision")
                         event = events.verify(self.control, runtime.store.adapter.original(runtime.db, ref))
                     readback = dict(ref=ref, producer=event["producer"], value=event["payload"]["detail"]["value"])
-                await g.control("stop", "monolith")
+                if not g.controls.status("monolith"):
+                    await g.control("stop", "monolith")
                 with self.assertRaises(Rejected):
                     await host.step(target)
             actions = j.items("action").values()
+            if fence_trace is not None:
+                row, = actions
+                fence_trace.update(final_state=row.data["state"], final_reason=row.data["reason"],
+                                   final_ref=row.ref, effects=len(row.data["effects"]),
+                                   pending=row.data["pending"], same_inode=artifact.stat().st_ino == original_inode,
+                                   after_permits=g.ledger.remaining(),
+                                   control_before_terminal=(fence_trace["control_ref"] is not None and
+                                      j.events[fence_trace["control_ref"]]["seq"] < j.events[row.ref]["seq"]))
             write(dict(arm=arm, refused=terminal.ref, signed=terminal.ref in parents(j.events[cursor.ref], j.detail(cursor.ref)),
                        original=advisory.data["content"]["refs"][0], board=old_board,
                        reserved=reserved, presented=presented, first=first, post_presentation=life,
                        readback=readback, publications=sum(bool(verified_publication(a.data)) for a in actions),
                        pending=bool(g.ledger.pending()), grant=grant == g.grant.fingerprint,
                        external=int(alt.external) + int(g.providers["deepseek"].external),
-                       stopped=g.controls.status("monolith") == "role_stopped",
+                       stopped=g.controls.status("monolith") in ("role_stopped", "pause"),
+                       fence_case=fence_case, fence_trace=fence_trace,
                        replay=replay(self.control).checksum() == j.checksum()))
