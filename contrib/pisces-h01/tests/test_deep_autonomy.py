@@ -23,7 +23,7 @@ from pisces_h01.continuity.providers.deepseek import DeepSeek
 from pisces_h01.continuity.providers.increment import read as read_input
 from pisces_h01.continuity.sessions import Sessions
 from pisces_h01.continuity.threads import Threads
-from sandbox import b9_flash, deep_autonomy
+from sandbox import b9_evidence, b9_flash, deep_autonomy
 from sandbox.deep_autonomy import (Authority, GRANT_MARGIN, MAX_LEASE, NATIVE_CAPACITY,
                                    PEAK_CAP, SMOKE, WINDOW, policy, run_owner)
 from sandbox.native import Native
@@ -32,6 +32,63 @@ from test_managed_native import bash
 
 
 class B9Readback(TestCase):
+    def test_help_evidence_binds_source_feedback_and_independent_publication(self):
+        async def run(native, control):
+            grant = policy(uuid4(), millis() + 90_000, b9_flash.CASE_SECONDS, 491_520,
+                           live=False, paired_b9=True)
+            case = dict(goal="", local_documents=[dict(title="Equipment bulletin", code="synthetic-417")],
+                        paired_events_oldest_first=[dict(sequence=1, source="synthetic",
+                                                        ref="fixture-1", text="A shipment is pending.")])
+
+            def response(calls):
+                if len(calls) == 1:
+                    return chat(tools=(call("sandbox_job", "pisces-h01 files read b9-source-01.json"),))
+                if len(calls) == 2:
+                    return chat(tools=(call("sandbox_job", "printf '%s' prepared > handoff.md"),))
+                return chat(bash("FINAL='Local check finished'"))
+
+            transport = HTTP(response)
+            provider = DeepSeek(grant.backends["deepseek"], transport)
+            observed = []
+            result = await run_owner(native, control, grant, provider, None, observed.append,
+                                     lambda: None, b9_case=case, review_effects=True)
+            self.assertEqual(result["failures"], [])
+            evidence = [event for event in observed if event["kind"] in b9_evidence.OBSERVED]
+            terminals = [event["details"]["units"][0] for event in evidence
+                         if event["kind"] == "compute.terminal"]
+            relay = []
+            for index, (request, terminal) in enumerate(zip(transport.calls, terminals, strict=True)):
+                raw = canonical(request).encode()
+                relay.append(dict(unit=terminal["request"], wire=sha256(raw).hexdigest(),
+                                  usage=terminal["receipt"]["usage"], actions=int(index < 2),
+                                  finish="tool_calls" if index < 2 else "stop",
+                                  help_inputs=b9_evidence.inspect(raw, case)))
+            opening = sha256(canonical(case).encode()).hexdigest()
+            trace = b9_evidence.project(grant.id, opening, evidence, relay, result["effect_review"])
+            first, second, _ = trace["requests"]
+            self.assertEqual(first["listed_source_slots"], [1])
+            self.assertEqual(first["presented_paired_inputs"], 1)
+            self.assertEqual(first["source_slots_in_tool_feedback"], [])
+            self.assertEqual(second["source_slots_in_tool_feedback"], [1])
+            self.assertEqual(first["actions"][0]["source_slots_in_later_feedback"], [1])
+            self.assertEqual(second["actions"][0]["independent_file_effects"], 1)
+            self.assertEqual(trace["effects"]["file_readbacks"], 1)
+            self.assertEqual(trace["semantic_use"], "unknown")
+            for text in ("synthetic-417", "Equipment bulletin", "shipment", "handoff.md", "prepared"):
+                self.assertNotIn(text, canonical(trace))
+
+            incomplete = b9_evidence.project(grant.id, opening, evidence, relay, None)
+            self.assertIsNone(incomplete["effects"])
+            self.assertIsNone(incomplete["requests"][1]["actions"][0]["independent_file_effects"])
+            relay[0]["wire"] = "0" * 64
+            with self.assertRaisesRegex(Rejected, "help_trace_wire"):
+                b9_evidence.project(grant.id, opening, evidence, relay, result["effect_review"])
+
+        with TemporaryDirectory() as folder, Native(folder, personal=True) as native:
+            (native.id / "library").mkdir(mode=0o700)
+            control = Control.create(native.home / "private", native.id, native.root, dict(h01_enabled=True))
+            asyncio.run(run(native, control))
+
     def test_b9_document_opening_and_output_are_read_back_on_the_same_owner(self):
         async def run(native, control):
             grant = policy(uuid4(), millis() + 90_000, b9_flash.CASE_SECONDS, 491_520,

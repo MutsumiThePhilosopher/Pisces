@@ -1,0 +1,116 @@
+"""Metadata-only evidence for the authorized synthetic B9 review."""
+from contextlib import suppress
+from hashlib import sha256
+import json
+from pathlib import Path
+
+from pisces_h01.codec import canonical, hashed, require
+from pisces_h01.continuity.diagnostics import REFUSALS, known
+from pisces_h01.continuity.providers.increment import HEADER, read as frame
+
+from . import b9_flash
+
+
+ACTION_END = {"action.terminal", "action.rejected", "action.unknown", "action.reconciled"}
+OBSERVED = ACTION_END | {"inbox.ingested", "input.presented", "compute.terminal"}
+
+
+def object_json(text):
+    with suppress(ValueError, TypeError, RecursionError):
+        value = json.loads(text)
+        if type(value) is dict:
+            return value
+    return {}
+
+
+def inspect(output, opening):
+    """Match returned bytes or explicit file cards, without retaining text or names."""
+    sources = [(sha256(raw).hexdigest(), raw.decode().rstrip("\n"))
+               for _, raw in b9_flash.documents(Path("."), opening)]
+    messages = json.loads(output)["messages"]
+    catalogued, returned = set(), {}
+    feedback = 0
+    for message in messages:
+        if message["role"] == "tool":
+            feedback += 1
+            result = object_json(message["content"])
+            stdout = result.get("stdout")
+            if result.get("rc") != 0 or not isinstance(stdout, str):
+                continue
+            page = object_json(stdout)
+            value = page.get("text") if page.get("untrusted") is True and page.get("pages") == 1 else stdout
+            if isinstance(value, str):
+                matches = [n for n, (_, raw) in enumerate(sources, 1) if value.rstrip("\n") == raw]
+                if matches:
+                    returned[hashed(message["tool_call_id"])] = matches
+        if message["role"] == "user":
+            for segment in object_json(message["content"]).get("input", ()):
+                if type(segment) is not dict:
+                    continue
+                if not segment.get("content", "").startswith(HEADER):
+                    continue
+                orientation = frame(segment).get("orientation", {})
+                files = orientation.get("available", {}).get("local_case_files", {}).get("files", ())
+                catalogued.update(n for n, (digest, _) in enumerate(sources, 1)
+                                  if any(item.get("sha256") == digest for item in files))
+    return dict(listed_source_slots=sorted(catalogued),
+                source_slots_in_tool_feedback=sorted({slot for slots in returned.values() for slot in slots}),
+                tool_feedback_messages=feedback, matched_tool_calls=returned)
+
+
+def project(grant, opening_sha256, evidence, relay, effects):
+    """Join outer observations to the verified owner trace by request and wire digest."""
+    shown, settled, actions = {}, {}, {}
+    paired_inputs = set()
+    for event in evidence:
+        require(event["grant"] == grant, "help_trace_grant")
+        data = event["details"]
+        if event["kind"] in ("input.presented", "compute.terminal"):
+            unit, = data["units"]
+            index = shown if event["kind"] == "input.presented" else settled
+            require(unit["request"] not in index, "help_trace_duplicate")
+            index[unit["request"]] = event
+        elif event["kind"] == "inbox.ingested":
+            paired_inputs.update(entry["input"] for entry in data["entries"] if entry["source_type"] == "paired")
+        elif event["kind"] in ACTION_END:
+            for action in data["actions"]:
+                actions[(action["request"], action["action"])] = (event["ref"], action)
+    require(shown.keys() == settled.keys() == {row["unit"] for row in relay}, "help_trace_requests")
+    require(all(type(row.get("help_inputs")) is dict for row in relay), "help_trace_inputs")
+    requests = []
+    effect_rows = effects["effects"] if effects is not None else ()
+    for index, row in enumerate(relay):
+        request = row["unit"]
+        presentation, terminal = shown[request], settled[request]
+        require(presentation["details"].get("wire_sha256") == row["wire"], "help_trace_wire")
+        completed = []
+        for (origin, action_id), (ref, action) in actions.items():
+            if origin != request:
+                continue
+            call = action.get("call_sha256")
+            returned = {slot for later in relay[index + 1:]
+                        for slot in later["help_inputs"]["matched_tool_calls"].get(call, ())}
+            completed.append(dict(id=action_id, ref=ref,
+                                  capability=known(action["capability"], ("staged_local", "world", "memory")),
+                                  state=known(action["state"], ("finished", "failed", "rejected", "unknown",
+                                                                  "reconciled", "cancelled")),
+                                  rc=action.get("rc"), reason=known(action.get("reason"), (None, *REFUSALS)),
+                                  source_slots_in_later_feedback=sorted(returned),
+                                  independent_file_effects=None if effects is None else
+                                  sum(effect["ref"] == ref for effect in effect_rows
+                                      if effect["kind"] == "file_readback")))
+        fields = {key: value for key, value in row["help_inputs"].items() if key != "matched_tool_calls"}
+        requests.append(dict(request=request, presentation_ref=presentation["ref"], terminal_ref=terminal["ref"],
+                             presented_paired_inputs=len(paired_inputs.intersection(presentation["details"]["inputs"])),
+                             finish=known(row.get("finish"), ("stop", "length", "tool_calls", "content_filter")),
+                             usage=row["usage"], proposed_tools=row["actions"], actions=completed,
+                             **fields))
+    effect_summary = None
+    if effects is not None:
+        require(effects["grant"] == grant, "help_trace_effect_scope")
+        effect_summary = dict(omitted=effects["omitted"], journal=effects["journal"],
+                              packet_sha256=sha256(canonical(effects).encode()).hexdigest(),
+                              file_readbacks=sum(x["kind"] == "file_readback" for x in effect_rows),
+                              simulated_deliveries=sum(x["kind"] == "simulated_delivery" for x in effect_rows))
+    return dict(schema="pisces.b9-help-evidence/1", grant=grant, opening_sha256=opening_sha256,
+                requests=requests, effects=effect_summary, semantic_use="unknown")
