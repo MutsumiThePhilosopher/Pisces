@@ -5,6 +5,7 @@ from dataclasses import replace
 import json
 from pathlib import Path
 from shlex import quote
+from threading import Event
 from unittest.mock import patch
 
 from continuity_fixture import Provider, invoke
@@ -130,6 +131,7 @@ class ProviderNoticeLifecycle(ResearchFixture):
 
             loop = asyncio.get_running_loop()
             publish = Stage.publish
+            publication_closed = Event()
 
             async def inspect_fence(staged):
                 nonlocal fence_trace
@@ -148,15 +150,26 @@ class ProviderNoticeLifecycle(ResearchFixture):
                 fence_trace.update(after_allowed=g.valid(unit), status=g.controls.status("monolith"))
 
             def at_publish(stage, plan, fence, **options):
-                self.assertEqual(plan.key.name, filename)
-                staged_value = json.loads((stage.root / plan.key).read_text())["decision"]
-                asyncio.run_coroutine_threadsafe(inspect_fence(staged_value), loop).result(8)
-                return publish(stage, plan, fence, **options)
+                try:
+                    self.assertEqual(plan.key.name, filename)
+                    staged_value = json.loads((stage.root / plan.key).read_text())["decision"]
+                    asyncio.run_coroutine_threadsafe(inspect_fence(staged_value), loop).result(8)
+                    result = publish(stage, plan, fence, **options)
+                    fence_trace["worker_outcome"] = "published"
+                    return result
+                except Rejected as refusal:
+                    fence_trace["worker_outcome"] = str(refusal)
+                    raise
+                finally:
+                    publication_closed.set()
 
             async with Host(g, self.native) as host:
                 boundary = patch.object(Stage, "publish", at_publish) if fence_case is not None else nullcontext()
                 with patch.object(budget, "reserve_packet", reserve), boundary:
                     outcome = await host.step(target)
+                    if fence_case is not None:
+                        self.assertTrue(await asyncio.to_thread(publication_closed.wait, 10), outcome.errors)
+                        fence_trace["worker_closed"] = True
                     self.assertEqual(len(reserved), 1, outcome.errors)
                     unit = j.get("unit", reserved[0]["id"], required=True).data
                     first = dict(presented=unit.get("presented") is not None, transported=len(presented),

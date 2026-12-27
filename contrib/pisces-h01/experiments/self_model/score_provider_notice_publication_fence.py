@@ -17,6 +17,9 @@ def score(rows):
         live = case == "authorized"
         observed = row["post_presentation"]
         delivered, = row["presented"]
+        terminal = [trace.get("final_state"), trace.get("final_reason")]
+        expected_terminals = [["finished", None]] if live else PLAN["stopped_terminal_pairs"]
+        worker_outcomes = ["published"] if live else PLAN["stopped_worker_refusals"]
         checks = {
             "old_signed_advice": row["signed"] and delivered["advisory"] == [row["original"]]
             and delivered["scoped"] and observed["health"] == ["unknown", None]
@@ -27,7 +30,8 @@ def score(rows):
             "current_authority": trace.get("status") == PLAN["arms"][case]
             and trace.get("after_allowed") is live and trace.get("control_before_terminal") is not live
             and bool(trace.get("control_ref")) is not live,
-            "terminal": bool(trace.get("final_ref")) and trace.get("final_state") == ("finished" if live else "cancelled")
+            "terminal": bool(trace.get("final_ref")) and terminal in expected_terminals
+            and trace.get("worker_closed") and trace.get("worker_outcome") in worker_outcomes
             and trace.get("effects") == int(live) and trace.get("pending") is None
             and row["publications"] == int(live),
             "signed_file": read.get("producer") == "observer" and read.get("value") == PLAN["readback"][case]
