@@ -1,0 +1,15 @@
+{
+  "study":"H05-Open-Learning-Sparse-Revision-v1",
+  "inherit":"H05-Open-Learning-Relative-Feedback-v1",
+  "worlds":24,
+  "sources":12,
+  "actions_per_round":4,
+  "old_rounds":7,
+  "test_steps":[0,1,3,6,8],
+  "surfaces":["python","sqlite"],
+  "arms":["project","carry","trigger-reset","switch-reset","freeze","exchange","zero","recent","literal","linear","lexical"],
+  "rule":"Use the original relative hidden difference from the actual successful and failed options. If the contrast points opposite the fast state's current margin, project that negative component off the fast state, before applying the original relative update. Leave orthogonal components and variance trace in place. The trigger-reset control zeros the full state on the exact same evidence criterion computed from its own state. The switch-reset oracle clears once at the declared change. The retained and changed tasks use one shared mutable model state.",
+  "scope":"Same frozen slow projection, 1024-byte state, public CPython and read-only SQLite catalogs. In each fresh world, interleave an invariant left/right cleanup contract with a casefold or string-length contract. Counterbalance labels. After the latter changes, train only on that task and check retention independently with unseen words and input instances.",
+  "sampling":"Four distinct native actions per round: one ranked by the matched carry arm on public practice words, followed by three drawn cyclically from a fixed seeded permutation, skipping the lead. No oracle action selected by the controller. Yoked update arms receive the same actual receipts. Matched exchange history sees the same native work and feedback under the opposite earlier changeable contract. At evaluation, freeze all first/top-three rankings before executing native results. Measure discovery cost, usable contrasts, and delay from discovery to behavior recovery.",
+  "gates":"At final equal budget require first-choice gain over carry at least ten points, lower paired 95% bound positive, retention no more than five points inferior to freeze by lower paired bound, and revision noninferiority to the strongest simple comparator within five points, on both surfaces. Also report earlier matched checkpoints, switch-reset, triggered-reset, frozen, exchange, and zero. Compare counts and calculate gain with 5000 bootstrap draws clustered by archived source. No new broader software or seven-day/PS-06/08/09 validation."
+}

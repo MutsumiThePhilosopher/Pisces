@@ -1,0 +1,15 @@
+{
+  "study": "H05-Read-Freshness-Pilot-v1",
+  "stage": "frozen_development",
+  "roots": 12,
+  "observations_per_source": 8,
+  "reversal_pairs": 3,
+  "report_at": [0, 1, 3],
+  "source_target_pairs": [["make", "pandas"], ["pandas", "make"]],
+  "training": "Restore the same inherited 1024-byte paired relative neural core and fixed slow weights in both directions. See real initial and post-change observations in source calibration; labels encode their observed disagreement. Both mutation methods are legitimate native operations. The physical effects of those methods are assigned by a root-specific convention, reversed on matched source clones for swapped history. Scrambled labels retain sample counts and balance. Use no target examples for primary transfer.",
+  "visibility": "The live session receives one paid initial observation, then a generic public mutation method without its resulting contents. The shared harness retains one byte of initial observation work state. The worker receives only candidate frames and the public operation-method cue for that decision. No native fixture, hidden contents, expected output, score, history records, filesystem or network access passes the seal.",
+  "target": "Fresh objects use actual separate GNU Make rebuilding or pandas joins after real authorized modifications to a disposable workspace. The learned policy selects an actual cheap new inspection or reuse, then executes direct or preparation path. Independent artifact hashing and CSV readback grade combined completion and companion integrity. The actor does not receive these grades.",
+  "controls": ["correct", "swapped", "scrambled", "zero", "frozen", "last", "frequency", "read-all", "reuse-all", "prepare-all", "fixed-invalidator"],
+  "reversal": "Evaluate before and after 1 and 3 equal pairs of actually read target updates. Freeze the original numeric state comparator. Match remediation evidence across updating arms. These blocks are controlled calibration, not autonomous experience selection or formal task-family holdout.",
+  "gates": "At primary target evaluate read and durable completion effects separately against swapped, scrambled and zero. Require <=5 pp durable noninferiority, fewer calls than the strongest Simple with equal information and a positive lower paired bound on causal differences. A tie with the equal-capacity receipt controls fails. Use 8000 paired root draws. No PS or seven-day credit."
+}

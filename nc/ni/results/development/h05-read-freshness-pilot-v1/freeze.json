@@ -1,0 +1,21 @@
+{
+  "commitment": "5d5b94616e57e8dcea2d06fffd0f7631fdb1142ff704b732b54f823c97935888",
+  "make": "GNU Make 4.4.1",
+  "numpy": "2.3.5",
+  "pandas": "2.2.3",
+  "slow_weights": "0d3d646b0aab3ff95d29b927f336b357e6b4a2cf6ba8d862e5b03b60d1633186",
+  "sources": {
+    "PREREG/H05-Read-Freshness-Pilot-v1.json": "13b9d77fc0581e832a1917e647382ca9d111800f9f0a3104427745d743e3e4f9",
+    "h05_freshness.py": "e17e3cd1157d99366ace4570376ef7667522c5c1f1bf0b61d694607649eb0045",
+    "h05_open_learning_cli.py": "994e36ff371229ddf3c14af7b42e7c829fb59b9a0611ee3936e896e2d6b9b765",
+    "h05_open_learning_core.py": "46f16f9c45ef545700ebece14a6f83a12971ee3e678972a155ea35d9775b57b0",
+    "h05_open_learning_worker.py": "e880d32cc92abb68cc2d4bad6dbb36637f3d01ef3624b24cea0814fe46c9f172",
+    "h05_paired_core.py": "823aa2ced51509d1c1dd0e2af05eddfc01e5842f6e6f1139baa919a0e7d44480",
+    "h05_paired_stream.py": "df0534394a5d01cd1a3941da92b3f8436473348c6f32be2862c6d1025abae8e8",
+    "h05_paired_worker.py": "814aeb1f56bffa371039695752ca2fb638e23f4b5ef28164fbfd2692c3928973",
+    "h05_prompt_routing_core.py": "d109db522b5c46617c528df0d0592852aff0602151addc1c5c5adcda4830ccc3",
+    "h05_read_value_native.py": "ecaa4c07d63f6b1e2bb58dbd98432f2d580531f0575c3d44a595d92dfa544ada",
+    "h05_relative_feedback.py": "808e56d8d4f46dabe3b7824f16b91cf18482b63ce94831063e24a714d22ee0a5",
+    "verify_h05_freshness.py": "c9b96ed8d8e8a11ae3040bab26c3c13c89525515251083ada6f90bcaa4e38c2e"
+  }
+}

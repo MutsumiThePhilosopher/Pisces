@@ -1,0 +1,16 @@
+{
+  "study":"H05-Open-Learning-One-Probe-Routing-v1",
+  "inherits":"H05-Open-Learning-Prompt-Routing-v1",
+  "sources":12,
+  "worlds":36,
+  "surfaces":["python","sqlite"],
+  "cases":["anchor","change"],
+  "supports":["separating","ambiguous"],
+  "budget":3,
+  "primary":"cue-route",
+  "arms":["plain","cue-route","ignore-cue","opposite-workflow-cue","fixed-probe-route","direct-reuse","lexical-cue","dense","oracle-matched","recent"],
+  "routing":"Reconstruct the archived prototype banks and shared dense histories exactly. No additional practice or updates. On fresh target examples freeze the top choices of both slots under the current held-out wording. A separate fresh support example has a predeclared binary goal satisfaction check. Use one support call, chosen by maximum absolute candidate rank disagreement within the two learned slot orderings, with deterministic tie order. If it succeeds prefer the slot ranking the attempted candidate higher; if it fails prefer the slot ranking it lower. If ranks tie, keep the plain prompt route. Execute at most two target operations. No final target result selects the route.",
+  "controls":"Three target calls with no probe for the plain, dense and recent arms. Probe-conditional arms use one support and up to two target attempts. Include a same-call unused-cue arm, a matched foil that uses the same native support output but the opposite workflow criterion, a fixed lexical probe and identical update rule, and two controls that reuse a successful probe or remove a failed probe from the dense order. Oracle receives the true slot only for scoring the potential bound and pays an unused support call.",
+  "scope":"Same original 1024-byte numeric state, original CPU isolated software and sealed sessions. No answers or slot labels are supplied for the candidate. The support goal is a separate example in this experimental evaluation interface; it is not inferred from arbitrary requests. Separating examples expose Unicode or pad both edges; ambiguous examples deliberately tie old/new acceptance rules within the workflow. Fresh seed committed, both contingent branches locked before any support or target operation. Count actual native and logical policy calls separately.",
+  "gates":"On separating cases report success in three total calls, first target success, wrong-workflow cue causal effect, diagnostic vs direct reuse, and oracle cost gap. Require at least ten success points versus plain with strictly positive paired lower bound for retained tasks, positive interval versus direct reuse on retained task, five-point noninferiority versus plain on revised task, in both native software. Use 5000 source-cluster bootstrap draws."
+}

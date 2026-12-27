@@ -1,0 +1,25 @@
+{
+  "study": "H05-Open-Learning-CLI-Pilot-v1",
+  "stage": "CPU feasibility pilot within the open learning goal. Real executable behavior, controlled synthetic task fixtures. No PS-06/08/09 claim.",
+  "software": ["sort", "uniq", "grep", "wc"],
+  "training_tools": ["sort", "uniq"],
+  "unseen_tools": ["grep", "wc"],
+  "unseen_task_family": "measure",
+  "training_tasks": ["sort-reverse", "sort-number", "sort-fold", "sort-dedup", "uniq-duplicate", "uniq-singleton", "uniq-fold"],
+  "panels": {
+    "same_domain": ["sort-reverse", "sort-number", "sort-fold", "sort-dedup", "uniq-duplicate", "uniq-singleton", "uniq-fold"],
+    "unseen_software": ["grep-fold", "grep-invert", "grep-line"],
+    "unseen_task_family": ["uniq-count"],
+    "unseen_software_and_family": ["grep-count", "wc-lines", "wc-words", "wc-bytes", "wc-width"]
+  },
+  "information": "Text presented to the controller is the current task wording and native --help. A generic parser accepts fixed-arity long switches plus default, omitting documentation-only and RNG-dependent flags to make exact readback possible, with no preselected correct option. The tester supplies synthetic stdin and a fixed public search term when required by the executable. Scorer ground truth is computed outside the numerical worker; only real exit/stdout-derived binary feedback is given. Evaluation wording and examples are not shown during learning. Training supplies exactly four attempted actions per task in the yoked causal study. A separately tracked autonomous candidate chooses its own four actions. Evaluation only runs the chosen actions, stops at first exact success or three attempts, and restores the pre-test state for each task.",
+  "controls": ["history","zero","exchange","frozen","literal","recent","linear","lexical"],
+  "state": "A single model file, generic text-to-numeric interface, online update and numerical scorer for all commands. History state is 1024 bytes, fully counted. The literal control stores four 256-byte plaintext feedback records. Fixed arrays, an equal or smaller-capacity linear method, recent frequency, public help cost, current input, scratch arrays, and failures are reported separately.",
+  "causal": "Same feedback stream for learned-history controls. Exchange uses a matched independent donor with the same seven task operations, same attempt count and tool budget, different stimulus and actual native action history. Frozen uses the first three practice tasks. Additional unrelated-history and change-repair experiments are reserved for later. No claims from sameness or null differences.",
+  "scoring": "Twelve independent worlds. Exact native stdout and exit acceptance, first action success, success in three, and mean failed actions. Bootstrap whole worlds. Individually report the four panels. Initial evidence is exploratory even if a panel improves. An independent native replay checks all stored actions, plus numerical same-state sealed witnesses. A larger all-decisions-sealed suite and non-CLI surfaces are required before any breakthrough claim.",
+  "worlds": 12,
+  "rounds": 4,
+  "test_budget": 3,
+  "bootstrap_draws": 4000,
+  "rng_seed": 11278739
+}

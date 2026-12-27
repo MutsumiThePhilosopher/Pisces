@@ -1,0 +1,21 @@
+{
+  "study": "H05-Open-Learning-Read-Value-v1",
+  "stage": "development_draft_not_frozen",
+  "inherits": "H05-Experience-Cost-Pilot-v1",
+  "prior_diagnostic": "results/development/h05-experience-cost-pilot-v1/read-gate-audit.json",
+  "motivation": "The last receipt comparator reached the previous task's action-contract lower bound. Correct-history logits did not trigger a different action, and a compulsory argmax was only correct in 7/12 and 6/12 cases. Do not sweep confidence thresholds, candidate wording or learning rates on that dataset.",
+  "question": "Can a frozen local learner estimate whether an additional real read will change the next successful action in an unfamiliar workflow, and transfer that estimate to new software and task classes after its own experience?",
+  "candidate_development": [
+    "Use isolated GNU Make workflows with actual dependency freshness, changed graph or command preconditions, and a later execution artifact checked independently. Compare a paid query/preview with direct execution and native failure recovery.",
+    "Use isolated pandas reconciliation workflows with actual cardinality, type, or input-revision errors. Expose native diagnostic output and public reads. Score durable row-level results independently."
+  ],
+  "eligibility": [
+    "Use real software rules and artifact identities. The held-out task must not be solved by remembering a repeated explicit destination label.",
+    "Before any held-out visibility, qualify the strongest equivalent-budget simple policy on separate development workflows. An evaluable panel must have demonstrable room above its actual operation lower bound. Retain baselines already at that lower bound as negative feasibility cases.",
+    "Separate layout novelty, whole unseen software, and whole unseen task family. Select and seal complete group boundaries before preparing primary test materials.",
+    "The native observation must sometimes resolve an otherwise ambiguous decision, and sometimes report nothing that changes it. Include observed reversals and no-warning reversals as separate conditions. Record whether later evidence was publicly available, what it cost, and whether inspecting it changed actual completion."
+  ],
+  "mechanism_and_constraints": "Freeze slow weights, encoder, bounded state schema, learner and readout after development. Investigate a single explicit prediction of the value of acquiring current evidence, learned from actual native consequences, using existing numerical state or accounting for all new bytes. Distinguish action value from evidence value, both read using identical visible inputs across histories. Keep only public feedback in learning and state; the independent score, artifact hidden state and test construction remain outside the N-closed worker. No per-software model, rule map, or threshold. No original source file lookup after seal, external model calls or GPU.",
+  "experiments": "Match public observations at the decision point for paired history-swap, no-history, freeze, and shuffled-feedback interventions. Use native permission-scoped clones for any evidence value counterfactual, and score actual chosen multi-step trajectories separately from paired diagnostic trials. Compare current-evidence policy, same-capacity last receipt, recent frequency, fixed retry, and strongest equivalent-budget simple costs. Report real completion, redundant reads, changes from wrong to right after observed failure, failures, persistent/working state, I/O and wall/CPU. Use open-loop evidence predictions only as auxiliary diagnostics.",
+  "independent_gate": "Require completion and companion integrity noninferiority, lower native cost at matched task and history dose, an independent paired difference over exchanged, frozen and zero histories, and replication on held-out software and task family. Leave PS-06/08/09 and seven-day gates unchanged."
+}

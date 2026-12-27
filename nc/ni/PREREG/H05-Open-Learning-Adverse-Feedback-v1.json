@@ -1,0 +1,36 @@
+{
+  "study": "H05-Open-Learning-Adverse-Feedback-v1",
+  "stage": "frozen",
+  "inherits": "H05-Open-Learning-Single-Class-Feedback-v1",
+  "development_evidence": "results/development/h05-adverse-feedback-audit/observations.json",
+  "question": "Does limiting all-negative learning to real command errors and adverse state changes preserve correction while reducing damage to previously learned behavior?",
+  "isolation": "Keep the same frozen encoder, readout, 1024-byte state, positive-only updates, and mixed-batch rule. Alter only all-non-improving updates. Adverse-only retains actual explicit errors or objectively worse state. Neutral observation and no-progress writes remain separately logged. Freeze a random equal-dose arm drawing the same number of actually observed non-improvement rows from each episode, irrespective of whether they are adverse. No synthetic outcomes or extra environment calls.",
+  "controls": [
+    "inherited class-pair",
+    "positive-only fallback",
+    "all signed single-class rows",
+    "adverse-only fallback",
+    "matched random dose",
+    "cleared, swapped and frozen history",
+    "strongest bounded token/description/literal/linear policy"
+  ],
+  "evaluation": "Preregister whole new held-out software and task-family fixtures. Separate identical real feedback and autonomous choice paths. After public rule changes, compare actual correction and harms; score old tasks on independently chosen inputs. Do not claim success based on fewer write updates or directional margin alone. Keep perturbation, original retention and cold competence separate.",
+  "candidate_surfaces": "Python ElementTree as a source configuration editor, lxml/libxml2 as an entire held-out editor, and isolated GNU patch text revision as a separate held-out workflow. These are development candidates until native state readback and protocol are frozen. No network, external model, permission increase or production objects.",
+  "roots": 12,
+  "source_visits": 4,
+  "shared_visits": 6,
+  "autonomous_visits": 2,
+  "budget": 4,
+  "surfaces": {
+    "source": "ElementTree for local XML overrides, with independently varied layout and fresh values.",
+    "unseen_software": "lxml backed by libxml2 for the same abstract XML editing family.",
+    "unseen_task_family": "GNU patch forward and reverse revision on isolated three-line text objects, with dry runs and collateral preservation."
+  },
+  "source": "The direct pair, positive-only, signed, adverse-only, random-dose and frozen arms share an identical pair-trained source checkpoint. The continual adverse-only arm preserves its update rule from the source through the target. Its cleared and swapped (same dose of opposite source convention under the same rule) arms receive target learning identically.",
+  "matched": "Supply six fixed, balanced real encounter trajectories before initial target evaluation and a further six after the public contract reverses. Every online round is shared by all matched learners. Holds an unchanged permanently cleared floor and a source-frozen comparator. The reader uses novel objects with evaluation feedback disabled.",
+  "autonomous": "Two self-chosen encounters in the original contract and two after public contract change. These branches are separate from matched replay. Evaluate new target objects and independently reset source ElementTree tasks using the original goal.",
+  "treatment": "For any mixed batch or all-improving batch, adverse and random use the exact same rows as the signed fallback. In an all-non-improving batch, adverse keeps explicit native errors or changes that worsen the scored state. Random draws the same number without replacement from the existing ordered rows then restores chronological order. A zero-dose batch runs one inherited numerical decay. No other behavior, weight, readout, update call, or reward source changes.",
+  "primary": "Separately at unseen software and unseen family, matched revision must be noninferior to signed with paired lower bound >= -5 points and source retention must improve by at least ten points with positive lower bound against signed. The adverse rule must also be noninferior to random in both panels for the paired revision and retention endpoints and improve at least one of those endpoints by ten points with positive lower bound. Qualify old source readback only if frozen minus floor >=10 points with positive lower bound. Treat these paired endpoints as local if the joint gate fails.",
+  "transfer": "The continual adverse arm must improve over cleared and swapped by >=10 points with positive paired lower bound, remain within a five-point lower bound versus strongest observed simple policy, and reduce at least one actual cost metric. Score autonomous correction and retained prior task separately. Frozen, naïve, both fixed-history conventions and simple baselines are reported.",
+  "intervals": "8000 unadjusted paired bootstrap draws across twelve independent source roots. Preserve actual result sequence, each filtered index, admitted rows by cause, cost and source readback."
+}

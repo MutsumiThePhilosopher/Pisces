@@ -1,0 +1,36 @@
+{
+  "study": "H05-Open-Learning-Stateful-Native-v1",
+  "stage": "frozen",
+  "inherits": "H05-Open-Learning-State-Interference-v1",
+  "development_evidence": "results/development/h05-stateful-adapter-probe/observations.json",
+  "question": "Does bounded native experience reduce real probes and failed changes under realistic stateful workflows when exact operation descriptions do not recur?",
+  "separate_panels": {
+    "within_source": "Python zipfile tasks with held-out archives and file layouts. Native readback checks exact member version counts, selected content and untouched members after action.",
+    "unseen_software": "Whole GNU tar held out. Workflows concern archivist preservation and replacement, with new action descriptions and fixture values. Count duplicate entries and content independently, without extracting archive paths to the host.",
+    "unseen_family": "Separate held-out Git index workflow, with independent index readback of selected paths and prior staged edits. Use locally created disposable repositories with no configured remote. Task goals require actual multi-step changes on the index.",
+    "revision": "Hold out a subsequent contract perturbation and verify correction after feedback and old-task preservation on untouched inputs. Publish both the number of new operations and source retention."
+  },
+  "observation_and_actions": "Adapters supply a public candidate surface and return bounded actual observations, failure, and rubric feedback. They map candidate positions to fixed primitive operations. They do not choose actions, attach a diagnosis, expose hidden fixture state or supply test questions before the scoring phase. Stateful objects are cloned from the same visible starting fixture for each paired condition. Each attempt is executed against that condition's own copy.",
+  "comparators": [
+    "correct source history",
+    "fully cleared",
+    "equal-dose mismatched history",
+    "frozen experienced state",
+    "same-capacity literal recency",
+    "recent by public description and a preregistered token-based variant",
+    "strongest equal-budget simple policy",
+    "condition-matched fixed exploration"
+  ],
+  "scope": "First implement and freeze adapters, state-action grammar and independent scoring without learning. Freeze native identities and source/target/task boundaries before producing holdout episodes. Always split matched feedback and closed-loop autonomy panels. No runtime ID, correct operation, hidden condition or task-specific solver inside the learner. Stop and score any unsupported action as failure. All persistent and workspace state must be accounted by component.",
+  "roots": 12,
+  "source_episodes_per_contract": 4,
+  "target_practice_episodes": 2,
+  "budget": 5,
+  "model": "Retain and pin the same 1024-byte dense top-project state and projection as the last study. Initialize the numerical state from zero and acquire experiment-specific fast state only from real ZIP exploration. Replay inherited evidence for identity; no direct injection of observations from the previous text workloads.",
+  "controls_detail": "A ZIP-source fixed schedule runs exactly five real operations per episode even if it transiently meets the rubric, so correct and mismatched histories have equal call count. Every other episode stops on native completion or five calls. A shared one-step cooldown applies to all policies; each can repeat earlier actions. Source histories otherwise use different fixture instances. Stateful objects are fresh per episode.",
+  "fixed_branch": "Start each arm from correct-history, zero or mismatched history as declared. In matched practice feed each eligible arm the identical native ZIP, tar, or Git trajectories. Freeze every learned checkpoint for its evaluation episode. All initial choices on each evaluated case have identical visible inputs across paired arms.",
+  "autonomous_branch": "Move from the initial checkpoint into separate real environments for two self-selected, feedback-updated encounters. Apply two additional self-selected encounters after the announced changed goal. Independently measure the subsequent new contract and the old contract on fresh fixture states, with no outcome-driven update in any evaluation episode.",
+  "observations": "Only the current public task request, public operation descriptions, and most recent operation and native output or return status enter queries. Signed generic improvement feeds the learning rule after an episode; it never supplies the correct action or hidden native content. Fixture token and raw full state are excluded from the numerical model. No external model.",
+  "scoring": "Prospectively append each ranking before the chosen native action. Replay all operations on clean fixtures after trajectory lock, independently reading ZIP/tar entries and Git index blobs. Score complete, explicit failures, harmful modifications, probes, repeated probes and calls. First autonomous encounter scores are separate.",
+  "primary": "Five-action completion with counterpart clears/ablation, followed by real work counts. Report unadjusted 95% paired bootstrap intervals over 12 roots. Per held-out software and family, require >=10 points and paired lower bound >0 over both cleared and swapped, noninferiority >=-5 points to the strongest observed simple policy, and at least one predeclared real work metric lower with paired upper bound <0. Keep revision and preserved prior tasks separate."
+}

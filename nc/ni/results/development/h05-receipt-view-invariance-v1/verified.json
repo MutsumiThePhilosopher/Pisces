@@ -1,0 +1,1384 @@
+{
+  "PS_06_08_09": "not_run",
+  "counts": {
+    "evaluated": 672,
+    "identical_atomic_pairs": 24,
+    "operations": 2856,
+    "retention": 96,
+    "support": 48
+  },
+  "effects": {
+    "email-mime/atomic": {
+      "crossed": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            0.5
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            -0.5,
+            0.5
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -98.33333333333333,
+            98.33333333333333
+          ],
+          "delta": -0.16666666666666666
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -1.5,
+            1.5
+          ],
+          "delta": 0.0
+        }
+      },
+      "frozen-effect": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            0.5
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            -0.5,
+            0.5
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -98.33333333333333,
+            98.33333333333333
+          ],
+          "delta": -0.16666666666666666
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -1.5,
+            1.5
+          ],
+          "delta": 0.0
+        }
+      },
+      "nearest-effect": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "physical-rule": {
+        "actions": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -147.0,
+            -48.333333333333336
+          ],
+          "delta": -97.66666666666667
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -2.25,
+            -0.75
+          ],
+          "delta": -1.5
+        }
+      },
+      "read-all": {
+        "actions": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -147.0,
+            -48.333333333333336
+          ],
+          "delta": -97.66666666666667
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -2.25,
+            -0.75
+          ],
+          "delta": -1.5
+        }
+      },
+      "text-only": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      }
+    },
+    "email-mime/descriptor": {
+      "crossed": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            3.0,
+            3.0
+          ],
+          "delta": 3.0
+        }
+      },
+      "frozen-effect": {
+        "actions": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -49.291666666666664,
+            49.041666666666664
+          ],
+          "delta": -0.125
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.75,
+            2.25
+          ],
+          "delta": 1.5
+        }
+      },
+      "nearest-effect": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "physical-rule": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "read-all": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -98.125,
+            -97.08333333333333
+          ],
+          "delta": -97.625
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "text-only": {
+        "actions": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -49.291666666666664,
+            49.041666666666664
+          ],
+          "delta": -0.125
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.75,
+            2.25
+          ],
+          "delta": 1.5
+        }
+      }
+    },
+    "fonttools/atomic": {
+      "crossed": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            0.5
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            -0.5,
+            0.5
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -97.33333333333333,
+            98.25
+          ],
+          "delta": 0.4166666666666667
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "frozen-effect": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            0.5
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            -0.5,
+            0.5
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -97.33333333333333,
+            98.25
+          ],
+          "delta": 0.4166666666666667
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "nearest-effect": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "physical-rule": {
+        "actions": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -145.91666666666666,
+            -48.25
+          ],
+          "delta": -97.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "read-all": {
+        "actions": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -145.91666666666666,
+            -48.25
+          ],
+          "delta": -97.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "text-only": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      }
+    },
+    "fonttools/descriptor": {
+      "crossed": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "frozen-effect": {
+        "actions": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -49.375,
+            49.333333333333336
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "nearest-effect": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "physical-rule": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "read-all": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -98.5,
+            -97.49895833333335
+          ],
+          "delta": -98.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "text-only": {
+        "actions": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "file_metadata": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -49.333333333333336,
+            49.375
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      }
+    }
+  },
+  "gates": {
+    "email-mime/atomic": {
+      "best": "physical-rule",
+      "causal": false,
+      "lower_cost": true,
+      "noninferior": false
+    },
+    "email-mime/descriptor": {
+      "best": "nearest-effect",
+      "causal": true,
+      "lower_cost": false,
+      "noninferior": true
+    },
+    "fonttools/atomic": {
+      "best": "physical-rule",
+      "causal": false,
+      "lower_cost": true,
+      "noninferior": false
+    },
+    "fonttools/descriptor": {
+      "best": "nearest-effect",
+      "causal": true,
+      "lower_cost": false,
+      "noninferior": true
+    }
+  },
+  "prior_software_retention": {
+    "pandoc": {
+      "complete": {
+        "after": 24,
+        "prior": 24
+      },
+      "effect": {
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "delta": 0.0
+      }
+    },
+    "scipy-mm": {
+      "complete": {
+        "after": 24,
+        "prior": 24
+      },
+      "effect": {
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "delta": 0.0
+      }
+    }
+  },
+  "routing": {
+    "email-mime/atomic": {
+      "numeric_choices": 24,
+      "right_slot": 12
+    },
+    "email-mime/descriptor": {
+      "numeric_choices": 24,
+      "right_slot": 24
+    },
+    "fonttools/atomic": {
+      "numeric_choices": 24,
+      "right_slot": 12
+    },
+    "fonttools/descriptor": {
+      "numeric_choices": 24,
+      "right_slot": 24
+    }
+  },
+  "seven_day": "not_run",
+  "stage": "frozen_development",
+  "target": {
+    "email-mime/atomic": {
+      "crossed": {
+        "actions": 84,
+        "complete": 18,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 5914,
+        "logical_write_bytes": 9880
+      },
+      "effect": {
+        "actions": 84,
+        "complete": 18,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 5910,
+        "logical_write_bytes": 9880
+      },
+      "frozen-effect": {
+        "actions": 84,
+        "complete": 18,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 5914,
+        "logical_write_bytes": 9880
+      },
+      "nearest-effect": {
+        "actions": 84,
+        "complete": 18,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 5910,
+        "logical_write_bytes": 9880
+      },
+      "physical-rule": {
+        "actions": 96,
+        "complete": 24,
+        "file_metadata": 120,
+        "inspections": 24,
+        "logical_read_bytes": 8254,
+        "logical_write_bytes": 9916
+      },
+      "read-all": {
+        "actions": 96,
+        "complete": 24,
+        "file_metadata": 120,
+        "inspections": 24,
+        "logical_read_bytes": 8254,
+        "logical_write_bytes": 9916
+      },
+      "text-only": {
+        "actions": 84,
+        "complete": 18,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 5910,
+        "logical_write_bytes": 9880
+      }
+    },
+    "email-mime/descriptor": {
+      "crossed": {
+        "actions": 84,
+        "complete": 12,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 4725,
+        "logical_write_bytes": 8655
+      },
+      "effect": {
+        "actions": 84,
+        "complete": 24,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 4725,
+        "logical_write_bytes": 8727
+      },
+      "frozen-effect": {
+        "actions": 84,
+        "complete": 18,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 4728,
+        "logical_write_bytes": 8691
+      },
+      "nearest-effect": {
+        "actions": 84,
+        "complete": 24,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 4725,
+        "logical_write_bytes": 8727
+      },
+      "physical-rule": {
+        "actions": 84,
+        "complete": 24,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 4725,
+        "logical_write_bytes": 8727
+      },
+      "read-all": {
+        "actions": 96,
+        "complete": 24,
+        "file_metadata": 120,
+        "inspections": 24,
+        "logical_read_bytes": 7068,
+        "logical_write_bytes": 8727
+      },
+      "text-only": {
+        "actions": 84,
+        "complete": 18,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 4728,
+        "logical_write_bytes": 8691
+      }
+    },
+    "fonttools/atomic": {
+      "crossed": {
+        "actions": 84,
+        "complete": 18,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 26607,
+        "logical_write_bytes": 25402
+      },
+      "effect": {
+        "actions": 84,
+        "complete": 18,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 26617,
+        "logical_write_bytes": 25402
+      },
+      "frozen-effect": {
+        "actions": 84,
+        "complete": 18,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 26607,
+        "logical_write_bytes": 25402
+      },
+      "nearest-effect": {
+        "actions": 84,
+        "complete": 18,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 26617,
+        "logical_write_bytes": 25402
+      },
+      "physical-rule": {
+        "actions": 96,
+        "complete": 24,
+        "file_metadata": 120,
+        "inspections": 24,
+        "logical_read_bytes": 28945,
+        "logical_write_bytes": 25402
+      },
+      "read-all": {
+        "actions": 96,
+        "complete": 24,
+        "file_metadata": 120,
+        "inspections": 24,
+        "logical_read_bytes": 28945,
+        "logical_write_bytes": 25402
+      },
+      "text-only": {
+        "actions": 84,
+        "complete": 18,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 26617,
+        "logical_write_bytes": 25402
+      }
+    },
+    "fonttools/descriptor": {
+      "crossed": {
+        "actions": 84,
+        "complete": 12,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 25488,
+        "logical_write_bytes": 24240
+      },
+      "effect": {
+        "actions": 84,
+        "complete": 24,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 25488,
+        "logical_write_bytes": 24240
+      },
+      "frozen-effect": {
+        "actions": 84,
+        "complete": 18,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 25488,
+        "logical_write_bytes": 24240
+      },
+      "nearest-effect": {
+        "actions": 84,
+        "complete": 24,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 25488,
+        "logical_write_bytes": 24240
+      },
+      "physical-rule": {
+        "actions": 84,
+        "complete": 24,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 25488,
+        "logical_write_bytes": 24240
+      },
+      "read-all": {
+        "actions": 96,
+        "complete": 24,
+        "file_metadata": 120,
+        "inspections": 24,
+        "logical_read_bytes": 27840,
+        "logical_write_bytes": 24240
+      },
+      "text-only": {
+        "actions": 84,
+        "complete": 18,
+        "file_metadata": 120,
+        "inspections": 12,
+        "logical_read_bytes": 25488,
+        "logical_write_bytes": 24240
+      }
+    }
+  }
+}

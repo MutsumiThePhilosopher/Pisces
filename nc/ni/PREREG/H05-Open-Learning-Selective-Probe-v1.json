@@ -1,0 +1,20 @@
+{
+  "study":"H05-Open-Learning-Selective-Probe-v1",
+  "inherits":"H05-Open-Learning-One-Probe-Routing-v1",
+  "sources":12,
+  "worlds":36,
+  "surfaces":["python","sqlite"],
+  "supports":["separating","ambiguous"],
+  "budget":3,
+  "confidence_cap":0.28,
+  "primary":"after-failure",
+  "arms":["plain","always-probe","after-failure","retry-switch","interleave","gated-upfront","gated-after-failure","dense","recent","oracle"],
+  "wordings":{
+    "anchor":["Apply the standing padding convention to the ends of this value.","Remove the outer spacing that the existing cleanup contract treats as padding.","Clean the edges using the established whitespace rule.","Tidy any external padding according to the current cleanup format."],
+    "python-change":["Put the phrase into the canonical form used by the text comparison workflow.","Normalize the spelling for the standing case policy.","Render the text with the accepted capitalization normalization.","Produce the form that the current case convention expects."],
+    "sqlite-change":["Return the value's size under the active measurement convention.","Report the text's extent in the units required by the workflow.","Measure the span of this text using the established unit.","Give the required count for the supplied text value."]
+  },
+  "policy":"Use the same archived frozen bank state, runtime, 1024-byte state and longest-disagreement support selector. The candidate starts with the prompt-selected bank's top native target action. If it succeeds, stop; if it fails, buy one independent support call and use its result to select the remaining target action, excluding the already-failed target action. The retry-switch control also sees the real first failure, selects the bank which ranks that failed choice lower, and retains two remaining target calls. Interleave starts at the prompt-selected bank and alternates banks, ignoring repeated candidates. Forced-upfront is the previous always-probe method. Gates require both different first choices and best text-prototype cosine below the fixed .28 cap; they don't use task identity or test labels. Freeze complete branches before all native outcomes.",
+  "scope":"Fresh native target and separate support operands, four new wordings per task role, balanced over archived source clusters. Same CPython and SQLite contexts, no new software transfer claim. Count all executed target and support calls including unsuccessful attempts. Score success, target-first success, cost, probe rate and residual action choice by the locked trees.",
+  "gates":"Primary after-failure requires at least 10 points positive against plain on old-task success with lower paired 95% >0, a positive lower paired bound against retry-switch on old-task success, and within five points of plain on already learned rule success by lower bound, on both surfaces. Report both separating and ambiguous support cases. No retuning after holdout. Formal integration and broader PS/H05 gates remain separate."
+}

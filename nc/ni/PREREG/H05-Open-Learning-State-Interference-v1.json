@@ -1,0 +1,50 @@
+{
+  "study": "H05-Open-Learning-State-Interference-v1",
+  "stage": "frozen",
+  "inherits": "H05-Open-Learning-Target-Feedback-v1",
+  "question": "Does inherited fast preference, inherited gradient trace, or their interaction cause the observed slowing under matched native feedback?",
+  "causal_design": {
+    "arms": {
+      "inherit-both": "Original frozen implementation and initialization",
+      "inherit-fast": "Keep the exact fast preference and clear the gradient trace once before target contact",
+      "inherit-trace": "Clear the fast preference once before target contact and keep the exact gradient trace",
+      "inherit-neither": "Clear both once before target contact",
+      "opposite-history": "Same amount of mismatched archival history",
+      "frozen": "No feedback updates after restoring the same inherited state",
+      "zero-frozen": "Never-updated initialized state for the source-retention floor."
+    },
+    "rule": "These are one-time state interventions. All live conditions share the existing slow weights, state bytes, native cues, dense update, readout and matched feedback after initialization. Do not select intervention by target software.",
+    "primary_checkpoint": 4,
+    "effect": "Compare fast-only versus neither and trace-only versus neither, then measure the factorial interaction. Cluster by archived source root. Report all target and source panels, intervals and outcomes. Do not change the intervention using withheld scores.",
+    "preregistered_target_panel": "Original native action labels. Run alias diagnostic separately on a peer branch fed the same actual choice indices and feedback with stable opaque aliases."
+  },
+  "retention": {
+    "probe": "Use the existing edge-cleanup practice cue with freshly generated values as primary, called a familiar-cue readout. Score last accepted source operation and a novel wording independently. Keep the former zero-floor wording as a diagnostic. Use seed-distinct values at 0, 4 and 6 rounds.",
+    "development_evidence": "results/development/h05-retention-readback/observations.json",
+    "qualification": "On new paired evaluation, require frozen minus zero at least ten points with positive 95% lower bound in each source software before making any claim about retention. Confirm that the intended kept source contract is active. The familiar-cue result is separate from generalization to a new cue."
+  },
+  "action_identity_diagnostic": {
+    "scenarios": [
+      "stable aliases",
+      "disjoint unseen aliases on held-out queries"
+    ],
+    "rule": "Treat action names as opaque current labels in both scenarios. Derive aliases without outcomes. Show the same public functionality descriptions and supply all arms with the same mapping-free query. The program adapter maps candidate positions to real operations outside the worker and never exposes the identifier mapping to any arm. The scorer independently checks a bijection and output execution.",
+    "baselines": [
+      "lexical",
+      "1024-byte literal",
+      "1024-byte recent-by-alias",
+      "1024-byte recent-by-public-description",
+      "512-byte adaptive linear"
+    ],
+    "interpretation": "Rename only the action label and keep the public operation description fixed. Performance here measures generalization to unseen action labels, not a different software or task family."
+  },
+  "limits": "Independent fresh-seed freeze, matched information, N-closed, full byte accounting, native invocation and control-specific CPU ledger required. Preserve Target-Feedback-v1 as originally scored. PS-06/08/09, real seven-day, and production remain separate.",
+  "checkpoints": [
+    0,
+    4,
+    6
+  ],
+  "settlement": "Use chronological locked forecasts and independently reconstructed numeric state receipts. For the same held-out target input, execute the full fixed pure native catalogue once and reuse its receipts in the three label views. Independent test scorer may access native receipts only after the forecast stream is sealed.",
+  "deployment_gates": "At round 4 require +10 first-choice points over live cleared-state with positive paired lower bound, lower bound >= -5 points over the best simple baseline, positive old-task qualification at round 0 and round 4, and retention lower bound >= -5 points against the frozen source state. Baseline CPU is measured and disclosed; capacity is capped rather than padded.",
+  "intervals": "Unadjusted source-root-clustered paired 95% bootstrap intervals using 5000 draws. Individual diagnostic effects are reported as local results; no universal claim from pointwise intervals."
+}

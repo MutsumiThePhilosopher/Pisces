@@ -1,0 +1,18 @@
+{
+  "study":"H05-Open-Learning-Target-Feedback-v1",
+  "inherits":"H05-Open-Learning-Unseen-Runtime-v1",
+  "sources":12,
+  "worlds":36,
+  "ports":{"perl":"python","jq":"sqlite"},
+  "workflows":["reverse-contract","new-excerpt"],
+  "practice_rounds":6,
+  "attempts_per_round":3,
+  "checkpoints":[0,1,2,4,6],
+  "live_updates":["warm","cold","opposite"],
+  "controls":["warm","cold","opposite","frozen","recent-warm","recent-cold","literal","lexical"],
+  "primary":"warm",
+  "contract":"Retain the identical slow weights and dense top-observed-pair projection, fast update rule and 1024-byte budget. Initialize warm on matching archived source software, cold at zero, opposite on equal archive dose and opposite prior convention. Freeze controls pre-encounter. All three learners receive the same three actually executed target operations in a frozen randomized cyclic schedule, no goal-selected probes. No held-out outcome updates a model.",
+  "workflows_definition":"First target workload reverses the source software's last accepted normalization/count contract. Second uses a genuinely unpracticed prefix-vs-suffix convention with neutral words that do not reveal direction. Perl and jq practice calls are pure fixed executables; only selected operations execute through data-only stdin. Both test target workload and untrained source-software edge task independently with new held-out words and inputs.",
+  "measurements":"Track successful real operations experienced and first successful exposure, then first-choice score and three-target-call success at each checkpoint. Source retention uses different untrained work. Strong simple controls receive identical native feedback. Freeze all evaluation rankings before independent native evaluation. Cluster paired intervals by 12 source roots.",
+  "gates":"In both target runtimes and both workflows at round four require at least ten points advantage over cold on first-choice with positive paired lower bound, noninferiority within five points vs strongest simple on first-choice, and source retention noninferiority within five points vs frozen. Record every gate separately, performance at later horizon, and mismatched source control. Does not a priori change PS06/08/09, seven-day or production claims."
+}

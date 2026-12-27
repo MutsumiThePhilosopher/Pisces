@@ -1,0 +1,13 @@
+{
+  "study": "H05-Receipt-View-Invariance-v1",
+  "stage": "frozen_development",
+  "roots": 12,
+  "source_paths": [["make", "tar", "pandoc", "fonttools"], ["pandas", "yaml-schema", "scipy-mm", "email-mime"]],
+  "same_core": "Inherit exact action states and the two previous contrastive receipt bindings. Preserve the slow weights, fast and trace states, 1024 byte format and existing projection update. Learn from two actual generic file effect observations on the source software only. Pair the previously chosen public action class with measured sizes and cursors, no task outcome or scored read decision.",
+  "effect_encoder": "A common unit vector of the signs of acquired size minus original size, final size minus original size, acquisition cursor minus acquired size, bytes written minus final size, final cursor minus final size, whether the published inode was staged, and a constant. No text or software role in the numerical route key. Raw rendering remains in candidate action features. Charge measured stat/fstat/tell observations and physical file I/O separately.",
+  "holdout": "Hold out FontTools synthetic font metrics and Python email local MIME serialization, their complete task families, and OS-descriptor writer representation. Include an atomic rename condition where both requested operation classes have identical public effect vectors, sizes and raw descriptions. The exact policy helpers and artifacts are synthetic; actual native writes and independently graded published results are real.",
+  "controls": ["effect", "crossed", "frozen-effect", "text-only", "nearest-effect", "physical-rule", "read-all"],
+  "fairness": "All target policies receive the same actual optional-operation receipt and pay the same metadata observations, irrespective of decision. Source outcome receipt memory and two effect prototypes share one 1024-byte control allocation. Physical-rule compares acquired and prior size, and always reads after atomic replacement. Its source convention comes from the same bounded historical receipts. Nearest uses the public measured vector; no label dictionary for unseen native software.",
+  "retention": "Use actual fresh Pandoc and SciPy objects with the prior long raw receipt. Compare inherited pre-effect routing with post-effect binding. Do not place source trajectory logs, private fixture state or explicit correctness in the sealed worker.",
+  "criteria": "Require positive actual paired evidence over swapped and frozen histories, durable completion noninferiority and real lower action cost over the best equal-information simple comparator. Keep numeric route discrimination, raw holdout, information-degenerate condition and source retention separate. Use 8000 root-paired draws. No PS or seven-day credit."
+}

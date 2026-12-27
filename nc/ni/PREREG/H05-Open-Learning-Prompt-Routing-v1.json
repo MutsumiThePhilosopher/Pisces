@@ -1,0 +1,15 @@
+{
+  "study":"H05-Open-Learning-Prompt-Routing-v1",
+  "inherits":"H05-Open-Learning-Observed-Pair-v1",
+  "worlds":36,
+  "sources":12,
+  "old_rounds":7,
+  "actions_per_round":4,
+  "test_steps":[0,1,3,6,8],
+  "surfaces":["python","sqlite"],
+  "arms":["prototype","hash","oracle","dense","switch-reset","freeze","zero","recent","literal","linear","lexical"],
+  "primary":"prototype",
+  "protocol":"Match four real actions per practice round across all treatments. Interleave the untouched earlier cleanup workflow and the workflow later changing its accepted results. Following a change, only practice the changed task; test both independently. Each trial uses the same scoring model and same state capacity. Across the three bank treatments, divide the 1024 bytes into two independent 64-weight banks, pair-averaged diagonal traces and two 32-component prompt prototypes. The dense incumbent keeps 128 weights and 128 diagonal accumulators. All use the same fixed slow weights, top observed contrast feedback and negative-margin projection. Convert the same inherited GNU CLI fast state by splitting its weight and trace arrays; no offline fitting.",
+  "routing":"The prototype router receives only public prompt char- and word-gram sketched numerics, stores first presentations and admits a second slot when cosine to the first known slot is less than .72. The hash control uses a frozen prompt-sketch split. The oracle control alone receives a flag identifying the fixed vs changing workflow, not its answer convention. Include held-out paraphrases and evaluation on new operands with practice wording, scoring each independently. Every arm sees the same causal raw outcomes. Test controls include the original dense learner, frozen/reset/zero, equal-memory literal, recent frequency, linear and lexical.",
+  "gates":"At final checkpoint with held-out wording, require at least ten first-choice points over the dense incumbent on untouched-task retention with paired lower bound >0, no worse than dense on revision or strongest simple by five points on paired lower bound, across both environments. Report oracle routing and hash controls, allocations, bank assignment and same-vs-new wording deltas separately. Preserve prior broader-transfer, seven-day, and PS-06/08/09 goals."
+}

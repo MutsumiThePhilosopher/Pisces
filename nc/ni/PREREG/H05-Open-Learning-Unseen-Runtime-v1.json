@@ -1,0 +1,14 @@
+{
+  "study":"H05-Open-Learning-Unseen-Runtime-v1",
+  "inherits":"H05-Open-Learning-Selective-Probe-v1",
+  "sources":12,
+  "worlds":36,
+  "ports":{"perl":"python","jq":"sqlite"},
+  "families":["retained-edge","changed-contract","unseen-boundary"],
+  "budget":3,
+  "primary":"source-interleave",
+  "arms":["source-interleave","source-retry","source-plain","opposite-history","crossed-software","zero-interleave","dense","recent","lexical","oracle-slot"],
+  "protocol":"Replay the frozen 1024-byte histories trained through the GNU CLI bank and the earlier CPython/SQLite workflows. Port each frozen source into an unseen software executable: Perl for CPython, jq for SQLite. No target observations, outcome feedback, support samples, fitting, or task-ID hints reach the tested agent before rankings lock. The scheduler alternates frozen bank rankings without duplicate candidates or uses the first actual failure to retry from the bank that ranked that failure lower. Execute at most three target operations. Include matched opposite prior conventions, swapped source software, zero state, dense history, simple frequency and lexical methods, plus separately labeled oracle-slot upper diagnostic. Native target operations are fixed programs with bounded synthetic UTF-8 input from stdin.",
+  "families_definition":"Retained edge trimming and the previously revised casefold or byte-vs-character count are familiar workflows on a new executable. Selecting an exact three-character boundary substring is an entirely unseen workflow history, scored separately on both. Four fresh task wordings are precommitted for each family. Candidate descriptions describe public functionality, not the correct operation for a fixture.",
+  "gates":"For a familiar workflow on both unseen software, source-interleave must exceed plain routing and opposite-history controls by at least 10 success points within three target calls and paired lower bound above zero; noninferiority to strongest simple requires paired lower bound no worse than -5 points. For entire workflow transfer also require gain over zero and opposite-history controls by the same rule. Cluster paired intervals by 12 archived source roots. No claim of positive adaptation after target feedback, seven-day or PS06/08/09."
+}

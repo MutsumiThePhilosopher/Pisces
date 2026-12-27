@@ -1,0 +1,19 @@
+{
+  "study": "H05-Open-Learning-Python-Transfer-v1",
+  "parent": "H05-Open-Learning-CLI-Pilot-v1",
+  "seed": 9436821,
+  "worlds": 12,
+  "training_sweeps": 3,
+  "checkpoints": [0, 1, 2, 4],
+  "attempt_budget": 3,
+  "bootstrap": 4000,
+  "transfer": {
+    "python_related": ["mode", "median", "variance"],
+    "python_new_family": ["gcd", "lcm", "comb", "remainder"]
+  },
+  "revision": ["central", "residual"],
+  "transfer_arms": ["history","zero","exchange","frozen","literal","recent","linear","lexical"],
+  "revision_arms": ["updated","frozen","zero_updated","exchange_updated","exchange_frozen","literal","recent","linear","lexical","autonomous"],
+  "protocol": "Reuse the exact archived GNU CLI slow weights and fast update. Rebuild the CLI streams via the sealed worker. Transfer into untouched local CPython statistics/math tasks. On native revision tasks provide identical public questions before and after a hidden workload convention is counterbalanced and reversed; task requirements label real native results. Each paired revision sweep explores all signature-compatible functions in one fixed randomized order, independent of success. The autonomous arm orders the same candidate sweep by current scores with a no-repeat mask, then the same raw feedback. Each evaluation uses fresh public question wording and unseen instances, scores three actual calls at most, restores its starting state, and does not update from test outcomes. Same-capacity plaintext, recent-frequency, original-feature linear, and lexical controls receive the shared evidence. Native functions and docs are fixed by Python runtime.",
+  "thresholds": "Label transfer relative to zero/exchange, linear, strongest simple, and same-capacity plaintext separately. Revision first-call improvement over the old frozen state requires at least ten percentage points and positive paired 95% lower bound in both domains; compare with reset, exchange, and strongest simple. Also report old convention acquisition, absolute first-call accuracy and full feedback-to-performance curve. Original PS06/08/09 and real seven-day gates are independent."
+}

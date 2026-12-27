@@ -1,0 +1,33 @@
+{
+  "study": "H05-Open-Learning-Single-Class-Feedback-v1",
+  "stage": "frozen",
+  "inherits": "H05-Open-Learning-Stateful-Native-v1",
+  "development_evidence": "results/development/h05-stateful-credit-audit/observations.json",
+  "hypothesis": "The inherited contrastive update often receives clean successes but only decays fast state when a batch lacks a negative. Retaining signed updates on solely successful or solely unsuccessful observed outcomes can improve subsequent real action choice without needing to manufacture failed experiences.",
+  "mechanism": "Keep the exact frozen 1,024-byte state layout, encoder, readout, and mixed-outcome rule. Compare the inherited class-pair update with a single-class fallback using the established pointwise update and the same actual observed rows. Include a positive-only fallback to separate learning from clean success and correction from all failures. No synthetic counterfactual outcome may enter the slate. After update selection is complete, test the same single core across whole held-out software and a separate whole held-out task family without environment-specific weights or rules.",
+  "controls": [
+    "same observed trajectories and fixed outcome order",
+    "inherited decay-only single-class rule",
+    "positive-only versus signed single-class update",
+    "cleared, swapped, and frozen prior states",
+    "token-frequency and description-frequency from correct, cleared, and swapped experience",
+    "fixed exploration, literal and matched-capacity linear"
+  ],
+  "design": "Use stateful ZIP, tar and Git evidence only for developing and auditing behavior. Freeze new unseen software/task-family fixtures and independent native readback before the main run. Separate matched feedback and closed-loop autonomy. Require actual subsequent completion and preserved collateral items after clean-success exposure, using no held-out updates. Report per-task actual feedback and cost, source retention, and harms separately. Do not count state-hash or gradient changes alone as improvement.",
+  "roots": 12,
+  "source_visits": 4,
+  "shared_visits": 6,
+  "autonomous_visits": 2,
+  "budget": 4,
+  "surfaces": {
+    "same_software": "Python ConfigParser configuration edit and local override removal",
+    "unseen_software": "GLib GKeyFile, no pretarget history from this runtime",
+    "unseen_task_family": "GNU Make build and clean tasks preserving the other artifact"
+  },
+  "exposure": "Source histories are actual ConfigParser interactions under matching or swapped rule, with precisely equal completed operation dose. The pair, positive, signed and frozen treatment arms begin on identical pair-trained source snapshots. The continual arm uses the same positive-only fallback throughout source and target.",
+  "clean_checkpoint": "Six prospective fixed matched target encounters use a balanced first primitive, without consulting success labels. In a separate diagnostic branch admit only the first terminal-success episode whose every executed operation improves the registered rubric; no other encounters can modify that branch. Compare read-only fresh identical tasks with the initial branch and matched all-feedback branch. Require at least 8 of 12 independent roots with an eligible clean trajectory to interpret the conditional result. Worlds without eligible exposure remain unchanged in the intent-to-treat panel.",
+  "autonomous_checkpoint": "Use two self-selected target visits from the same initially assigned histories, followed by frozen scoring. Independently test a changed task objective after two more self-selected visits and readback of the original ConfigParser rule with untouched inputs. Clean and matched branches do not feed the autonomous branch.",
+  "primary": "Positive-only fallback versus inherited pair on read-only held-out completion after clean exposure. Support requires paired completion-point gain of at least 10 points with a positive lower interval endpoint, in both whole-unseen panels and on the eligible stratum. Report all comparisons even when local effectiveness fails.",
+  "broader_gate": "For autonomous transfer require separate GLib and Make gains over pair, positive-only clear and swapped controls, noninferiority to the strongest observed simple baseline, and a paired reduction in a real cost metric. Keep source readback with a qualified frozen floor separately. No overall breakthrough claim from a clean checkpoint or conditional stratum.",
+  "evidence": "Write each common-format rank and selected action before executing it. Replay actual operations on fresh native objects with independent INI line/byte readback and a second numerical formula for the fallback. Keep all raw trials, failures, matched CPU and wire costs. Use 8000 unadjusted paired bootstrap draws over source roots."
+}

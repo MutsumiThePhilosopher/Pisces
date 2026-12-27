@@ -1,0 +1,36 @@
+{
+  "study": "H05-Open-Learning-Action-Grounding-v1",
+  "stage": "frozen",
+  "inherits": "H05-Open-Learning-Paired-Observation-v1",
+  "development_evidence": "results/development/h05-action-binding-audit/observations.json",
+  "question": "After routing the real observation to the right learned context, can the same 1024-byte core learn the native effects of differently described candidate actions and transfer that grounding?",
+  "mechanism": "Freeze the prior cue correspondence after matched genuine observation pairs. Compare fixed readout with the existing bounded mixed-outcome update on actual reversible sandbox actions. Record public action description and actual pre/post state separately. Mask correct positions and do not transmit the canonical operation role as a label in the learned arm. Match matched trajectories and budget, and predeclare a companion closed-loop arm that self-selects and updates only from real native actions.",
+  "controls": [
+    "unchanged action weights",
+    "equal dose with permuted outcome-to-action pairs",
+    "direct hand-specified public-role schema as development ceiling, never as ordinary learned input",
+    "random or swapped histories and zero",
+    "equal-capacity factual, recent-frequency and linear outcome comparator",
+    "fixed retry and current-observation rule at identical execution budget"
+  ],
+  "primary": "After fresh exposures on realistic bounded objects, test held-out action descriptions and separate entire software/task-family fixtures while giving all arms equal current evidence. Score real postcondition plus companion preservation and steps. Separately run already learned descriptions and source readback after the update to test interference. Check that paired raw cue and familiar cue still select the same numerical route, independently of whether the chosen action works.",
+  "candidates": "Use fresh bounded representations and native execution, for example bzip2 or xz for whole-software holdout and lossless image format transformations for whole-task-family holdout. Simple prior plistlib and gzip may be development anchors only. A candidate needs independent artifact readback and frozen identity before any evaluation.",
+  "interpretation": "The previous development role-language intervention is a descriptive, manually authored schema on known fixtures; it diagnosed action encoding independently of routing. It does not establish that any learner acquired action roles or generalizes them to new descriptions.",
+  "roots": 12,
+  "pairs_per_orientation": 2,
+  "matched_per_orientation": 4,
+  "self_per_orientation": 2,
+  "self_budget": 3,
+  "auto_budget": 2,
+  "forced_budget": 2,
+  "native_tasks": {
+    "xz": "GNU xz compressed/plain conversion preserving actual decoded bytes and companion file",
+    "image": "ImageMagick PNG/PPM conversion preserving all decoded RGB samples, dimensions and companion file"
+  },
+  "action_exposure": "Each source root is restored from the frozen ElementTree archive. Pay two real anchored/raw reads on each new unmodified object and freeze the resulting two keys before any action exposure. Across two registered practice descriptions, execute each of three action candidates on its own matched native clone with one common physically observed raw cue. Learn from actual complete/no-complete receipts; no candidate slot or correct operation is passed as an answer. The permutation arm rotates observed receipt labels by a nonzero precommitted offset within each slate, preserving positive/negative count, action count, and cue.",
+  "learners": "Original top-observed-pair projection is unchanged. Compare grounded, frozen, equal-receipt permuted, zero-action with intact observed keys, and wrongly learned source. Standalone peer evaluation takes only fast weights and traces from the other grounded panel, retaining target cue-derived keys. Peer gets no target write feedback. Hand-authored source-role vocabulary is scored as a separate upper-bound intervention. Compare token, literal, linear and lexical from identical public cues and actual experiences. No private logs available inside the sealed worker.",
+  "evaluations": "Use the same new objects and action order for familiar, held-out and disjoint descriptions. Partially overlapping but untrained action descriptions are primary. Keep raw-only reads, source anchor substitute, masked cue, and source old-task retention separately. Raw versus familiar routing agreement is a diagnostic measured independently of mutation success.",
+  "autonomous": "In an isolated state branch, conduct two self-selected practice visits per orientation with at most three native calls. Use only writes executed after the model actually chose to read the raw cue; a one-outcome episode follows the existing frozen pair rule. Compare that branch on fresh held-out objects to its frozen and forced-probe counterparts. Matched grounded and simple arms are reported separately, with learning call costs disclosed.",
+  "gates": "For each target on held-out wording, require >=10 completion points and positive lower paired bound over frozen, permuted and zero-action, and noninferior completion within 5 points to the strongest simple arm. Check retained ancient source at identical task and order by paired completion bound >= -5 points; require separate peer evaluation for any claim about action transfer without target writes. On autonomous evaluation require actual improvement over frozen probe and comparator completion noninferiority without materially greater native call cost. All intervals are unadjusted 8000-draw root-paired intervals; two physical starting states per root are paired.",
+  "action_order": "Use public human operation descriptions, randomly ordered independently of actual native phase. Cue-linked observations are physically read, both successful and unsuccessful writes are actually executed, and the final artifact is independently checked using lzma or Pillow. Never read canonical role-normalized wording in an ordinary learned condition."
+}

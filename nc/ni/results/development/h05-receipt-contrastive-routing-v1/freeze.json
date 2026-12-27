@@ -1,0 +1,40 @@
+{
+  "commitment": "1456cff0e0986442d4d71d065a2708e099975ab5d01397d74f496976f38cd0b2",
+  "pandoc": "pandoc 3.1.11.1",
+  "prereg": "b0025fd97562e02f11fbc1dc4cd782e1546943c34de46d708cc120079a41254d",
+  "previous": {
+    "alignment.jsonl.gz": "929896fa3370a8f31e6e149db8c8a3de7dc5adb4927f10100e3c099af1d6da92",
+    "decisions.jsonl": "1e752d21c2f676ba66add0cd910d6e32d70d9632ec4c21d16feb9e490d6e50df",
+    "retention.jsonl.gz": "b5a84ecf9d0c9815d72ee4a5157e09930857c42452dff384178c55aecd53fcd8",
+    "trajectories.jsonl.gz": "b27837d02e89924bcec6504e2f418fa0dc4950843add9621c157eb40165d3576",
+    "verified.json": "a3c60fcd5f3bcd2a5d4592ff271efd09d53b2bf72c341171abe21b943151d656"
+  },
+  "prior_seed": "bbc5fe335a3f45cc31ac1f93ef6b71021ae8674786885f4b750b2abef827fe8f",
+  "slow": "0d3d646b0aab3ff95d29b927f336b357e6b4a2cf6ba8d862e5b03b60d1633186",
+  "source": {
+    "actions.jsonl.gz": "63e5aeb6f6572052d5baa0c9f70e1b876e917129979184793f56fb9b8f3cf129",
+    "decisions.jsonl": "02a7774c627556be04207a27b6da841f3af379ae58b8197400c66afd825c858d",
+    "training.jsonl.gz": "10c76759044bfd68bada60dc5a07a5c932f04c60df6f44845d8f6f269fac1b3b",
+    "verified.json": "c154ff424af3448ba2a0c685d39c4029a8b5ba981093d9b1d7e41d4f57acf351"
+  },
+  "source_seed": "5d5b94616e57e8dcea2d06fffd0f7631fdb1142ff704b732b54f823c97935888",
+  "sources": {
+    "h05_contrastive_native.py": "e34ceed166c03ee8fd168e23c0356668a5c870e741249d6172b639526481f558",
+    "h05_contrastive_routing_core.py": "073a633de775009ca666ef77c09e81fb30bf13744b74934242fa51316de076d2",
+    "h05_contrastive_routing_stream.py": "c6530c412670693c08c3319719c49c1c54f0b2076943f7ed6f4d697a75eb05c5",
+    "h05_contrastive_routing_trial.py": "6c50af3a93a57c56727edbded03bd6bb431c30fb29e77fc41abafa0cbceb47b8",
+    "h05_contrastive_routing_worker.py": "f6441408813e7652e2c2618db361c566c7343f373d645883d428ac0b1f092ffb",
+    "h05_freshness.py": "e17e3cd1157d99366ace4570376ef7667522c5c1f1bf0b61d694607649eb0045",
+    "h05_native_receipt_world.py": "9236ff6d27a775d5e4e426b2c0d8457622915905c2ffa35dd8f1475d58c034ab",
+    "h05_paired_core.py": "823aa2ced51509d1c1dd0e2af05eddfc01e5842f6e6f1139baa919a0e7d44480",
+    "h05_receipt_alignment.py": "3f5b10f4cd908b3e6ba224712f6b07a784ad50372fc354dda0f9df73c3dd9ef0",
+    "verify_h05_contrastive_routing_trial.py": "200c6f329f81e0cd9f8cf3ee5c59199133c8e2acd1ae9bf0cdb06721facccb25"
+  },
+  "tar": "38adf50825f773d353d6bda1a7cd70c22f8877823e44821c1d2bd0a52ddc3871",
+  "versions": {
+    "PyYAML": "6.0.3",
+    "numpy": "2.3.5",
+    "pandas": "2.2.3",
+    "scipy": "1.17.0"
+  }
+}

@@ -1,0 +1,2095 @@
+{
+  "PS_06_08_09": "not_run",
+  "counts": {
+    "evaluation": 864,
+    "operations": 4482,
+    "retention": 144,
+    "support": 48
+  },
+  "gates": {
+    "tar/long": {
+      "behavior": false,
+      "best": "literal",
+      "lower_cost": false,
+      "noninferior": false
+    },
+    "tar/short": {
+      "behavior": false,
+      "best": "native-rule",
+      "lower_cost": false,
+      "noninferior": false
+    },
+    "yaml-schema/long": {
+      "behavior": false,
+      "best": "literal",
+      "lower_cost": false,
+      "noninferior": false
+    },
+    "yaml-schema/short": {
+      "behavior": false,
+      "best": "native-rule",
+      "lower_cost": false,
+      "noninferior": false
+    }
+  },
+  "paired": {
+    "tar/long": {
+      "anchor-ceiling": {
+        "calls": {
+          "ci95": [
+            -0.625,
+            0.125
+          ],
+          "delta": -0.25
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -6410.875,
+            1276.375
+          ],
+          "delta": -2567.25
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -10.875,
+            -3.625
+          ],
+          "delta": -7.25
+        },
+        "lost_companion": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "crossed": {
+        "calls": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "lexical": {
+        "calls": {
+          "ci95": [
+            -0.625,
+            0.125
+          ],
+          "delta": -0.25
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -6410.875,
+            1276.375
+          ],
+          "delta": -2567.25
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -10.875,
+            -3.625
+          ],
+          "delta": -7.25
+        },
+        "lost_companion": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "literal": {
+        "calls": {
+          "ci95": [
+            -0.625,
+            0.125
+          ],
+          "delta": -0.25
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -6410.875,
+            1276.375
+          ],
+          "delta": -2567.25
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -10.875,
+            -3.625
+          ],
+          "delta": -7.25
+        },
+        "lost_companion": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "native-rule": {
+        "calls": {
+          "ci95": [
+            -0.625,
+            0.125
+          ],
+          "delta": -0.25
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -6410.875,
+            1276.375
+          ],
+          "delta": -2567.25
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -10.875,
+            -3.625
+          ],
+          "delta": -7.25
+        },
+        "lost_companion": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "read-all": {
+        "calls": {
+          "ci95": [
+            -1.125,
+            -0.375
+          ],
+          "delta": -0.75
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -11530.875,
+            -3843.625
+          ],
+          "delta": -7687.25
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -10.875,
+            -3.625
+          ],
+          "delta": -7.25
+        },
+        "lost_companion": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "unbound": {
+        "calls": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "zero-action": {
+        "calls": {
+          "ci95": [
+            -1.125,
+            -0.375
+          ],
+          "delta": -0.75
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -11530.875,
+            -3843.625
+          ],
+          "delta": -7687.25
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -10.875,
+            -3.625
+          ],
+          "delta": -7.25
+        },
+        "lost_companion": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      }
+    },
+    "tar/short": {
+      "anchor-ceiling": {
+        "calls": {
+          "ci95": [
+            -0.625,
+            0.125
+          ],
+          "delta": -0.25
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -6410.875,
+            1276.375
+          ],
+          "delta": -2567.25
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -10.875,
+            -3.625
+          ],
+          "delta": -7.25
+        },
+        "lost_companion": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "crossed": {
+        "calls": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "lexical": {
+        "calls": {
+          "ci95": [
+            -0.75,
+            0.75
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            -0.5,
+            0.5
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -7687.291666666667,
+            7687.25
+          ],
+          "delta": -0.041666666666666664
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -7.291666666666667,
+            7.25
+          ],
+          "delta": -0.041666666666666664
+        },
+        "lost_companion": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "literal": {
+        "calls": {
+          "ci95": [
+            -1.125,
+            -0.375
+          ],
+          "delta": -0.75
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -11530.875,
+            -3843.625
+          ],
+          "delta": -7687.25
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -10.875,
+            -3.625
+          ],
+          "delta": -7.25
+        },
+        "lost_companion": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "native-rule": {
+        "calls": {
+          "ci95": [
+            -0.625,
+            0.125
+          ],
+          "delta": -0.25
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -6410.875,
+            1276.375
+          ],
+          "delta": -2567.25
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -10.875,
+            -3.625
+          ],
+          "delta": -7.25
+        },
+        "lost_companion": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "read-all": {
+        "calls": {
+          "ci95": [
+            -1.125,
+            -0.375
+          ],
+          "delta": -0.75
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -11530.875,
+            -3843.625
+          ],
+          "delta": -7687.25
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -10.875,
+            -3.625
+          ],
+          "delta": -7.25
+        },
+        "lost_companion": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "unbound": {
+        "calls": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "zero-action": {
+        "calls": {
+          "ci95": [
+            -1.125,
+            -0.375
+          ],
+          "delta": -0.75
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -11530.875,
+            -3843.625
+          ],
+          "delta": -7687.25
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -10.875,
+            -3.625
+          ],
+          "delta": -7.25
+        },
+        "lost_companion": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      }
+    },
+    "yaml-schema/long": {
+      "anchor-ceiling": {
+        "calls": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -45.25,
+            44.25
+          ],
+          "delta": -0.5
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -23.583333333333332,
+            -7.791666666666667
+          ],
+          "delta": -15.666666666666666
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        }
+      },
+      "crossed": {
+        "calls": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "lexical": {
+        "calls": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -45.25,
+            44.25
+          ],
+          "delta": -0.5
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -23.583333333333332,
+            -7.791666666666667
+          ],
+          "delta": -15.666666666666666
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        }
+      },
+      "literal": {
+        "calls": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -45.25,
+            44.25
+          ],
+          "delta": -0.5
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -23.583333333333332,
+            -7.791666666666667
+          ],
+          "delta": -15.666666666666666
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        }
+      },
+      "native-rule": {
+        "calls": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -45.25,
+            44.25
+          ],
+          "delta": -0.5
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -23.583333333333332,
+            -7.791666666666667
+          ],
+          "delta": -15.666666666666666
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        }
+      },
+      "read-all": {
+        "calls": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -201.0,
+            -67.0
+          ],
+          "delta": -134.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -23.583333333333332,
+            -7.791666666666667
+          ],
+          "delta": -15.666666666666666
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        }
+      },
+      "unbound": {
+        "calls": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "zero-action": {
+        "calls": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -201.0,
+            -67.0
+          ],
+          "delta": -134.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -23.583333333333332,
+            -7.791666666666667
+          ],
+          "delta": -15.666666666666666
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        }
+      }
+    },
+    "yaml-schema/short": {
+      "anchor-ceiling": {
+        "calls": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -45.25,
+            44.25
+          ],
+          "delta": -0.5
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -23.583333333333332,
+            -7.791666666666667
+          ],
+          "delta": -15.666666666666666
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        }
+      },
+      "crossed": {
+        "calls": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "lexical": {
+        "calls": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "literal": {
+        "calls": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -201.0,
+            -67.0
+          ],
+          "delta": -134.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -23.583333333333332,
+            -7.791666666666667
+          ],
+          "delta": -15.666666666666666
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        }
+      },
+      "native-rule": {
+        "calls": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.25,
+            0.25
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -45.25,
+            44.25
+          ],
+          "delta": -0.5
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -23.583333333333332,
+            -7.791666666666667
+          ],
+          "delta": -15.666666666666666
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        }
+      },
+      "read-all": {
+        "calls": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -201.0,
+            -67.0
+          ],
+          "delta": -134.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -23.583333333333332,
+            -7.791666666666667
+          ],
+          "delta": -15.666666666666666
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        }
+      },
+      "unbound": {
+        "calls": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "complete": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspections": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "zero-action": {
+        "calls": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "complete": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspections": {
+          "ci95": [
+            -0.75,
+            -0.25
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -201.0,
+            -67.0
+          ],
+          "delta": -134.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -23.583333333333332,
+            -7.791666666666667
+          ],
+          "delta": -15.666666666666666
+        },
+        "lost_companion": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        }
+      }
+    }
+  },
+  "panels": {
+    "tar/long": {
+      "aligned": {
+        "calls": 114,
+        "complete": 18,
+        "inspections": 12,
+        "logical_read_bytes": 431701,
+        "logical_write_bytes": 492435,
+        "lost_companion": 6,
+        "native_failures": 0
+      },
+      "anchor-ceiling": {
+        "calls": 120,
+        "complete": 24,
+        "inspections": 12,
+        "logical_read_bytes": 493315,
+        "logical_write_bytes": 492609,
+        "lost_companion": 0,
+        "native_failures": 0
+      },
+      "crossed": {
+        "calls": 114,
+        "complete": 18,
+        "inspections": 12,
+        "logical_read_bytes": 431701,
+        "logical_write_bytes": 492435,
+        "lost_companion": 6,
+        "native_failures": 0
+      },
+      "lexical": {
+        "calls": 120,
+        "complete": 24,
+        "inspections": 12,
+        "logical_read_bytes": 493315,
+        "logical_write_bytes": 492609,
+        "lost_companion": 0,
+        "native_failures": 0
+      },
+      "literal": {
+        "calls": 120,
+        "complete": 24,
+        "inspections": 12,
+        "logical_read_bytes": 493315,
+        "logical_write_bytes": 492609,
+        "lost_companion": 0,
+        "native_failures": 0
+      },
+      "native-rule": {
+        "calls": 120,
+        "complete": 24,
+        "inspections": 12,
+        "logical_read_bytes": 493315,
+        "logical_write_bytes": 492609,
+        "lost_companion": 0,
+        "native_failures": 0
+      },
+      "read-all": {
+        "calls": 132,
+        "complete": 24,
+        "inspections": 24,
+        "logical_read_bytes": 616195,
+        "logical_write_bytes": 492609,
+        "lost_companion": 0,
+        "native_failures": 0
+      },
+      "unbound": {
+        "calls": 114,
+        "complete": 18,
+        "inspections": 12,
+        "logical_read_bytes": 431701,
+        "logical_write_bytes": 492435,
+        "lost_companion": 6,
+        "native_failures": 0
+      },
+      "zero-action": {
+        "calls": 132,
+        "complete": 24,
+        "inspections": 24,
+        "logical_read_bytes": 616195,
+        "logical_write_bytes": 492609,
+        "lost_companion": 0,
+        "native_failures": 0
+      }
+    },
+    "tar/short": {
+      "aligned": {
+        "calls": 114,
+        "complete": 18,
+        "inspections": 12,
+        "logical_read_bytes": 431701,
+        "logical_write_bytes": 492435,
+        "lost_companion": 6,
+        "native_failures": 0
+      },
+      "anchor-ceiling": {
+        "calls": 120,
+        "complete": 24,
+        "inspections": 12,
+        "logical_read_bytes": 493315,
+        "logical_write_bytes": 492609,
+        "lost_companion": 0,
+        "native_failures": 0
+      },
+      "crossed": {
+        "calls": 114,
+        "complete": 18,
+        "inspections": 12,
+        "logical_read_bytes": 431701,
+        "logical_write_bytes": 492435,
+        "lost_companion": 6,
+        "native_failures": 0
+      },
+      "lexical": {
+        "calls": 114,
+        "complete": 18,
+        "inspections": 12,
+        "logical_read_bytes": 431702,
+        "logical_write_bytes": 492436,
+        "lost_companion": 6,
+        "native_failures": 0
+      },
+      "literal": {
+        "calls": 132,
+        "complete": 24,
+        "inspections": 24,
+        "logical_read_bytes": 616195,
+        "logical_write_bytes": 492609,
+        "lost_companion": 0,
+        "native_failures": 0
+      },
+      "native-rule": {
+        "calls": 120,
+        "complete": 24,
+        "inspections": 12,
+        "logical_read_bytes": 493315,
+        "logical_write_bytes": 492609,
+        "lost_companion": 0,
+        "native_failures": 0
+      },
+      "read-all": {
+        "calls": 132,
+        "complete": 24,
+        "inspections": 24,
+        "logical_read_bytes": 616195,
+        "logical_write_bytes": 492609,
+        "lost_companion": 0,
+        "native_failures": 0
+      },
+      "unbound": {
+        "calls": 114,
+        "complete": 18,
+        "inspections": 12,
+        "logical_read_bytes": 431701,
+        "logical_write_bytes": 492435,
+        "lost_companion": 6,
+        "native_failures": 0
+      },
+      "zero-action": {
+        "calls": 132,
+        "complete": 24,
+        "inspections": 24,
+        "logical_read_bytes": 616195,
+        "logical_write_bytes": 492609,
+        "lost_companion": 0,
+        "native_failures": 0
+      }
+    },
+    "yaml-schema/long": {
+      "aligned": {
+        "calls": 84,
+        "complete": 18,
+        "inspections": 12,
+        "logical_read_bytes": 13920,
+        "logical_write_bytes": 5405,
+        "lost_companion": 0,
+        "native_failures": 6
+      },
+      "anchor-ceiling": {
+        "calls": 84,
+        "complete": 24,
+        "inspections": 12,
+        "logical_read_bytes": 13932,
+        "logical_write_bytes": 5781,
+        "lost_companion": 0,
+        "native_failures": 0
+      },
+      "crossed": {
+        "calls": 84,
+        "complete": 18,
+        "inspections": 12,
+        "logical_read_bytes": 13920,
+        "logical_write_bytes": 5405,
+        "lost_companion": 0,
+        "native_failures": 6
+      },
+      "lexical": {
+        "calls": 84,
+        "complete": 24,
+        "inspections": 12,
+        "logical_read_bytes": 13932,
+        "logical_write_bytes": 5781,
+        "lost_companion": 0,
+        "native_failures": 0
+      },
+      "literal": {
+        "calls": 84,
+        "complete": 24,
+        "inspections": 12,
+        "logical_read_bytes": 13932,
+        "logical_write_bytes": 5781,
+        "lost_companion": 0,
+        "native_failures": 0
+      },
+      "native-rule": {
+        "calls": 84,
+        "complete": 24,
+        "inspections": 12,
+        "logical_read_bytes": 13932,
+        "logical_write_bytes": 5781,
+        "lost_companion": 0,
+        "native_failures": 0
+      },
+      "read-all": {
+        "calls": 96,
+        "complete": 24,
+        "inspections": 24,
+        "logical_read_bytes": 17136,
+        "logical_write_bytes": 5781,
+        "lost_companion": 0,
+        "native_failures": 0
+      },
+      "unbound": {
+        "calls": 84,
+        "complete": 18,
+        "inspections": 12,
+        "logical_read_bytes": 13920,
+        "logical_write_bytes": 5405,
+        "lost_companion": 0,
+        "native_failures": 6
+      },
+      "zero-action": {
+        "calls": 96,
+        "complete": 24,
+        "inspections": 24,
+        "logical_read_bytes": 17136,
+        "logical_write_bytes": 5781,
+        "lost_companion": 0,
+        "native_failures": 0
+      }
+    },
+    "yaml-schema/short": {
+      "aligned": {
+        "calls": 84,
+        "complete": 18,
+        "inspections": 12,
+        "logical_read_bytes": 13920,
+        "logical_write_bytes": 5405,
+        "lost_companion": 0,
+        "native_failures": 6
+      },
+      "anchor-ceiling": {
+        "calls": 84,
+        "complete": 24,
+        "inspections": 12,
+        "logical_read_bytes": 13932,
+        "logical_write_bytes": 5781,
+        "lost_companion": 0,
+        "native_failures": 0
+      },
+      "crossed": {
+        "calls": 84,
+        "complete": 18,
+        "inspections": 12,
+        "logical_read_bytes": 13920,
+        "logical_write_bytes": 5405,
+        "lost_companion": 0,
+        "native_failures": 6
+      },
+      "lexical": {
+        "calls": 84,
+        "complete": 18,
+        "inspections": 12,
+        "logical_read_bytes": 13920,
+        "logical_write_bytes": 5405,
+        "lost_companion": 0,
+        "native_failures": 6
+      },
+      "literal": {
+        "calls": 96,
+        "complete": 24,
+        "inspections": 24,
+        "logical_read_bytes": 17136,
+        "logical_write_bytes": 5781,
+        "lost_companion": 0,
+        "native_failures": 0
+      },
+      "native-rule": {
+        "calls": 84,
+        "complete": 24,
+        "inspections": 12,
+        "logical_read_bytes": 13932,
+        "logical_write_bytes": 5781,
+        "lost_companion": 0,
+        "native_failures": 0
+      },
+      "read-all": {
+        "calls": 96,
+        "complete": 24,
+        "inspections": 24,
+        "logical_read_bytes": 17136,
+        "logical_write_bytes": 5781,
+        "lost_companion": 0,
+        "native_failures": 0
+      },
+      "unbound": {
+        "calls": 84,
+        "complete": 18,
+        "inspections": 12,
+        "logical_read_bytes": 13920,
+        "logical_write_bytes": 5405,
+        "lost_companion": 0,
+        "native_failures": 6
+      },
+      "zero-action": {
+        "calls": 96,
+        "complete": 24,
+        "inspections": 24,
+        "logical_read_bytes": 17136,
+        "logical_write_bytes": 5781,
+        "lost_companion": 0,
+        "native_failures": 0
+      }
+    }
+  },
+  "seven_day": "not_run",
+  "source_retention": {
+    "make": {
+      "aligned": {
+        "calls": 108,
+        "collateral": 0,
+        "complete": 24,
+        "failures": 0,
+        "inspections": 12,
+        "post_revision_calls": 60,
+        "read_bytes": 242964,
+        "write_bytes": 239214
+      },
+      "crossed": {
+        "calls": 108,
+        "collateral": 0,
+        "complete": 24,
+        "failures": 0,
+        "inspections": 12,
+        "post_revision_calls": 60,
+        "read_bytes": 242964,
+        "write_bytes": 239214
+      },
+      "unbound": {
+        "calls": 108,
+        "collateral": 0,
+        "complete": 24,
+        "failures": 0,
+        "inspections": 12,
+        "post_revision_calls": 60,
+        "read_bytes": 242964,
+        "write_bytes": 239214
+      }
+    },
+    "pandas": {
+      "aligned": {
+        "calls": 96,
+        "collateral": 0,
+        "complete": 24,
+        "failures": 0,
+        "inspections": 12,
+        "post_revision_calls": 48,
+        "read_bytes": 378551,
+        "write_bytes": 237519
+      },
+      "crossed": {
+        "calls": 96,
+        "collateral": 0,
+        "complete": 24,
+        "failures": 0,
+        "inspections": 12,
+        "post_revision_calls": 48,
+        "read_bytes": 378551,
+        "write_bytes": 237519
+      },
+      "unbound": {
+        "calls": 96,
+        "collateral": 0,
+        "complete": 24,
+        "failures": 0,
+        "inspections": 12,
+        "post_revision_calls": 48,
+        "read_bytes": 378551,
+        "write_bytes": 237519
+      }
+    }
+  },
+  "source_retention_paired": {
+    "make": {
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "delta": 0.0
+    },
+    "pandas": {
+      "ci95": [
+        0.0,
+        0.0
+      ],
+      "delta": 0.0
+    }
+  },
+  "stage": "frozen_development"
+}

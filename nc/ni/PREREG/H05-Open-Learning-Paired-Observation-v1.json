@@ -1,0 +1,33 @@
+{
+  "study": "H05-Open-Learning-Paired-Observation-v1",
+  "stage": "frozen",
+  "inherits": "H05-Open-Learning-Observable-Context-v1",
+  "development_evidence": "results/development/h05-cue-representation-audit/observations.json",
+  "question": "Can a bounded local core learn which raw observations are equivalent across real software and retain the effect when the familiar reading channel disappears?",
+  "mechanism": "Start with the same 1024-byte two-slot state and frozen slow weights. Add a single shared key-alignment rule in an isolated variant: co-observe a familiar probe and a differently coded native readout of the same actual object without further task-state change; use the route from the familiar observation as the alignment target and update only the corresponding bounded numerical key. Do not supply or store the desired write as an alignment target. Keep the update identical across runtimes.",
+  "controls": [
+    "frozen original keys with the same exposure and original readout",
+    "genuine co-observations versus dose-matched differently paired reads of opposite actual objects",
+    "matched swaps of history and observation channels, and zero-state readout",
+    "same-axis numerical capacity and current visible input for every arm",
+    "cue-conditioned lexical boolean rules, empirical recency and fixed retry with the same physical probe budget"
+  ],
+  "evaluation": "Charge co-observation calls at learning time. After learning, provide only the new raw observation format in held-out objects with new layouts and no anchor. Independently verify the chosen real write or transformation, collateral steps and cost. Score the old anchor channel separately on the same original source objects to test noninterference. Include a new observation format that received no correspondence exposure, and separate entire target software and entirely different workflow panels.",
+  "candidate_environments": "Choose fresh native property-list manipulation and native compression-format switching after independent scratch readback and frozen preregistration. Prior GSettings and GNU diff may serve as development diagnostics only. No formal identity, external API, GPU or private data.",
+  "roots": 12,
+  "pairs_per_orientation": 2,
+  "forced_budget": 2,
+  "auto_budget": 2,
+  "candidates": {
+    "source": "Exact reconstructed ElementTree two-slot source histories and original native observations",
+    "whole_software": "Python plistlib binary/XML property-list storage switching",
+    "whole_task_family": "GNU gzip compressed/plain stream switching with full unchanged data and companion"
+  },
+  "alignment": "A locked 32-float centroid in the already occupied anchor slot moves toward the alternate observation at coefficient 0.5, then normalizes. The other key, both fast-weight banks, both traces, slow weights, readout and original mixed feedback are intact. No extra persistent slot or raw lookup is present. The original unchanged fast action preferences are evaluated directly.",
+  "pairings": "Acquire the familiar header and file(1) MIME report on the same unchanged object, two per paired orientation on each target. The opposite-state comparison replaces the raw reading only with its actual counterpart from a matched twin. Anchor-only and raw-address controls receive the same physical learning calls. Rebuild the identically dosed source swap, and also test empty source with alignment, and learned alignment from the other software without own raw observations.",
+  "behavior": "Raw-only evaluation physically calls file(1) once on a fresh object then chooses a single actual state change. Freeze all rankings before action. Normalize only the familiar anchor channel from the real byte header; raw MIME and withheld descriptive file() wording never get translated for the neural arm. Include a direct anchor ceiling, at the same physical call budget. The bounded empirical table maps seen raw cues to the observed anchor using the same pairing dose; explicit semantic rule and fixed retry are separate simple controls.",
+  "transfer": "The target programs were entirely excluded from initial policy acquisition. Raw-only transfer after pairing includes actual encounter in each target and is reported as such. Peer-transfer evaluates without any native pairs from the candidate target. Withheld descriptive report is never used in the alignment stage. Source retention replays the exact original ElementTree objects, headers and presented candidates.",
+  "autonomy": "Two actual native calls per object. Compare free choice of a raw probe or immediate write, forced single probe using adapted or frozen keys, learned cue table, and fixed complementary retry. No anchor is offered. All writes and failed writes count. Fixed pairing was achieved by the experimenter; no claim that the core chose its own support pairs.",
+  "gates": "Per target, raw-only alignment versus frozen, opposite pairing, anchor-only and empty source must each gain >=10 completion points with positive lower paired interval. Require noninferiority within five points to both bounded table and semantic comparator, and old-source noninferiority within five points. Whole-workflow advancement additionally requires a positive benefit over frozen probe in autonomy, noninferiority to strongest simple comparator and no more than 0.10 extra calls by upper paired bound with at least one verified real cost reduction. Peer transfer and withheld representation are specified separately.",
+  "score": "Actual files are read by independent binary/XML and zlib decoding. Report collateral, missed writes, reads and all physical co-observation cost, plus numeric and host capacity. 8000 paired bootstrap draws across 12 independent source roots. No GPU, external model, production or extra approval."
+}

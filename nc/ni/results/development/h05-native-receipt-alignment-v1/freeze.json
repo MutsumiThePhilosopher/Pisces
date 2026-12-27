@@ -1,0 +1,30 @@
+{
+  "commitment": "bbc5fe335a3f45cc31ac1f93ef6b71021ae8674786885f4b750b2abef827fe8f",
+  "native_tar": "38adf50825f773d353d6bda1a7cd70c22f8877823e44821c1d2bd0a52ddc3871",
+  "parent": {
+    "actions.jsonl.gz": "63e5aeb6f6572052d5baa0c9f70e1b876e917129979184793f56fb9b8f3cf129",
+    "decisions.jsonl": "02a7774c627556be04207a27b6da841f3af379ae58b8197400c66afd825c858d",
+    "training.jsonl.gz": "10c76759044bfd68bada60dc5a07a5c932f04c60df6f44845d8f6f269fac1b3b",
+    "verified.json": "c154ff424af3448ba2a0c685d39c4029a8b5ba981093d9b1d7e41d4f57acf351"
+  },
+  "parent_seed": "5d5b94616e57e8dcea2d06fffd0f7631fdb1142ff704b732b54f823c97935888",
+  "prereg": "d23fd2670dae50ac4e0d61984e447a6c12780dc043210eeb727cd695ae3c1abd",
+  "slow": "0d3d646b0aab3ff95d29b927f336b357e6b4a2cf6ba8d862e5b03b60d1633186",
+  "software": {
+    "PyYAML": "6.0.3",
+    "jsonschema": "4.26.0",
+    "numpy": "2.3.5"
+  },
+  "sources": {
+    "h05_freshness.py": "e17e3cd1157d99366ace4570376ef7667522c5c1f1bf0b61d694607649eb0045",
+    "h05_freshness_alias_audit.py": "b451e50d1d735f9e43355b2f02ed2a7725bdf2543608b428a9cabcc1b00acbe7",
+    "h05_native_receipt_world.py": "9236ff6d27a775d5e4e426b2c0d8457622915905c2ffa35dd8f1475d58c034ab",
+    "h05_open_learning_worker.py": "e880d32cc92abb68cc2d4bad6dbb36637f3d01ef3624b24cea0814fe46c9f172",
+    "h05_paired_core.py": "823aa2ced51509d1c1dd0e2af05eddfc01e5842f6e6f1139baa919a0e7d44480",
+    "h05_paired_protocol.py": "62f704a29a9a4b3f1abf8544c57185a4777e549501a6a54a591426f8ad46e1c4",
+    "h05_paired_stream.py": "df0534394a5d01cd1a3941da92b3f8436473348c6f32be2862c6d1025abae8e8",
+    "h05_receipt_alignment.py": "3f5b10f4cd908b3e6ba224712f6b07a784ad50372fc354dda0f9df73c3dd9ef0",
+    "verify_h05_receipt_alignment.py": "203d1fe549c86ba57e178e3298b2e84c068262ad64d9eeb61316edf9677020a6"
+  },
+  "stage": "frozen_development"
+}

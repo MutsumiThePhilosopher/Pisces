@@ -1,0 +1,4558 @@
+{
+  "PS_06_08_09": "not_run",
+  "counts": {
+    "calibration": 528,
+    "decisions": 8736,
+    "evaluated": 1776
+  },
+  "effects": {
+    "make/make/source-reuse/0": {
+      "fixed-invalidator": {
+        "actions": {
+          "ci95": [
+            0.25,
+            0.75
+          ],
+          "delta": 0.5
+        },
+        "collateral": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            1248.9583333333333,
+            3778.75
+          ],
+          "delta": 2510.6666666666665
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            1246.8333333333333,
+            3772.375
+          ],
+          "delta": 2506.4166666666665
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.25,
+            0.75
+          ],
+          "delta": 0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        }
+      },
+      "frequency": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "frozen": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "last": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "prepare-all": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -5036.541666666667,
+            -4974.5
+          ],
+          "delta": -5005.333333333333
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -5048.916666666667,
+            -4988.125
+          ],
+          "delta": -5018.083333333333
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "read-all": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -14.875,
+            -10.625
+          ],
+          "delta": -12.75
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "reuse-all": {
+        "actions": {
+          "ci95": [
+            1.5,
+            1.5
+          ],
+          "delta": 1.5
+        },
+        "collateral": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "inspect": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            4990.870833333333,
+            5055.5
+          ],
+          "delta": 5025.041666666667
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            4978.458333333333,
+            5042.75
+          ],
+          "delta": 5012.291666666667
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            1.5,
+            1.5
+          ],
+          "delta": 1.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "scrambled": {
+        "actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "collateral": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            4977.75,
+            5042.541666666667
+          ],
+          "delta": 5012.291666666667
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            4978.458333333333,
+            5042.75
+          ],
+          "delta": 5012.291666666667
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "swapped": {
+        "actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "collateral": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            4977.75,
+            5042.541666666667
+          ],
+          "delta": 5012.291666666667
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            4978.458333333333,
+            5042.75
+          ],
+          "delta": 5012.291666666667
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "zero": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -14.875,
+            -10.625
+          ],
+          "delta": -12.75
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      }
+    },
+    "make/pandas/reversal/0": {
+      "frequency": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "frozen": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "last": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "read-all": {
+        "actions": {
+          "ci95": [
+            -1.0,
+            -1.0
+          ],
+          "delta": -1.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -3621.4583333333335,
+            -2664.7916666666665
+          ],
+          "delta": -3142.375
+        },
+        "native_failures": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "post_revision_actions": {
+          "ci95": [
+            -1.0,
+            -1.0
+          ],
+          "delta": -1.0
+        },
+        "succeeded": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        }
+      }
+    },
+    "make/pandas/reversal/1": {
+      "frequency": {
+        "actions": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            2560.5406249999996,
+            3428.0416666666665
+          ],
+          "delta": 2979.5
+        },
+        "native_failures": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "frozen": {
+        "actions": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            2560.5406249999996,
+            3428.0416666666665
+          ],
+          "delta": 2979.5
+        },
+        "native_failures": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "last": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "read-all": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      }
+    },
+    "make/pandas/reversal/3": {
+      "frequency": {
+        "actions": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            2758.9427083333335,
+            3588.1260416666664
+          ],
+          "delta": 3171.2083333333335
+        },
+        "native_failures": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "frozen": {
+        "actions": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            2758.9427083333335,
+            3588.1260416666664
+          ],
+          "delta": 3171.2083333333335
+        },
+        "native_failures": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "last": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "read-all": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      }
+    },
+    "make/pandas/software-transfer/0": {
+      "fixed-invalidator": {
+        "actions": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            667.3333333333334,
+            2571.836458333333
+          ],
+          "delta": 1619.0833333333333
+        },
+        "native_failures": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "succeeded": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        }
+      },
+      "frequency": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "frozen": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "last": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "prepare-all": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "read-all": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "reuse-all": {
+        "actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            2916.1229166666667,
+            3682.460416666667
+          ],
+          "delta": 3299.5416666666665
+        },
+        "native_failures": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "post_revision_actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "scrambled": {
+        "actions": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            2916.1229166666667,
+            3682.460416666667
+          ],
+          "delta": 3299.5416666666665
+        },
+        "native_failures": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "swapped": {
+        "actions": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            2916.1229166666667,
+            3682.460416666667
+          ],
+          "delta": 3299.5416666666665
+        },
+        "native_failures": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "zero": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      }
+    },
+    "pandas/make/reversal/0": {
+      "frequency": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "frozen": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "last": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "read-all": {
+        "actions": {
+          "ci95": [
+            -1.5,
+            -1.5
+          ],
+          "delta": -1.5
+        },
+        "collateral": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "inspect": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -5077.5875,
+            -4998.583333333333
+          ],
+          "delta": -5038.25
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -5064.666666666667,
+            -4985.833333333333
+          ],
+          "delta": -5025.5
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            -1.5,
+            -1.5
+          ],
+          "delta": -1.5
+        },
+        "succeeded": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        }
+      }
+    },
+    "pandas/make/reversal/1": {
+      "frequency": {
+        "actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "collateral": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            4972.333333333333,
+            5057.958333333333
+          ],
+          "delta": 5015.416666666667
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            4973.205208333333,
+            5056.003125
+          ],
+          "delta": 5015.416666666667
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "frozen": {
+        "actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "collateral": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            4972.333333333333,
+            5057.958333333333
+          ],
+          "delta": 5015.416666666667
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            4973.205208333333,
+            5056.003125
+          ],
+          "delta": 5015.416666666667
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "last": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "read-all": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -14.875,
+            -10.625
+          ],
+          "delta": -12.75
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      }
+    },
+    "pandas/make/reversal/3": {
+      "frequency": {
+        "actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "collateral": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            4981.416666666667,
+            5045.208333333333
+          ],
+          "delta": 5014.375
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            4978.583333333333,
+            5047.5
+          ],
+          "delta": 5014.375
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "frozen": {
+        "actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "collateral": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            4981.416666666667,
+            5045.208333333333
+          ],
+          "delta": 5014.375
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            4978.583333333333,
+            5047.5
+          ],
+          "delta": 5014.375
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "last": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "read-all": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -14.875,
+            -10.625
+          ],
+          "delta": -12.75
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      }
+    },
+    "pandas/make/software-transfer/0": {
+      "fixed-invalidator": {
+        "actions": {
+          "ci95": [
+            0.25,
+            0.75
+          ],
+          "delta": 0.5
+        },
+        "collateral": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            1237.25,
+            3796.25
+          ],
+          "delta": 2509.0416666666665
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            1235.125,
+            3789.875
+          ],
+          "delta": 2504.7916666666665
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.25,
+            0.75
+          ],
+          "delta": 0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        }
+      },
+      "frequency": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "frozen": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "last": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "prepare-all": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -5038.625,
+            -4943.4875
+          ],
+          "delta": -4992.583333333333
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            -5051.208333333333,
+            -4956.413541666667
+          ],
+          "delta": -5005.333333333333
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "read-all": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -14.875,
+            -10.625
+          ],
+          "delta": -12.75
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "reuse-all": {
+        "actions": {
+          "ci95": [
+            1.5,
+            1.5
+          ],
+          "delta": 1.5
+        },
+        "collateral": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "inspect": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            4976.125,
+            5079.0
+          ],
+          "delta": 5028.166666666667
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            4963.708333333333,
+            5066.083333333333
+          ],
+          "delta": 5015.416666666667
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            1.5,
+            1.5
+          ],
+          "delta": 1.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "scrambled": {
+        "actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "collateral": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            4963.8625,
+            5065.875
+          ],
+          "delta": 5015.416666666667
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            4963.708333333333,
+            5066.083333333333
+          ],
+          "delta": 5015.416666666667
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "swapped": {
+        "actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "collateral": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            4963.8625,
+            5065.875
+          ],
+          "delta": 5015.416666666667
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            4963.708333333333,
+            5066.083333333333
+          ],
+          "delta": 5015.416666666667
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "zero": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            -14.875,
+            -10.625
+          ],
+          "delta": -12.75
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      }
+    },
+    "pandas/pandas/source-reuse/0": {
+      "fixed-invalidator": {
+        "actions": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            889.6666666666666,
+            3194.8375
+          ],
+          "delta": 2002.625
+        },
+        "native_failures": {
+          "ci95": [
+            -0.375,
+            -0.125
+          ],
+          "delta": -0.25
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        },
+        "succeeded": {
+          "ci95": [
+            0.125,
+            0.375
+          ],
+          "delta": 0.25
+        }
+      },
+      "frequency": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "frozen": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "last": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "prepare-all": {
+        "actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "read-all": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      },
+      "reuse-all": {
+        "actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            3045.998958333333,
+            4038.459375
+          ],
+          "delta": 3558.125
+        },
+        "native_failures": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "post_revision_actions": {
+          "ci95": [
+            1.0,
+            1.0
+          ],
+          "delta": 1.0
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "scrambled": {
+        "actions": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            3045.998958333333,
+            4038.459375
+          ],
+          "delta": 3558.125
+        },
+        "native_failures": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "swapped": {
+        "actions": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            3045.998958333333,
+            4038.459375
+          ],
+          "delta": 3558.125
+        },
+        "native_failures": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "post_revision_actions": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.5,
+            0.5
+          ],
+          "delta": 0.5
+        }
+      },
+      "zero": {
+        "actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "collateral": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "inspect": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "logical_read_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "logical_write_bytes": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "native_failures": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        },
+        "post_revision_actions": {
+          "ci95": [
+            -0.5,
+            -0.5
+          ],
+          "delta": -0.5
+        },
+        "succeeded": {
+          "ci95": [
+            0.0,
+            0.0
+          ],
+          "delta": 0.0
+        }
+      }
+    }
+  },
+  "gates": {
+    "make/make/source-reuse/0": {
+      "actions": false,
+      "completion": true,
+      "strongest": "last"
+    },
+    "make/pandas/reversal/0": {
+      "actions": true,
+      "completion": false,
+      "strongest": "read-all"
+    },
+    "make/pandas/reversal/1": {
+      "actions": false,
+      "completion": true,
+      "strongest": "last"
+    },
+    "make/pandas/reversal/3": {
+      "actions": false,
+      "completion": true,
+      "strongest": "last"
+    },
+    "make/pandas/software-transfer/0": {
+      "actions": false,
+      "completion": true,
+      "strongest": "last"
+    },
+    "pandas/make/reversal/0": {
+      "actions": true,
+      "completion": false,
+      "strongest": "read-all"
+    },
+    "pandas/make/reversal/1": {
+      "actions": false,
+      "completion": true,
+      "strongest": "last"
+    },
+    "pandas/make/reversal/3": {
+      "actions": false,
+      "completion": true,
+      "strongest": "last"
+    },
+    "pandas/make/software-transfer/0": {
+      "actions": false,
+      "completion": true,
+      "strongest": "last"
+    },
+    "pandas/pandas/source-reuse/0": {
+      "actions": false,
+      "completion": true,
+      "strongest": "last"
+    }
+  },
+  "panels": {
+    "make/make/source-reuse/0": {
+      "correct": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 243298,
+        "logical_write_bytes": 239548,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      },
+      "fixed-invalidator": {
+        "actions": 96,
+        "collateral": 6,
+        "inspect": 12,
+        "logical_read_bytes": 183042,
+        "logical_write_bytes": 179394,
+        "native_failures": 0,
+        "post_revision_actions": 48,
+        "succeeded": 18
+      },
+      "frequency": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 243298,
+        "logical_write_bytes": 239548,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      },
+      "frozen": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 243298,
+        "logical_write_bytes": 239548,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      },
+      "last": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 243298,
+        "logical_write_bytes": 239548,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      },
+      "prepare-all": {
+        "actions": 120,
+        "collateral": 0,
+        "inspect": 0,
+        "logical_read_bytes": 363426,
+        "logical_write_bytes": 359982,
+        "native_failures": 0,
+        "post_revision_actions": 72,
+        "succeeded": 24
+      },
+      "read-all": {
+        "actions": 120,
+        "collateral": 0,
+        "inspect": 24,
+        "logical_read_bytes": 243604,
+        "logical_write_bytes": 239548,
+        "native_failures": 0,
+        "post_revision_actions": 72,
+        "succeeded": 24
+      },
+      "reuse-all": {
+        "actions": 72,
+        "collateral": 12,
+        "inspect": 0,
+        "logical_read_bytes": 122697,
+        "logical_write_bytes": 119253,
+        "native_failures": 0,
+        "post_revision_actions": 24,
+        "succeeded": 12
+      },
+      "scrambled": {
+        "actions": 84,
+        "collateral": 12,
+        "inspect": 12,
+        "logical_read_bytes": 123003,
+        "logical_write_bytes": 119253,
+        "native_failures": 0,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "swapped": {
+        "actions": 84,
+        "collateral": 12,
+        "inspect": 12,
+        "logical_read_bytes": 123003,
+        "logical_write_bytes": 119253,
+        "native_failures": 0,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "zero": {
+        "actions": 120,
+        "collateral": 0,
+        "inspect": 24,
+        "logical_read_bytes": 243604,
+        "logical_write_bytes": 239548,
+        "native_failures": 0,
+        "post_revision_actions": 72,
+        "succeeded": 24
+      }
+    },
+    "make/pandas/reversal/0": {
+      "correct": {
+        "actions": 84,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 350994,
+        "logical_write_bytes": 144785,
+        "native_failures": 12,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "frequency": {
+        "actions": 84,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 350994,
+        "logical_write_bytes": 144785,
+        "native_failures": 12,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "frozen": {
+        "actions": 84,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 350994,
+        "logical_write_bytes": 144785,
+        "native_failures": 12,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "last": {
+        "actions": 84,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 350994,
+        "logical_write_bytes": 144785,
+        "native_failures": 12,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "read-all": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 24,
+        "logical_read_bytes": 350994,
+        "logical_write_bytes": 220202,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      }
+    },
+    "make/pandas/reversal/1": {
+      "correct": {
+        "actions": 96,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 352630,
+        "logical_write_bytes": 221198,
+        "native_failures": 0,
+        "post_revision_actions": 48,
+        "succeeded": 24
+      },
+      "frequency": {
+        "actions": 84,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 352630,
+        "logical_write_bytes": 149690,
+        "native_failures": 12,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "frozen": {
+        "actions": 84,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 352630,
+        "logical_write_bytes": 149690,
+        "native_failures": 12,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "last": {
+        "actions": 96,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 352630,
+        "logical_write_bytes": 221198,
+        "native_failures": 0,
+        "post_revision_actions": 48,
+        "succeeded": 24
+      },
+      "read-all": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 24,
+        "logical_read_bytes": 352630,
+        "logical_write_bytes": 221198,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      }
+    },
+    "make/pandas/reversal/3": {
+      "correct": {
+        "actions": 96,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 361255,
+        "logical_write_bytes": 226623,
+        "native_failures": 0,
+        "post_revision_actions": 48,
+        "succeeded": 24
+      },
+      "frequency": {
+        "actions": 84,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 361255,
+        "logical_write_bytes": 150514,
+        "native_failures": 12,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "frozen": {
+        "actions": 84,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 361255,
+        "logical_write_bytes": 150514,
+        "native_failures": 12,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "last": {
+        "actions": 96,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 361255,
+        "logical_write_bytes": 226623,
+        "native_failures": 0,
+        "post_revision_actions": 48,
+        "succeeded": 24
+      },
+      "read-all": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 24,
+        "logical_read_bytes": 361255,
+        "logical_write_bytes": 226623,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      }
+    },
+    "make/pandas/software-transfer/0": {
+      "correct": {
+        "actions": 96,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 347418,
+        "logical_write_bytes": 217906,
+        "native_failures": 0,
+        "post_revision_actions": 48,
+        "succeeded": 24
+      },
+      "fixed-invalidator": {
+        "actions": 90,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 347418,
+        "logical_write_bytes": 179048,
+        "native_failures": 6,
+        "post_revision_actions": 42,
+        "succeeded": 18
+      },
+      "frequency": {
+        "actions": 96,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 347418,
+        "logical_write_bytes": 217906,
+        "native_failures": 0,
+        "post_revision_actions": 48,
+        "succeeded": 24
+      },
+      "frozen": {
+        "actions": 96,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 347418,
+        "logical_write_bytes": 217906,
+        "native_failures": 0,
+        "post_revision_actions": 48,
+        "succeeded": 24
+      },
+      "last": {
+        "actions": 96,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 347418,
+        "logical_write_bytes": 217906,
+        "native_failures": 0,
+        "post_revision_actions": 48,
+        "succeeded": 24
+      },
+      "prepare-all": {
+        "actions": 96,
+        "collateral": 0,
+        "inspect": 0,
+        "logical_read_bytes": 347418,
+        "logical_write_bytes": 217906,
+        "native_failures": 0,
+        "post_revision_actions": 48,
+        "succeeded": 24
+      },
+      "read-all": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 24,
+        "logical_read_bytes": 347418,
+        "logical_write_bytes": 217906,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      },
+      "reuse-all": {
+        "actions": 72,
+        "collateral": 0,
+        "inspect": 0,
+        "logical_read_bytes": 347418,
+        "logical_write_bytes": 138717,
+        "native_failures": 12,
+        "post_revision_actions": 24,
+        "succeeded": 12
+      },
+      "scrambled": {
+        "actions": 84,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 347418,
+        "logical_write_bytes": 138717,
+        "native_failures": 12,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "swapped": {
+        "actions": 84,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 347418,
+        "logical_write_bytes": 138717,
+        "native_failures": 12,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "zero": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 24,
+        "logical_read_bytes": 347418,
+        "logical_write_bytes": 217906,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      }
+    },
+    "pandas/make/reversal/0": {
+      "correct": {
+        "actions": 84,
+        "collateral": 12,
+        "inspect": 12,
+        "logical_read_bytes": 122904,
+        "logical_write_bytes": 119154,
+        "native_failures": 0,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "frequency": {
+        "actions": 84,
+        "collateral": 12,
+        "inspect": 12,
+        "logical_read_bytes": 122904,
+        "logical_write_bytes": 119154,
+        "native_failures": 0,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "frozen": {
+        "actions": 84,
+        "collateral": 12,
+        "inspect": 12,
+        "logical_read_bytes": 122904,
+        "logical_write_bytes": 119154,
+        "native_failures": 0,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "last": {
+        "actions": 84,
+        "collateral": 12,
+        "inspect": 12,
+        "logical_read_bytes": 122904,
+        "logical_write_bytes": 119154,
+        "native_failures": 0,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "read-all": {
+        "actions": 120,
+        "collateral": 0,
+        "inspect": 24,
+        "logical_read_bytes": 243822,
+        "logical_write_bytes": 239766,
+        "native_failures": 0,
+        "post_revision_actions": 72,
+        "succeeded": 24
+      }
+    },
+    "pandas/make/reversal/1": {
+      "correct": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 243320,
+        "logical_write_bytes": 239570,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      },
+      "frequency": {
+        "actions": 84,
+        "collateral": 12,
+        "inspect": 12,
+        "logical_read_bytes": 122950,
+        "logical_write_bytes": 119200,
+        "native_failures": 0,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "frozen": {
+        "actions": 84,
+        "collateral": 12,
+        "inspect": 12,
+        "logical_read_bytes": 122950,
+        "logical_write_bytes": 119200,
+        "native_failures": 0,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "last": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 243320,
+        "logical_write_bytes": 239570,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      },
+      "read-all": {
+        "actions": 120,
+        "collateral": 0,
+        "inspect": 24,
+        "logical_read_bytes": 243626,
+        "logical_write_bytes": 239570,
+        "native_failures": 0,
+        "post_revision_actions": 72,
+        "succeeded": 24
+      }
+    },
+    "pandas/make/reversal/3": {
+      "correct": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 243238,
+        "logical_write_bytes": 239488,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      },
+      "frequency": {
+        "actions": 84,
+        "collateral": 12,
+        "inspect": 12,
+        "logical_read_bytes": 122893,
+        "logical_write_bytes": 119143,
+        "native_failures": 0,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "frozen": {
+        "actions": 84,
+        "collateral": 12,
+        "inspect": 12,
+        "logical_read_bytes": 122893,
+        "logical_write_bytes": 119143,
+        "native_failures": 0,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "last": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 243238,
+        "logical_write_bytes": 239488,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      },
+      "read-all": {
+        "actions": 120,
+        "collateral": 0,
+        "inspect": 24,
+        "logical_read_bytes": 243544,
+        "logical_write_bytes": 239488,
+        "native_failures": 0,
+        "post_revision_actions": 72,
+        "succeeded": 24
+      }
+    },
+    "pandas/make/software-transfer/0": {
+      "correct": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 243320,
+        "logical_write_bytes": 239570,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      },
+      "fixed-invalidator": {
+        "actions": 96,
+        "collateral": 6,
+        "inspect": 12,
+        "logical_read_bytes": 183103,
+        "logical_write_bytes": 179455,
+        "native_failures": 0,
+        "post_revision_actions": 48,
+        "succeeded": 18
+      },
+      "frequency": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 243320,
+        "logical_write_bytes": 239570,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      },
+      "frozen": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 243320,
+        "logical_write_bytes": 239570,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      },
+      "last": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 243320,
+        "logical_write_bytes": 239570,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      },
+      "prepare-all": {
+        "actions": 120,
+        "collateral": 0,
+        "inspect": 0,
+        "logical_read_bytes": 363142,
+        "logical_write_bytes": 359698,
+        "native_failures": 0,
+        "post_revision_actions": 72,
+        "succeeded": 24
+      },
+      "read-all": {
+        "actions": 120,
+        "collateral": 0,
+        "inspect": 24,
+        "logical_read_bytes": 243626,
+        "logical_write_bytes": 239570,
+        "native_failures": 0,
+        "post_revision_actions": 72,
+        "succeeded": 24
+      },
+      "reuse-all": {
+        "actions": 72,
+        "collateral": 12,
+        "inspect": 0,
+        "logical_read_bytes": 122644,
+        "logical_write_bytes": 119200,
+        "native_failures": 0,
+        "post_revision_actions": 24,
+        "succeeded": 12
+      },
+      "scrambled": {
+        "actions": 84,
+        "collateral": 12,
+        "inspect": 12,
+        "logical_read_bytes": 122950,
+        "logical_write_bytes": 119200,
+        "native_failures": 0,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "swapped": {
+        "actions": 84,
+        "collateral": 12,
+        "inspect": 12,
+        "logical_read_bytes": 122950,
+        "logical_write_bytes": 119200,
+        "native_failures": 0,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "zero": {
+        "actions": 120,
+        "collateral": 0,
+        "inspect": 24,
+        "logical_read_bytes": 243626,
+        "logical_write_bytes": 239570,
+        "native_failures": 0,
+        "post_revision_actions": 72,
+        "succeeded": 24
+      }
+    },
+    "pandas/pandas/source-reuse/0": {
+      "correct": {
+        "actions": 96,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 363096,
+        "logical_write_bytes": 227824,
+        "native_failures": 0,
+        "post_revision_actions": 48,
+        "succeeded": 24
+      },
+      "fixed-invalidator": {
+        "actions": 90,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 363096,
+        "logical_write_bytes": 179761,
+        "native_failures": 6,
+        "post_revision_actions": 42,
+        "succeeded": 18
+      },
+      "frequency": {
+        "actions": 96,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 363096,
+        "logical_write_bytes": 227824,
+        "native_failures": 0,
+        "post_revision_actions": 48,
+        "succeeded": 24
+      },
+      "frozen": {
+        "actions": 96,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 363096,
+        "logical_write_bytes": 227824,
+        "native_failures": 0,
+        "post_revision_actions": 48,
+        "succeeded": 24
+      },
+      "last": {
+        "actions": 96,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 363096,
+        "logical_write_bytes": 227824,
+        "native_failures": 0,
+        "post_revision_actions": 48,
+        "succeeded": 24
+      },
+      "prepare-all": {
+        "actions": 96,
+        "collateral": 0,
+        "inspect": 0,
+        "logical_read_bytes": 363096,
+        "logical_write_bytes": 227824,
+        "native_failures": 0,
+        "post_revision_actions": 48,
+        "succeeded": 24
+      },
+      "read-all": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 24,
+        "logical_read_bytes": 363096,
+        "logical_write_bytes": 227824,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      },
+      "reuse-all": {
+        "actions": 72,
+        "collateral": 0,
+        "inspect": 0,
+        "logical_read_bytes": 363096,
+        "logical_write_bytes": 142429,
+        "native_failures": 12,
+        "post_revision_actions": 24,
+        "succeeded": 12
+      },
+      "scrambled": {
+        "actions": 84,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 363096,
+        "logical_write_bytes": 142429,
+        "native_failures": 12,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "swapped": {
+        "actions": 84,
+        "collateral": 0,
+        "inspect": 12,
+        "logical_read_bytes": 363096,
+        "logical_write_bytes": 142429,
+        "native_failures": 12,
+        "post_revision_actions": 36,
+        "succeeded": 12
+      },
+      "zero": {
+        "actions": 108,
+        "collateral": 0,
+        "inspect": 24,
+        "logical_read_bytes": 363096,
+        "logical_write_bytes": 227824,
+        "native_failures": 0,
+        "post_revision_actions": 60,
+        "succeeded": 24
+      }
+    }
+  },
+  "seven_day": "not_run",
+  "stage": "frozen_development"
+}
