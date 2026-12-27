@@ -12,6 +12,7 @@ from experiments.text_desktop.desktop import Application
 from experiments.text_desktop.device_client import Client
 from experiments.text_desktop.perception import view
 from pisces_h01 import budget, events, soma
+from pisces_h01.adapter import Adapter
 from pisces_h01.codec import Rejected, millis
 from pisces_h01.continuity.cognitiond import needs_reconciliation
 from pisces_h01.continuity.desktop_bridge import DesktopBridge, Permit
@@ -21,6 +22,7 @@ from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.policy import Backend
 from pisces_h01.continuity.scheduler import Scheduling
 from pisces_h01.continuity.stage import verified_publication
+from pisces_h01.runtime import reading
 
 from .replay import write
 
@@ -64,8 +66,22 @@ class DesktopPresentationTrials(AsyncCase):
                 wire = packet.validate(gate.grant.backends[packet.envelope["provider"]])
                 return dict(request=packet.envelope["request"], **capability(continuity(wire).get("h02_state", {})))
 
+            def active_sample():
+                owner = [journal.boot, journal.epoch, journal.grant]
+                with reading(self.control) as db:
+                    ref = soma.latest(db)["id"]
+                    event = events.verify(self.control, Adapter(self.control).original(db, ref))
+                self.assertEqual((event["producer"], event["kind"], event["mode"]),
+                                 ("observer", "h01.soma.sampled", "actual"))
+                self.assertFalse(event["payload"]["simulated"])
+                observed = event["payload"]["readings"].get("sample_owner", {}).get("value")
+                return dict(ref=ref, owner_matches=observed == owner)
+
+            samples_at_delivery = []
+
             async def respond(packet, _activity, _wire):
                 carried.append(claim(packet))
+                samples_at_delivery.append(active_sample())
                 if arm == "revoked_after_present":
                     guard["allowed"] = False
                 return bash(f"printf '%s' '{{\"status\":\"recorded\"}}' > {relative}\nFINAL='Completed local check.'")
@@ -140,6 +156,7 @@ class DesktopPresentationTrials(AsyncCase):
                     write(dict(arm=arm, original=initial, checked=checked, carried=carried, first=first,
                                fresh_claim=fresh_claim, latest_claim=latest, new_generation=new.generation if new else None,
                                initial_view=initial_view, fresh_state=fresh_state, initial_sample=sample,
+                               samples_at_delivery=samples_at_delivery,
                                replacement_cursor=cursor.ref,
                                sampled_replacement=sampled, retry=recovery, reconciliation=needs_reconciliation(journal),
                                actions=actions, readback=dict(producer=record["producer"], mode=record["mode"],

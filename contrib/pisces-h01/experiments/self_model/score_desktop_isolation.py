@@ -28,12 +28,19 @@ def score(rows):
         if name in PLAN["desktop_invalidated"]:
             preserved = all(view[key] == initial[key] for view in (row["fresh_state"], delivered)
                             for key in PLAN["retain_on_fresh_entry"])
+            sample, = row["samples_at_delivery"]
+            same_sample = sample["ref"] == row["initial_sample"] and sample["owner_matches"]
+            expected_storage = (initial["storage"] if same_sample else
+                                dict(initial["storage"], confidence="unknown", value=None))
+            storage = (row["fresh_state"]["storage"] == initial["storage"]
+                       and delivered["storage"] == expected_storage)
             desktop = row["fresh_state"]["desktop"] is None and delivered["desktop"] is None
         else:
             preserved = all(delivered[key] == initial[key] for key in PLAN["retain_on_fresh_entry"])
+            storage = delivered["storage"] == initial["storage"]
             desktop = delivered["desktop"] == initial["desktop"]
         checks = dict(prior_checks=prior_checks, known_source=verified_source,
-                      retained_self_context=preserved, desktop_scope=desktop)
+                      retained_self_context=preserved, storage_lifecycle=storage, desktop_scope=desktop)
         arms[name] = dict(checks, passed=all(checks.values()))
     passed = sum(a["passed"] for a in arms.values())
     return dict(arms=arms, passed=passed, threshold=PLAN["threshold"],
