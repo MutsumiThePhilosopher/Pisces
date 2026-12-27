@@ -1,0 +1,12 @@
+{
+  "runtime": "23b723a4ab7ee13ab2df1f9bded7c56ebce611fb",
+  "fixture": "MultiWOZ fixed seed 101, observed state, locked public request probability",
+  "probability": 0.0732121542096138,
+  "handoff": "All attempted collections happen before the completed result expires. Compare no restart, a new owner and grant without a new shadow, and a new owner and grant using a freshly computed shadow with fresh H02/H03 refs.",
+  "arms": {
+    "same_owner": "old",
+    "restart_without_new_shadow": null,
+    "restart_with_new_shadow": "new"
+  },
+  "threshold": 3
+}
