@@ -30,7 +30,7 @@ from pisces_h01.continuity.providers.deepseek import DeepSeek
 from pisces_h01.continuity.scheduler import Scheduling
 from pisces_h01.continuity.stage import stamp, verified_publication
 from pisces_h01.continuity.threads import Threads
-from . import b9_flash, continuity_lab as lab, deep_trial
+from . import b9_evidence, b9_flash, continuity_lab as lab, deep_trial
 from .native import BASE
 
 
@@ -251,6 +251,9 @@ class Authority(deep_trial.Authority):
         self.seconds, self.cap = seconds, cap
         self.help_pilot = help_pilot
         self.b9 = b9
+        self.review_opening = (b9_flash.opening(b9["raw"].encode(), b9["sha256"])
+                               if b9 and b9.get("review_effects") else None)
+        self.help_events = []
         self.ready = False
         self.recorded = 0
         self.trace = folder / "autonomy.jsonl"
@@ -261,7 +264,14 @@ class Authority(deep_trial.Authority):
         require(not money["unresolved_requests"], "autonomy_reconciliation_required")
         require(money["committed_micro_cny"] + self.profile.price(self.profile.max_input, self.profile.max_output) <= self.cap,
                 "autonomy_money_limit")
-        return super().validate(meta, body)
+        row = super().validate(meta, body)
+        if self.review_opening is not None:
+            # The existing relay already verifies these exact bytes. Diagnostic
+            # extraction must never prevent a request from completing.
+            row["help_inputs"] = None
+            with suppress(Fault, Rejected, KeyError, TypeError, ValueError, AttributeError):
+                row["help_inputs"] = b9_evidence.inspect(body, self.review_opening)
+        return row
 
     def committed(self):
         return self.money_report()["committed_micro_cny"]
@@ -288,6 +298,7 @@ class Authority(deep_trial.Authority):
         expected = {row["unit"]: row for row in self.rows}
         presented, terminals, boundaries, seen = {}, {}, [], set()
         findings = set()
+        self.help_events.clear()
         report = dict(status="MISMATCH", matched=0, permits_remaining=None)
         try:
             with self.trace.open("rb") as source:
@@ -298,6 +309,8 @@ class Authority(deep_trial.Authority):
                     if event["grant"] != self.grant.id or ref in seen:
                         findings.add("observer_scope")
                     seen.add(ref)
+                    if self.review_opening is not None and kind in b9_evidence.OBSERVED:
+                        self.help_events.append(event)
                     if kind in ("runtime.opened", "runtime.closed", "runtime.stopped"):
                         boundaries.append((kind, details))
                     if kind in ("input.presented", "compute.terminal"):
@@ -495,6 +508,15 @@ async def session(folder, ident, seconds, cap, *, live, help_pilot=False, b9=Non
                   request_reservations=len(entry.rows), settled_responses=len(settled),
                   external_completed=len(settled) if live else 0, reserved_micro_cny=entry.credit,
                   money=entry.money_report(), receipts=receipts)
+    if entry.review_opening is not None:
+        report["help_evidence"] = dict(status="unavailable")
+        if receipts["status"] == "MATCHED":
+            with suppress(OSError, Fault, Rejected, KeyError, TypeError, ValueError):
+                trace = b9_evidence.project(ident, b9["sha256"], entry.help_events, entry.rows,
+                                            result.get("effect_review"))
+                deep_trial.store(folder / "help-evidence.json", **trace)
+                report["help_evidence"] = dict(status="recorded", sha256=hashed(trace),
+                                               requests=len(trace["requests"]))
     review = store_b9_review(folder, ident, result, enabled=bool(b9 and b9.get("review_effects")))
     if review is not None:
         report["effect_review"] = review
