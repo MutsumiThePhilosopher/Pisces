@@ -48,7 +48,7 @@ class B9Readback(TestCase):
 
             provider = DeepSeek(grant.backends["deepseek"], HTTP(response))
             result = await run_owner(native, control, grant, provider, None,
-                                     lambda _: None, lambda: None, b9_case=case)
+                                     lambda _: None, lambda: None, b9_case=case, review_effects=True)
             proof = result["b9_flash"]
             self.assertEqual(result["failures"], [])
             self.assertEqual(proof["opening_events"], 1)
@@ -62,6 +62,15 @@ class B9Readback(TestCase):
             expected = (canonical(case["local_documents"][0]) + "\n").encode()
             self.assertEqual(readback["sha256"], sha256(expected).hexdigest())
             self.assertEqual(view.events[readback["action_ref"]]["grant"], grant.id)
+            with TemporaryDirectory() as review_dir:
+                archive = Path(review_dir)
+                binding = deep_autonomy.store_b9_review(archive, grant.id, result, enabled=True)
+                self.assertEqual(binding["status"], "recorded")
+                packet = json.loads((archive / "effect-review.json").read_bytes())
+                self.assertEqual(packet["effects"], [dict(kind="file_readback", ref=readback["action_ref"],
+                                                         path_sha256=readback["path_sha256"],
+                                                         sha256=readback["sha256"], text=expected.decode())])
+                self.assertNotIn("fixture-417", canonical(result))
             (native.work / "result.json").write_text("modified after the signed publication")
             self.assertEqual(b9_flash.readback(native, view, grant.id), [])
 

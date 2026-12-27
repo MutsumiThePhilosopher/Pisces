@@ -52,10 +52,20 @@ def main():
             trial = arguments[1]
             folder = self.TRIALS / trial
             folder.mkdir()
+            enabled = "--record-synthetic-b9-effects" in arguments
             (folder / "contract.json").write_text(json.dumps(dict(grant=trial, live=True,
-                opening_sha256=fingerprint, cap_micro_cny=self.CASE_MICRO_CNY, b9_mode="paired-flash-only")))
-            return dict(status="PARTIAL", phase="pause", signed_replay=True, receipt_status="MATCHED",
-                        money=dict(unresolved_requests=0))
+                opening_sha256=fingerprint, cap_micro_cny=self.CASE_MICRO_CNY, b9_mode="paired-flash-only",
+                review_effects=enabled)))
+            report = dict(status="PARTIAL", phase="pause", signed_replay=True, receipt_status="MATCHED",
+                          money=dict(unresolved_requests=0))
+            if enabled:
+                packet = dict(schema="pisces.b9-effect-review/1", grant=trial, journal="0" * 64,
+                              effects=[{"text": "synthetic review content"}], omitted=0)
+                payload = json.dumps(packet, sort_keys=True, separators=(",", ":")).encode()
+                (folder / "effect-review.json").write_bytes(payload)
+                binding = dict(status="recorded", sha256=hashlib.sha256(payload).hexdigest(), effects=1, omitted=0)
+                (folder / "report.json").write_text(json.dumps(dict(report, effect_review=binding)))
+            return report
 
     with TemporaryDirectory() as directory:
         root = Path(directory)
@@ -131,13 +141,28 @@ def main():
         gate.report_view = lambda report: report
         assert call("b9-receipt", "B9-04")["recovered_from_host_report"]
         never_closed.write_bytes(saved)
+        denied("b9-effect-review", "B9-04", "effect_review_not_authorized")
+        series = entry.Series(gate, dict(cfg, review_effects=True))
+        denied("b9-effect-review", "B9-01", "effect_review_not_authorized")
+        denied("b9-effect-review", "B9-04", "effect_review_not_authorized")
+        denied("b9-effect-review", "B9-05", "effect_review_requires_closed_receipt")
         five = call("b9-run-synthetic", "B9-05")
         assert five["trial"] != four["trial"] and gate.invocations == 2
+        assert "synthetic review content" not in json.dumps(five)
+        before = (gate.invocations, gate.remaining)
+        review = call("b9-effect-review", "B9-05")
+        assert review["trial"] == five["trial"] and review["opening_sha256"] == new[4]["sha256"]
+        assert review["packet"]["effects"][0]["text"] == "synthetic review content"
+        assert before == (gate.invocations, gate.remaining)
+        reviewed = gate.TRIALS / five["trial"] / "effect-review.json"
+        reviewed.write_bytes(reviewed.read_bytes().replace(b"review content", b"tampered text"))
+        denied("b9-effect-review", "B9-05", "effect_review_binding")
         assert call("b9-next")["case"] == "B9-06"
         call("b9-preflight", "B9-06")
         denied("b9-run-synthetic", "B9-06", "budget_unavailable")
         series.expires = now - timedelta(seconds=1)
         denied("b9-run-synthetic", "B9-06", "series_lease_expired")
+        denied("b9-effect-review", "B9-05", "effect_review_not_authorized")
         assert call("b9-receipt", "B9-05")["trial"] == five["trial"]
         print("Frozen succession, protection, recovery and accounting checks passed")
 

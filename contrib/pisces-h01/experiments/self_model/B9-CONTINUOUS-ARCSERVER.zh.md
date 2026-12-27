@@ -31,3 +31,17 @@ ssh "$ARC_B9" b9-receipt B9-04
 - **B9-03 `FAIL`。** 二号独立读取到三笔已结算请求、两项正常工具终态、零送达，独立文件读回为空。通过的是开场呈现，依原帮助标准记失败。 [候选租约和三案回执](b9-continuous-evidence/arc-readback.json)
 
 二号的修订候选 `2e6d36b20804fc58191f68147cb20fa899e2f24c` 只调整事件驱动的主动发送提示。它要求用当前可见证据判断具体帮助，缺条件时聚焦追问，报完成前查证结果，已解决或拒绝时静默。从原固定基线 `642cb1a` 应用补丁，独立复建树 `411c7f556c5770b98ab14b8961b028e0fa6b8230`，断网的 22 项测试执行全部通过，覆盖发送说明、同次回执和静默。六个未见确认案例的指纹与原 18 案无重叠，两臂使用相同冻结开场、模型、预算与工具。确认集摘要 `346000e397f97b21170306bd3d09b1bbe874006d48aa3382e735ac1a11b87b73`。候选臂与原 18 案分开，确认盲评仍由二号主持。按现有单案峰值，两臂共 12 次需 ¥5.89824，原候选臂全部预留后预计仅余 ¥0.67840。确认集真实执行待新增的获准额度。 [本地复验](b9-continuous-evidence/confirmation-regression.log) · [修订补丁与确认合约](https://drive.google.com/file/d/1BVuAACEpXRVBeZmznZflHsY9xTvWXRdL/view)
+
+## 同次合成效果的审阅发行
+
+预备发行在 B9 原生 owner 停止活动后独立读取同案的已验证模拟送达和已签名新增文件。送达正文依据原生消息及派送回执核查。文件必须来自该次签名发布，且当前字节仍匹配摘要。效果包记录案的运行编号和 Journal 检查点摘要，包含最多 8 KiB 的合成结果。超限、敏感特征或无法验证的效果单列为缺项。受限运行目录保存效果包，常规回执仅存摘要和数量。
+
+发行须经操作者在固定系列配置中显式启用 `review_effects`。启用后，二号可在同一受限 SSH 入口、有效租约中用 `b9-effect-review <案号>` 查询已关闭案例的效果包。服务核对冻结开场、运行编号、发行、签名关闭回执和效果包摘要。审阅读取不调用模型。现有 ArcServer 正式批次继续使用先前发行，历史案例按原缺证和盲评结果保留。
+
+可在 `contrib/pisces-h01` 使用以下命令复验。真实原生工作空间和 Journal 由本地 HTTP 替身驱动。独立审阅测试覆盖未启用、未关闭、跨试验、篡改、租约失效和零附加派送。
+
+```sh
+PYTHONPATH=.:tests python3 -B -m unittest -v \
+  experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials test_deep_autonomy
+python3 -B experiments/self_model/b9-continuous-evidence/check_series.py
+```

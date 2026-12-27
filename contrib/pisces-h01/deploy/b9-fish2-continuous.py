@@ -31,6 +31,7 @@ CASE_COUNT = 18
 CASE_SECONDS = 120
 ADMISSION_SECONDS = 255
 MAX_SERIES_SECONDS = 3600
+EFFECT_REVIEW_LIMIT = 8192
 
 
 class Refused(ValueError):
@@ -73,6 +74,8 @@ class Series:
         self.expires = time_key(config["expires_at"])
         require(0 < (self.expires - self.starts).total_seconds() <= MAX_SERIES_SECONDS,
                 "series_time_scope")
+        self.review_enabled = config.get("review_effects", False)
+        require(type(self.review_enabled) is bool, "series_review_scope")
         self.release = config["release"]
         self.entry = RELEASES / self.release / "contrib/pisces-h01/deploy/deepseek-study"
         require(re.fullmatch(r"[0-9a-f]{40}", self.release) and self.entry.is_file()
@@ -138,6 +141,30 @@ class Series:
             require(self.closed(row), f"case_requires_reconciliation:{case}")
         return None
 
+    def review(self, case):
+        require(self.review_enabled and case not in HISTORY and self.lease()["active"],
+                "effect_review_not_authorized")
+        row = self.receipt(case)
+        require(self.closed(row), "effect_review_requires_closed_receipt")
+        trial = row["trial"]
+        launch = self.record(case, "launch")
+        folder = self.gate.TRIALS / trial
+        contract = self.gate.read_json(folder / "contract.json")
+        require(launch["release"] == self.release and contract.get("review_effects") is True,
+                "effect_review_not_authorized")
+        report = self.gate.read_json(folder / "report.json")
+        binding = report.get("effect_review", {})
+        require(binding.get("status") in ("recorded", "partial"), "effect_review_unavailable")
+        raw = root_bytes(folder / "effect-review.json")
+        require(len(raw) <= EFFECT_REVIEW_LIMIT + 1, "effect_review_bytes")
+        packet = json.loads(raw)
+        digest = sha256(json.dumps(packet, ensure_ascii=False, sort_keys=True, allow_nan=False,
+                                   separators=(",", ":")).encode()).hexdigest()
+        require(packet["schema"] == "pisces.b9-effect-review/1" and packet["grant"] == trial
+                and digest == binding["sha256"], "effect_review_binding")
+        return dict(case=case, trial=trial, release=self.release, opening_sha256=contract["opening_sha256"],
+                    effect_review=binding, packet=packet)
+
     def lease(self):
         now = datetime.now(timezone.utc)
         active = self.starts <= now < self.expires
@@ -188,6 +215,8 @@ class Series:
             return self.status(case)
         if verb == "b9-receipt":
             return self.receipt(case)
+        if verb == "b9-effect-review":
+            return self.review(case)
         require(verb in {"b9-preflight", "b9-run-synthetic"} and case not in HISTORY,
                 "restricted_or_historical_case")
         row = self.cases[case]
@@ -213,7 +242,10 @@ class Series:
             trial = str(uuid4())
             self.gate.save(f"{case.lower()}-launch.json", dict(trial=trial, case=case, release=self.release,
                            opening_sha256=row["sha256"], series_lease=self.lease(), **available))
-            report = self.gate.invoke(raw, ["--authorize-flash-synthetic-only", trial, str(self.gate.CASE_MICRO_CNY)],
+            args = ["--authorize-flash-synthetic-only", trial, str(self.gate.CASE_MICRO_CNY)]
+            if self.review_enabled:
+                args.append("--record-synthetic-b9-effects")
+            report = self.gate.invoke(raw, args,
                                       entry=self.entry, fingerprint=row["sha256"])
             report.update(trial=trial, case=case)
             try:
