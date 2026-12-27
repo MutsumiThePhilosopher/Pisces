@@ -54,9 +54,10 @@ PILOT_OPENING = (
 )
 
 
-def policy(ident, until, seconds, cap, *, live, help_pilot=False, paired_b9=False):
+def policy(ident, until, seconds, cap, *, live, help_pilot=False, paired_b9=False, effort="max"):
     require(type(help_pilot) is bool, "pilot_mode")
     require(type(paired_b9) is bool and not (paired_b9 and help_pilot), "b9_mode")
+    require(effort == "max" or (paired_b9 and effort == "high"), "b9_effort_scope")
     allowed = (None, WINDOW) if live else (None, WINDOW, SMOKE)
     if help_pilot:
         allowed = (PILOT_SECONDS,)
@@ -73,7 +74,7 @@ def policy(ident, until, seconds, cap, *, live, help_pilot=False, paired_b9=Fals
     profile = replace(quote, limit=calls, cost_cap=cap)
     duration = MAX_LEASE - GRANT_MARGIN if seconds is None else seconds + GRANT_MARGIN
     return Grant(ident, until, duration * 1000, calls, "deepseek", (profile,),
-                 mode="active", receive=wire.OUTPUT, inactivity_ms=180_000, rounds=36,
+                 mode="active", effort=effort, receive=wire.OUTPUT, inactivity_ms=180_000, rounds=36,
                  paired_dm=paired_b9, event_dm=paired_b9, initiative_limit=int(paired_b9),
                  scheduling=Scheduling(exploration=not (help_pilot or paired_b9),
                                        listen_when_idle=True, projection_ms=60_000))
@@ -223,7 +224,7 @@ async def controller(native, control, *, live, paired_b9=False):
     seconds = launch["seconds"]
     help_pilot = launch["help_pilot"]
     require(grant == policy(grant.id, grant.until_ms, seconds, launch["cap"], live=live,
-                            help_pilot=help_pilot, paired_b9=paired_b9),
+                            help_pilot=help_pilot, paired_b9=paired_b9, effort=grant.effort),
             "autonomy_grant_shape")
     b9_case = None
     review_effects = launch.get("review_effects", False)
@@ -247,8 +248,9 @@ class Authority(deep_trial.Authority):
     def __init__(self, folder, ident, seconds, cap, *, live, help_pilot=False, b9=None):
         self.span = MAX_LEASE if seconds is None else seconds + LAUNCH_MARGIN + GRANT_MARGIN
         duration = self.span if seconds is not None else self.span - GRANT_MARGIN
-        grant = policy(ident, millis() + duration * 1000,
-                       seconds, cap, live=live, help_pilot=help_pilot, paired_b9=b9 is not None)
+        effort = b9.get("effort", "max") if b9 is not None else "max"
+        grant = policy(ident, millis() + duration * 1000, seconds, cap, live=live,
+                       help_pilot=help_pilot, paired_b9=b9 is not None, effort=effort)
         super().__init__(folder, grant, deep_trial.config("tools", live), live,
                          time.monotonic() + LAUNCH_MARGIN, seed=None)
         self.seconds, self.cap = seconds, cap
@@ -463,6 +465,8 @@ async def session(folder, ident, seconds, cap, *, live, help_pilot=False, b9=Non
     if b9:
         options["opening_sha256"] = b9["sha256"]
         options["b9_mode"] = "paired-flash-only"
+        if entry.grant.effort != "max":
+            options["b9_effort"] = entry.grant.effort
         if b9.get("review_effects"):
             options["review_effects"] = True
     deep_trial.store(folder / "contract.json", grant=ident, policy=entry.grant.fingerprint,
@@ -537,6 +541,7 @@ def enter(args):
     parser.add_argument("--minutes", type=int, choices=(120,))
     parser.add_argument("--synthetic-help-pilot", action="store_true")
     parser.add_argument("--paired-b9-flash-only", metavar="OPENING_SHA256")
+    parser.add_argument("--b9-effort", choices=("max", "high"))
     parser.add_argument("--record-synthetic-b9-effects", action="store_true")
     opts = parser.parse_args(args)
     if opts.synthetic_help_pilot and (opts.minutes or opts.offline_window):
@@ -545,6 +550,8 @@ def enter(args):
         parser.error("use --offline-window with --minutes")
     if opts.record_synthetic_b9_effects and not opts.paired_b9_flash_only:
         parser.error("effect review requires the standalone paired B9 window")
+    if opts.b9_effort and not opts.paired_b9_flash_only:
+        parser.error("B9 effort requires the standalone paired B9 window")
     seconds = PILOT_SECONDS if opts.synthetic_help_pilot else WINDOW if opts.minutes else None
     b9 = None
     if opts.paired_b9_flash_only:
@@ -553,7 +560,7 @@ def enter(args):
         raw = sys.stdin.buffer.read(b9_flash.OPENING_LIMIT + 1)
         b9_flash.opening(raw, opts.paired_b9_flash_only)
         b9 = dict(raw=raw.decode(), sha256=opts.paired_b9_flash_only,
-                  review_effects=opts.record_synthetic_b9_effects)
+                  review_effects=opts.record_synthetic_b9_effects, effort=opts.b9_effort or "max")
         seconds = b9_flash.CASE_SECONDS
     os.umask(0o077)
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))

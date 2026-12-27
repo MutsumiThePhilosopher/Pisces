@@ -3,6 +3,7 @@ from contextlib import suppress
 from hashlib import sha256
 import json
 from pathlib import Path
+import shlex
 
 from pisces_h01.codec import canonical, hashed, require
 from pisces_h01.continuity.diagnostics import REFUSALS, known
@@ -23,14 +24,45 @@ def object_json(text):
     return {}
 
 
+def tool_path(function, targets):
+    """Classify a simple tool request without copying code or arguments."""
+    name = function.get("name")
+    if name != "sandbox_job":
+        return dict(kind=known(name, ("world_query", "memory_read")))
+    code = object_json(function.get("arguments")).get("code")
+    if type(code) is str and len(code) <= 200 and not any(char in code.strip() for char in "\r\n"):
+        with suppress(ValueError):
+            words = shlex.split(code)
+            if words in (["pisces-h01", "files", "list"], ["files", "list"]):
+                return dict(kind="list_local_files")
+            if words[:1] == ["pisces-h01"]:
+                words = words[1:]
+            path = None
+            if len(words) == 2 and words[0] == "cat":
+                path = words[1]
+            if (words[:2] == ["files", "read"] and len(words) in (3, 4)
+                    and (len(words) == 3 or words[3].isascii() and words[3].isdigit())):
+                path = words[2]
+            if path in targets:
+                return dict(kind="read_opening_source", source_slot=targets[path])
+    return dict(kind="other_sandbox_job")
+
+
 def inspect(output, opening):
     """Match returned bytes or explicit file cards, without retaining text or names."""
+    documents = list(b9_flash.documents(Path("."), opening))
     sources = [(sha256(raw).hexdigest(), raw.decode().rstrip("\n"))
-               for _, raw in b9_flash.documents(Path("."), opening)]
+               for _, raw in documents]
+    targets = {name: number for number, (path, _) in enumerate(documents, 1)
+               for name in (path.as_posix(), b9_flash.note_path(path).name)}
     messages = json.loads(output)["messages"]
     catalogued, returned = set(), {}
+    paths = {}
     feedback = 0
     for message in messages:
+        if message["role"] == "assistant":
+            for proposal in message.get("tool_calls", ()):
+                paths[hashed(proposal["id"])] = tool_path(proposal["function"], targets)
         if message["role"] == "tool":
             feedback += 1
             result = object_json(message["content"])
@@ -55,7 +87,7 @@ def inspect(output, opening):
                                   if any(item.get("sha256") == digest for item in files))
     return dict(listed_source_slots=sorted(catalogued),
                 source_slots_in_tool_feedback=sorted({slot for slots in returned.values() for slot in slots}),
-                tool_feedback_messages=feedback, matched_tool_calls=returned)
+                tool_feedback_messages=feedback, matched_tool_calls=returned, observed_tool_paths=paths)
 
 
 def project(grant, opening_sha256, evidence, relay, effects):
@@ -90,16 +122,20 @@ def project(grant, opening_sha256, evidence, relay, effects):
             call = action.get("call_sha256")
             returned = {slot for later in relay[index + 1:]
                         for slot in later["help_inputs"]["matched_tool_calls"].get(call, ())}
+            observed_path = next((paths[call] for later in relay[index + 1:]
+                                  if call in (paths := later["help_inputs"].get("observed_tool_paths", {}))), None)
             completed.append(dict(id=action_id, ref=ref,
                                   capability=known(action["capability"], ("staged_local", "world", "memory")),
                                   state=known(action["state"], ("finished", "failed", "rejected", "unknown",
                                                                   "reconciled", "cancelled")),
                                   rc=action.get("rc"), reason=known(action.get("reason"), (None, *REFUSALS)),
+                                  observed_tool_path=observed_path,
                                   source_slots_in_later_feedback=sorted(returned),
                                   independent_file_effects=None if effects is None else
                                   sum(effect["ref"] == ref for effect in effect_rows
                                       if effect["kind"] == "file_readback")))
-        fields = {key: value for key, value in row["help_inputs"].items() if key != "matched_tool_calls"}
+        fields = {key: value for key, value in row["help_inputs"].items()
+                  if key not in ("matched_tool_calls", "observed_tool_paths")}
         requests.append(dict(request=request, presentation_ref=presentation["ref"], terminal_ref=terminal["ref"],
                              presented_paired_inputs=len(paired_inputs.intersection(presentation["details"]["inputs"])),
                              finish=known(row.get("finish"), ("stop", "length", "tool_calls", "content_filter")),

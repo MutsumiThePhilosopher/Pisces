@@ -156,7 +156,7 @@ class Authority:
         require(not self.unknown and len(self.rows)<self.grant.calls and self.left()>1,"cap")
         require(wire.verify(m,body,live=self.live)==self.profile and m["grant"]==self.grant.fingerprint
                 and m["options"]==dict(enabled=self.profile.mode=="tools",stream=self.profile.mode=="tools",
-                    max_tokens=wire.OUTPUT,effort="max"),"study_authority")
+                    max_tokens=wire.OUTPUT,effort=self.grant.effort),"study_authority")
         q=parse(body,wire.INPUT)
         items=q["messages"]
         held=self.profile.price(wire.INPUT,wire.OUTPUT)

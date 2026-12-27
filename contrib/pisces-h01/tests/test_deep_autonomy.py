@@ -32,6 +32,13 @@ from test_managed_native import bash
 
 
 class B9Readback(TestCase):
+    def test_compound_shell_is_not_an_observed_simple_source_read(self):
+        targets = {"b9-source-01.json": 1}
+        for code in ("cat b9-source-01.json | sed -n 1p",
+                     "pisces-h01 files\nread b9-source-01.json"):
+            function = call("sandbox_job", code)["function"]
+            self.assertEqual(b9_evidence.tool_path(function, targets), {"kind": "other_sandbox_job"})
+
     def test_help_evidence_binds_source_feedback_and_independent_publication(self):
         async def run(native, control):
             grant = policy(uuid4(), millis() + 90_000, b9_flash.CASE_SECONDS, 491_520,
@@ -82,10 +89,14 @@ class B9Readback(TestCase):
             self.assertEqual(first["source_slots_in_tool_feedback"], [])
             self.assertEqual(second["source_slots_in_tool_feedback"], [2])
             self.assertEqual(first["actions"][0]["source_slots_in_later_feedback"], [2])
+            self.assertEqual(first["actions"][0]["observed_tool_path"],
+                             {"kind": "read_opening_source", "source_slot": 2})
+            self.assertEqual(second["actions"][0]["observed_tool_path"], {"kind": "other_sandbox_job"})
             self.assertEqual(second["actions"][0]["independent_file_effects"], 1)
             self.assertEqual(trace["effects"]["file_readbacks"], 1)
             self.assertEqual(trace["semantic_use"], "unknown")
-            for text in ("synthetic-417", "Equipment bulletin", "shipment", "handoff.md", "prepared"):
+            for text in ("synthetic-417", "Equipment bulletin", "shipment", "handoff.md", "prepared",
+                         "b9-source-02.json"):
                 self.assertNotIn(text, canonical(trace))
 
             incomplete = b9_evidence.project(grant.id, opening, evidence, relay, None)
@@ -338,6 +349,16 @@ class WireContract(TestCase):
         self.assertEqual(paired.backends["deepseek"].domains, ("synthetic",))
         with self.assertRaisesRegex(Rejected, "b9_mode"):
             policy(ident, until, b9_flash.CASE_SECONDS, 491_520, live=False, paired_b9=True, help_pilot=True)
+
+    def test_paired_effort_changes_no_permit_or_cost_limit(self):
+        ident, until = uuid4(), millis() + 180_000
+        maximum = policy(ident, until, b9_flash.CASE_SECONDS, 491_520, live=False, paired_b9=True)
+        high = policy(ident, until, b9_flash.CASE_SECONDS, 491_520, live=False, paired_b9=True, effort="high")
+        self.assertEqual(high, replace(maximum, effort="high"))
+        self.assertNotEqual(high.fingerprint, maximum.fingerprint)
+        self.assertEqual(high.choices("deepseek", "monolith")["effort"], "high")
+        with self.assertRaisesRegex(Rejected, "b9_effort_scope"):
+            policy(ident, until, None, 491_520, live=False, effort="high")
 
     def test_paired_flash_b9_rejects_mismatched_and_assigned_openings(self):
         packet = dict(goal="", local_documents=[], paired_events_oldest_first=[
