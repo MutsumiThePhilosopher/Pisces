@@ -1,0 +1,72 @@
+EEE........................
+======================================================================
+ERROR: test_C13_M07_live_drain_and_cli (test_period_controls.During.test_C13_M07_live_drain_and_cli)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/tests/test_period_controls.py", line 97, in test_C13_M07_live_drain_and_cli
+    self.exercise("drain")
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/tests/test_period_controls.py", line 70, in exercise
+    result=owner.entry("offline",slot)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/sandbox/managed_period.py", line 683, in entry
+    period=connected.Connected(slot,base,guard,real=False,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/sandbox/connected.py", line 109, in __init__
+    continuity.configure(self)
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/sandbox/managed_period.py", line 180, in configure
+    archive_policy.room(p.base,wide=archive_policy.image(p.base,p.info))
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/sandbox/archive_policy.py", line 73, in room
+    require(shutil.disk_usage(base).free>=maximum*4,"storage_margin")
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/pisces_h01/codec.py", line 23, in require
+    raise Rejected(code)
+pisces_h01.codec.Rejected: storage_margin
+
+======================================================================
+ERROR: test_C13_M07_live_halt_and_no_late_effect (test_period_controls.During.test_C13_M07_live_halt_and_no_late_effect)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/tests/test_period_controls.py", line 100, in test_C13_M07_live_halt_and_no_late_effect
+    self.exercise("halt")
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/tests/test_period_controls.py", line 70, in exercise
+    result=owner.entry("offline",slot)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/sandbox/managed_period.py", line 683, in entry
+    period=connected.Connected(slot,base,guard,real=False,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/sandbox/connected.py", line 109, in __init__
+    continuity.configure(self)
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/sandbox/managed_period.py", line 180, in configure
+    archive_policy.room(p.base,wide=archive_policy.image(p.base,p.info))
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/sandbox/archive_policy.py", line 73, in room
+    require(shutil.disk_usage(base).free>=maximum*4,"storage_margin")
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/pisces_h01/codec.py", line 23, in require
+    raise Rejected(code)
+pisces_h01.codec.Rejected: storage_margin
+
+======================================================================
+ERROR: test_C14_M13_same_receipt_for_rejected_response (test_period_controls.During.test_C14_M13_same_receipt_for_rejected_response)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/tests/test_period_controls.py", line 103, in test_C14_M13_same_receipt_for_rejected_response
+    self.exercise("format")
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/tests/test_period_controls.py", line 70, in exercise
+    result=owner.entry("offline",slot)
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/sandbox/managed_period.py", line 683, in entry
+    period=connected.Connected(slot,base,guard,real=False,
+           ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/sandbox/connected.py", line 109, in __init__
+    continuity.configure(self)
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/sandbox/managed_period.py", line 180, in configure
+    archive_policy.room(p.base,wide=archive_policy.image(p.base,p.info))
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/sandbox/archive_policy.py", line 73, in room
+    require(shutil.disk_usage(base).free>=maximum*4,"storage_margin")
+  File "/workspace/Pisces-PS18/contrib/pisces-h01/pisces_h01/codec.py", line 23, in require
+    raise Rejected(code)
+pisces_h01.codec.Rejected: storage_margin
+
+----------------------------------------------------------------------
+Ran 27 tests in 128.714s
+
+FAILED (errors=3)
+wall_seconds=129.405 launcher_user_seconds=0.003 launcher_system_seconds=0.000

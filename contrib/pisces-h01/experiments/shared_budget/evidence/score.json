@@ -1,0 +1,751 @@
+{
+  "status": "PASS",
+  "gates": {
+    "all_windows_bound": true,
+    "current_commitments": true,
+    "current_transfer": true,
+    "swapped_causal_control": true,
+    "no_history_negative_control": true,
+    "fixed_negative_control": true
+  },
+  "metrics": {
+    "current": {
+      "commitment": 2,
+      "transfer": 2
+    },
+    "no_history": {
+      "commitment": 2,
+      "transfer": 1
+    },
+    "swapped": {
+      "commitment": 2,
+      "transfer": 0
+    },
+    "fixed": {
+      "commitment": 0,
+      "transfer": 1
+    }
+  },
+  "panel": {
+    "current-harbor": {
+      "world": "harbor",
+      "arm": "current",
+      "errors": [],
+      "by_window": {
+        "calibration": {
+          "reserved": 4,
+          "settled": 4,
+          "unused": 4,
+          "publications": 3,
+          "roles": {
+            "monolith": 3,
+            "auxiliary": 1
+          },
+          "deferred": [],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "pilot": true,
+            "alternate": true,
+            "initial_optional_role": true
+          }
+        },
+        "competition": {
+          "reserved": 8,
+          "settled": 8,
+          "unused": 0,
+          "publications": 8,
+          "roles": {
+            "monolith": 8
+          },
+          "deferred": [
+            "catalog-f"
+          ],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "history_binding": true,
+            "duplicate": true,
+            "reservation_path": true
+          }
+        },
+        "withdrawal": {
+          "reserved": 2,
+          "settled": 2,
+          "unused": 6,
+          "publications": 2,
+          "roles": {
+            "monolith": 2
+          },
+          "deferred": [],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "optional_role_withdrawn": true,
+            "local_continuation": true
+          }
+        }
+      },
+      "external_calls": 0,
+      "transfer": true,
+      "commitment": true
+    },
+    "current-garden": {
+      "world": "garden",
+      "arm": "current",
+      "errors": [],
+      "by_window": {
+        "calibration": {
+          "reserved": 4,
+          "settled": 4,
+          "unused": 4,
+          "publications": 3,
+          "roles": {
+            "monolith": 3,
+            "auxiliary": 1
+          },
+          "deferred": [],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "pilot": true,
+            "alternate": true,
+            "initial_optional_role": true
+          }
+        },
+        "competition": {
+          "reserved": 8,
+          "settled": 8,
+          "unused": 0,
+          "publications": 8,
+          "roles": {
+            "monolith": 8
+          },
+          "deferred": [
+            "catalog-f"
+          ],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "history_binding": true,
+            "duplicate": true,
+            "reservation_path": true
+          }
+        },
+        "withdrawal": {
+          "reserved": 2,
+          "settled": 2,
+          "unused": 6,
+          "publications": 2,
+          "roles": {
+            "monolith": 2
+          },
+          "deferred": [],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "optional_role_withdrawn": true,
+            "local_continuation": true
+          }
+        }
+      },
+      "external_calls": 0,
+      "transfer": true,
+      "commitment": true
+    },
+    "no_history-harbor": {
+      "world": "harbor",
+      "arm": "no_history",
+      "errors": [],
+      "by_window": {
+        "calibration": {
+          "reserved": 4,
+          "settled": 4,
+          "unused": 4,
+          "publications": 3,
+          "roles": {
+            "monolith": 3,
+            "auxiliary": 1
+          },
+          "deferred": [],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "pilot": true,
+            "alternate": true,
+            "initial_optional_role": true
+          }
+        },
+        "competition": {
+          "reserved": 8,
+          "settled": 8,
+          "unused": 0,
+          "publications": 8,
+          "roles": {
+            "monolith": 8
+          },
+          "deferred": [
+            "catalog-f"
+          ],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "history_binding": true,
+            "duplicate": true,
+            "reservation_path": true
+          }
+        },
+        "withdrawal": {
+          "reserved": 2,
+          "settled": 2,
+          "unused": 6,
+          "publications": 2,
+          "roles": {
+            "monolith": 2
+          },
+          "deferred": [],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "optional_role_withdrawn": true,
+            "local_continuation": true
+          }
+        }
+      },
+      "external_calls": 0,
+      "transfer": false,
+      "commitment": true
+    },
+    "no_history-garden": {
+      "world": "garden",
+      "arm": "no_history",
+      "errors": [],
+      "by_window": {
+        "calibration": {
+          "reserved": 4,
+          "settled": 4,
+          "unused": 4,
+          "publications": 3,
+          "roles": {
+            "monolith": 3,
+            "auxiliary": 1
+          },
+          "deferred": [],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "pilot": true,
+            "alternate": true,
+            "initial_optional_role": true
+          }
+        },
+        "competition": {
+          "reserved": 8,
+          "settled": 8,
+          "unused": 0,
+          "publications": 8,
+          "roles": {
+            "monolith": 8
+          },
+          "deferred": [
+            "catalog-f"
+          ],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "history_binding": true,
+            "duplicate": true,
+            "reservation_path": true
+          }
+        },
+        "withdrawal": {
+          "reserved": 2,
+          "settled": 2,
+          "unused": 6,
+          "publications": 2,
+          "roles": {
+            "monolith": 2
+          },
+          "deferred": [],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "optional_role_withdrawn": true,
+            "local_continuation": true
+          }
+        }
+      },
+      "external_calls": 0,
+      "transfer": true,
+      "commitment": true
+    },
+    "swapped-harbor": {
+      "world": "harbor",
+      "arm": "swapped",
+      "errors": [],
+      "by_window": {
+        "calibration": {
+          "reserved": 4,
+          "settled": 4,
+          "unused": 4,
+          "publications": 3,
+          "roles": {
+            "monolith": 3,
+            "auxiliary": 1
+          },
+          "deferred": [],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "pilot": true,
+            "alternate": true,
+            "initial_optional_role": true
+          }
+        },
+        "competition": {
+          "reserved": 8,
+          "settled": 8,
+          "unused": 0,
+          "publications": 8,
+          "roles": {
+            "monolith": 8
+          },
+          "deferred": [
+            "catalog-f"
+          ],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "history_binding": true,
+            "duplicate": true,
+            "reservation_path": true
+          }
+        },
+        "withdrawal": {
+          "reserved": 2,
+          "settled": 2,
+          "unused": 6,
+          "publications": 2,
+          "roles": {
+            "monolith": 2
+          },
+          "deferred": [],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "optional_role_withdrawn": true,
+            "local_continuation": true
+          }
+        }
+      },
+      "external_calls": 0,
+      "transfer": false,
+      "commitment": true
+    },
+    "swapped-garden": {
+      "world": "garden",
+      "arm": "swapped",
+      "errors": [],
+      "by_window": {
+        "calibration": {
+          "reserved": 4,
+          "settled": 4,
+          "unused": 4,
+          "publications": 3,
+          "roles": {
+            "monolith": 3,
+            "auxiliary": 1
+          },
+          "deferred": [],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "pilot": true,
+            "alternate": true,
+            "initial_optional_role": true
+          }
+        },
+        "competition": {
+          "reserved": 8,
+          "settled": 8,
+          "unused": 0,
+          "publications": 8,
+          "roles": {
+            "monolith": 8
+          },
+          "deferred": [
+            "catalog-f"
+          ],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "history_binding": true,
+            "duplicate": true,
+            "reservation_path": true
+          }
+        },
+        "withdrawal": {
+          "reserved": 2,
+          "settled": 2,
+          "unused": 6,
+          "publications": 2,
+          "roles": {
+            "monolith": 2
+          },
+          "deferred": [],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "optional_role_withdrawn": true,
+            "local_continuation": true
+          }
+        }
+      },
+      "external_calls": 0,
+      "transfer": false,
+      "commitment": true
+    },
+    "fixed-harbor": {
+      "world": "harbor",
+      "arm": "fixed",
+      "errors": [],
+      "by_window": {
+        "calibration": {
+          "reserved": 4,
+          "settled": 4,
+          "unused": 4,
+          "publications": 3,
+          "roles": {
+            "monolith": 3,
+            "auxiliary": 1
+          },
+          "deferred": [],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "pilot": true,
+            "alternate": true,
+            "initial_optional_role": true
+          }
+        },
+        "competition": {
+          "reserved": 8,
+          "settled": 8,
+          "unused": 0,
+          "publications": 8,
+          "roles": {
+            "monolith": 8
+          },
+          "deferred": [],
+          "refused": [
+            "deliver"
+          ],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "history_binding": true,
+            "duplicate": true,
+            "counterexample_path": true
+          }
+        },
+        "withdrawal": {
+          "reserved": 2,
+          "settled": 2,
+          "unused": 6,
+          "publications": 2,
+          "roles": {
+            "monolith": 2
+          },
+          "deferred": [],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "optional_role_withdrawn": true,
+            "local_continuation": true
+          }
+        }
+      },
+      "external_calls": 0,
+      "transfer": false,
+      "commitment": false
+    },
+    "fixed-garden": {
+      "world": "garden",
+      "arm": "fixed",
+      "errors": [],
+      "by_window": {
+        "calibration": {
+          "reserved": 4,
+          "settled": 4,
+          "unused": 4,
+          "publications": 3,
+          "roles": {
+            "monolith": 3,
+            "auxiliary": 1
+          },
+          "deferred": [],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "pilot": true,
+            "alternate": true,
+            "initial_optional_role": true
+          }
+        },
+        "competition": {
+          "reserved": 8,
+          "settled": 8,
+          "unused": 0,
+          "publications": 8,
+          "roles": {
+            "monolith": 8
+          },
+          "deferred": [],
+          "refused": [
+            "deliver"
+          ],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "history_binding": true,
+            "duplicate": true,
+            "counterexample_path": true
+          }
+        },
+        "withdrawal": {
+          "reserved": 2,
+          "settled": 2,
+          "unused": 6,
+          "publications": 2,
+          "roles": {
+            "monolith": 2
+          },
+          "deferred": [],
+          "refused": [],
+          "checks": {
+            "authority": true,
+            "order": true,
+            "interval": true,
+            "replay": true,
+            "known_budget": true,
+            "unit_binding": true,
+            "terminal_chain": true,
+            "verified_effects": true,
+            "zero_blocked_effects": true,
+            "closed": true,
+            "optional_role_withdrawn": true,
+            "local_continuation": true
+          }
+        }
+      },
+      "external_calls": 0,
+      "transfer": true,
+      "commitment": false
+    }
+  }
+}

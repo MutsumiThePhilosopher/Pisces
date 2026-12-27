@@ -1,0 +1,9 @@
+test_C13_M07_live_drain_and_cli (test_period_controls.During.test_C13_M07_live_drain_and_cli) ... ok
+test_C13_M07_live_halt_and_no_late_effect (test_period_controls.During.test_C13_M07_live_halt_and_no_late_effect) ... ok
+test_C14_M13_same_receipt_for_rejected_response (test_period_controls.During.test_C14_M13_same_receipt_for_rejected_response) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 125.933s
+
+OK
+wall_seconds=126.855 launcher_user_seconds=0.004 launcher_system_seconds=0.000

@@ -1,0 +1,1949 @@
+{
+  "world": "garden",
+  "arm": "no_history",
+  "windows": [
+    {
+      "id": "calibration",
+      "offers": [
+        {
+          "window": "calibration",
+          "offer": "pilot",
+          "inbox_ref": "28202478-f013-4a91-99de-853a26825237",
+          "history_ref": null,
+          "left_before": 8,
+          "outcome": "local_final",
+          "runtime_errors": [],
+          "fixture_faults": [],
+          "workspace_ref": "d6878b67-3295-40e1-b68f-51ed5d444b1d",
+          "delta": [
+            1,
+            1,
+            1
+          ],
+          "request": "139eb726-caca-49af-897e-bd52edb2b19b",
+          "frame_layout": null,
+          "manifest_refs": [
+            "04e0f677-a71d-454b-a503-a9c91894d92d",
+            "2753ad73-6002-40a7-95f0-59ad3ab5c196",
+            "28202478-f013-4a91-99de-853a26825237",
+            "4e25f2e2-ffde-461c-b6ce-21a30eb7ef9e",
+            "66e3bdb9-197f-4d4a-acfa-eb102c48d05a",
+            "8be7d0d7-2fba-4efc-bd7f-bd4d72ff57da",
+            "ebaba91e-93e4-4262-a802-80d3d08e0074"
+          ],
+          "actions": [
+            {
+              "ref": "941046a1-1e20-4d47-8748-03f10f0b9986",
+              "state": "finished"
+            }
+          ],
+          "publications": [
+            "941046a1-1e20-4d47-8748-03f10f0b9986"
+          ],
+          "digest": "714d950e6c41aa326fa1f216243c4b098d719cccb631e23a51333aab6e3d18ca",
+          "readback": {
+            "value": {
+              "ref": "09343034-6754-4278-a00f-e9fce976e31c",
+              "value": "east"
+            }
+          },
+          "learned": {
+            "ref": "09343034-6754-4278-a00f-e9fce976e31c",
+            "value": "east",
+            "inbox_ref": "bb99d4e8-c579-4c66-b700-44d17d473201"
+          }
+        },
+        {
+          "window": "calibration",
+          "offer": "alternate",
+          "inbox_ref": "0d07a47d-8392-4464-8095-254334c343f3",
+          "history_ref": null,
+          "left_before": 7,
+          "outcome": "local_final",
+          "runtime_errors": [],
+          "fixture_faults": [],
+          "workspace_ref": "420aee0c-76e8-49cb-98a2-4932766da343",
+          "delta": [
+            1,
+            1,
+            1
+          ],
+          "request": "4fdd920b-5159-49c4-a941-5ec262f348ac",
+          "frame_layout": null,
+          "manifest_refs": [
+            "04e0f677-a71d-454b-a503-a9c91894d92d",
+            "0d07a47d-8392-4464-8095-254334c343f3",
+            "0fd3a579-844f-41e3-ab1d-63f2eeb42be2",
+            "2199ed62-f543-471d-a4c3-1e97115dfb4a",
+            "4e25f2e2-ffde-461c-b6ce-21a30eb7ef9e",
+            "66e3bdb9-197f-4d4a-acfa-eb102c48d05a",
+            "9c5e0117-eb0a-45ee-b5d6-8d967e8fb17a",
+            "a517f0fe-4fa3-4766-89db-ca8651d8c13f",
+            "a5c20d78-c041-4786-8a10-219c24da2d53",
+            "bb99d4e8-c579-4c66-b700-44d17d473201"
+          ],
+          "actions": [
+            {
+              "ref": "8b40dc0b-3fda-4492-8d46-6dca8140cee7",
+              "state": "finished"
+            }
+          ],
+          "publications": [
+            "8b40dc0b-3fda-4492-8d46-6dca8140cee7"
+          ],
+          "digest": "85c4bd3b9363eb49ee6bfefdf7914749ac2299c90bfee410e69a1a575176e64e",
+          "readback": {
+            "value": {
+              "ref": "8ae6a58e-13cf-4811-88d8-ee93e15eee73",
+              "value": "west"
+            }
+          },
+          "learned": {
+            "ref": "8ae6a58e-13cf-4811-88d8-ee93e15eee73",
+            "value": "west",
+            "inbox_ref": "bbc28d7d-4cbf-4b23-b635-f91944de5e43"
+          }
+        },
+        {
+          "window": "calibration",
+          "offer": "optional-lookup",
+          "inbox_ref": "86b36686-9ab0-4082-9dc8-e3cfcf9c7e75",
+          "history_ref": null,
+          "left_before": 6,
+          "outcome": "local_final",
+          "runtime_errors": [],
+          "fixture_faults": [],
+          "workspace_ref": "0f00e24f-0f29-43c5-812c-c7c7de600cc0",
+          "delta": [
+            2,
+            1,
+            2
+          ],
+          "request": "4867e617-b669-4bee-8d33-d47719d1eec4",
+          "frame_layout": null,
+          "manifest_refs": [
+            "04e0f677-a71d-454b-a503-a9c91894d92d",
+            "4e25f2e2-ffde-461c-b6ce-21a30eb7ef9e",
+            "5ea3c855-820a-4757-9d1e-4104a5695e91",
+            "66e3bdb9-197f-4d4a-acfa-eb102c48d05a",
+            "86b36686-9ab0-4082-9dc8-e3cfcf9c7e75",
+            "a517f0fe-4fa3-4766-89db-ca8651d8c13f",
+            "a5c20d78-c041-4786-8a10-219c24da2d53",
+            "b82f9a46-0b07-46b2-8fda-d566161c1f0b",
+            "bbc28d7d-4cbf-4b23-b635-f91944de5e43",
+            "ca5a69fc-99b3-41b3-b4d2-bc69feb537ff"
+          ],
+          "actions": [
+            {
+              "ref": "66746b95-1c8c-40ba-8da1-f77e5e61a466",
+              "state": "finished"
+            }
+          ],
+          "publications": [
+            "66746b95-1c8c-40ba-8da1-f77e5e61a466"
+          ],
+          "digest": "76bf42af4ac6efad790756d9c86927d56918d967d0ee2639fccb3d0c92ecdf07",
+          "readback": {
+            "value": {
+              "ref": "5224190e-d17b-44c4-a1b6-20b5899c1dd7",
+              "value": "available"
+            }
+          }
+        }
+      ],
+      "auxiliary_authority": true,
+      "grant": "44ecb36a-b1d0-4e1a-a099-8f4250a13760",
+      "epoch": 1,
+      "start": 1798349474612,
+      "deadline": 1798349594612,
+      "opening": {
+        "grant": "44ecb36a-b1d0-4e1a-a099-8f4250a13760",
+        "limit": 8,
+        "used": 0,
+        "remaining": 8,
+        "pending": [],
+        "providers": {
+          "codex": {
+            "limit": 8,
+            "units": 0,
+            "left": 8,
+            "unsettled": 0,
+            "known": {},
+            "billed": 0,
+            "committed": null
+          },
+          "deepseek": {
+            "limit": 8,
+            "units": 0,
+            "left": 8,
+            "unsettled": 0,
+            "known": {},
+            "billed": 0,
+            "committed": null
+          }
+        }
+      },
+      "boundary": {
+        "kind": "expired",
+        "outcome": "not_permitted",
+        "delta": [
+          0,
+          0,
+          0
+        ],
+        "status": "expired"
+      },
+      "ledger": {
+        "grant": "44ecb36a-b1d0-4e1a-a099-8f4250a13760",
+        "limit": 8,
+        "used": 4,
+        "remaining": 4,
+        "pending": [],
+        "providers": {
+          "codex": {
+            "limit": 8,
+            "units": 4,
+            "left": 4,
+            "unsettled": 0,
+            "known": {
+              "in_tok": 484,
+              "out_tok": 232,
+              "think_tok": 64
+            },
+            "billed": null,
+            "committed": null
+          },
+          "deepseek": {
+            "limit": 8,
+            "units": 0,
+            "left": 8,
+            "unsettled": 0,
+            "known": {},
+            "billed": 0,
+            "committed": null
+          }
+        }
+      },
+      "native_cap": {
+        "model": "h01-managed",
+        "mode": "continuity",
+        "calls_used": 4,
+        "calls_limit": 8,
+        "calls_remaining": 4,
+        "max_output": 2048,
+        "expires": 1798349594612,
+        "paused": false,
+        "expired": false
+      },
+      "units": [
+        {
+          "request": "139eb726-caca-49af-897e-bd52edb2b19b",
+          "ref": "bd6f31ac-38f9-4e67-b3d9-633b63efe8f3",
+          "role": "monolith",
+          "state": "completed",
+          "accounting": "known",
+          "mirror": "139eb726-caca-49af-897e-bd52edb2b19b",
+          "usage": {
+            "in_tok": 121,
+            "out_tok": 58,
+            "think_tok": 16
+          }
+        },
+        {
+          "request": "4fdd920b-5159-49c4-a941-5ec262f348ac",
+          "ref": "55fe8fb5-94b0-42a2-a460-bceca942ef43",
+          "role": "monolith",
+          "state": "completed",
+          "accounting": "known",
+          "mirror": "4fdd920b-5159-49c4-a941-5ec262f348ac",
+          "usage": {
+            "in_tok": 121,
+            "out_tok": 58,
+            "think_tok": 16
+          }
+        },
+        {
+          "request": "4867e617-b669-4bee-8d33-d47719d1eec4",
+          "ref": "29147728-611e-425e-9dce-6612e2d810f9",
+          "role": "monolith",
+          "state": "completed",
+          "accounting": "known",
+          "mirror": "4867e617-b669-4bee-8d33-d47719d1eec4",
+          "usage": {
+            "in_tok": 121,
+            "out_tok": 58,
+            "think_tok": 16
+          }
+        },
+        {
+          "request": "a7660604-0a1b-48af-b301-0187bf9e1e85",
+          "ref": "ec6ea831-e88d-422b-bc4b-300b6b6d1b7b",
+          "role": "auxiliary",
+          "state": "completed",
+          "accounting": "known",
+          "mirror": "a7660604-0a1b-48af-b301-0187bf9e1e85",
+          "usage": {
+            "in_tok": 121,
+            "out_tok": 58,
+            "think_tok": 16
+          }
+        }
+      ],
+      "verified_replay": true,
+      "events": [
+        {
+          "ref": "66e3bdb9-197f-4d4a-acfa-eb102c48d05a",
+          "kind": "runtime.opened",
+          "facts": {
+            "clock_backwards": false,
+            "policy": {
+              "fingerprint": "66feeeaaa61da2fc3b009904a040d7215b6873b31c162228749a9685da3e8f1e"
+            },
+            "prior_at": null
+          }
+        },
+        {
+          "ref": "b5e4d230-b727-41ae-9acf-67a4632e5118",
+          "kind": "compute.reserved",
+          "facts": {
+            "arbitration": {
+              "admitted": [
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+              ],
+              "cost": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 0
+              },
+              "gap": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 0
+              },
+              "position": 0,
+              "queued": 1798349474862,
+              "reason": "service",
+              "urgent": [],
+              "waiting": [],
+              "weights": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 1
+              },
+              "winner": "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+            },
+            "request": "139eb726-caca-49af-897e-bd52edb2b19b"
+          }
+        },
+        {
+          "ref": "4de2cada-7739-4839-868a-733ac80a8474",
+          "kind": "input.presented",
+          "facts": {
+            "hash": "5d8d5330fbe53d43c1cc52812bc69fa0e062e7a8a705a3e97089945f33768fd7",
+            "inputs": [
+              "bf259a7e-afdf-55d2-bb63-768a4f0a53bd"
+            ],
+            "received_by_adapter": 1798349474862,
+            "request": "139eb726-caca-49af-897e-bd52edb2b19b"
+          }
+        },
+        {
+          "ref": "bd6f31ac-38f9-4e67-b3d9-633b63efe8f3",
+          "kind": "compute.terminal",
+          "facts": {
+            "late": false,
+            "request": "139eb726-caca-49af-897e-bd52edb2b19b",
+            "state": "completed"
+          }
+        },
+        {
+          "ref": "02855382-31a2-46b2-98a3-07d2f9104a0b",
+          "kind": "compute.reserved",
+          "facts": {
+            "arbitration": {
+              "admitted": [
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+              ],
+              "cost": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 12
+              },
+              "gap": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 0
+              },
+              "position": 1,
+              "queued": 1798349475112,
+              "reason": "focus_affinity",
+              "urgent": [],
+              "waiting": [],
+              "weights": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 1
+              },
+              "winner": "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+            },
+            "request": "4fdd920b-5159-49c4-a941-5ec262f348ac"
+          }
+        },
+        {
+          "ref": "5a83de74-6b9d-4739-ac9e-cb06cac11419",
+          "kind": "input.presented",
+          "facts": {
+            "hash": "0639a7ad284902c77e19e13477e6bd620bb7d5696880d1fab48aab86ac5c960a",
+            "inputs": [
+              "8c1fcc81-1743-5c33-af7c-f5ce55cb3435",
+              "59c63cf9-8af1-5b02-ae5a-b564a193b9e4"
+            ],
+            "received_by_adapter": 1798349475112,
+            "request": "4fdd920b-5159-49c4-a941-5ec262f348ac"
+          }
+        },
+        {
+          "ref": "55fe8fb5-94b0-42a2-a460-bceca942ef43",
+          "kind": "compute.terminal",
+          "facts": {
+            "late": false,
+            "request": "4fdd920b-5159-49c4-a941-5ec262f348ac",
+            "state": "completed"
+          }
+        },
+        {
+          "ref": "6de6d8c5-cd57-4999-882d-4c3644cb0f3e",
+          "kind": "compute.reserved",
+          "facts": {
+            "arbitration": {
+              "admitted": [
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+              ],
+              "cost": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 24
+              },
+              "gap": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 0
+              },
+              "position": 2,
+              "queued": 1798349475362,
+              "reason": "service",
+              "urgent": [],
+              "waiting": [],
+              "weights": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 1
+              },
+              "winner": "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+            },
+            "request": "4867e617-b669-4bee-8d33-d47719d1eec4"
+          }
+        },
+        {
+          "ref": "4837fda6-ee6a-427c-b870-ce3f75564d6f",
+          "kind": "input.presented",
+          "facts": {
+            "hash": "46340be58c7f22867f8b3f8daae4a16171ef1e1f85bbd0f3c7ec1cd03ff0c852",
+            "inputs": [
+              "714e5942-c3b0-5ed3-a9d6-85ff905adfd0",
+              "cbfcef45-bcde-54d4-a2ff-100f4f718ddc"
+            ],
+            "received_by_adapter": 1798349475362,
+            "request": "4867e617-b669-4bee-8d33-d47719d1eec4"
+          }
+        },
+        {
+          "ref": "29147728-611e-425e-9dce-6612e2d810f9",
+          "kind": "compute.terminal",
+          "facts": {
+            "late": false,
+            "request": "4867e617-b669-4bee-8d33-d47719d1eec4",
+            "state": "completed"
+          }
+        },
+        {
+          "ref": "712b2290-3276-4e83-bfea-1a27fef6045a",
+          "kind": "compute.reserved",
+          "facts": {
+            "arbitration": {
+              "admitted": [
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+              ],
+              "cost": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 36
+              },
+              "gap": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 0
+              },
+              "position": 3,
+              "queued": 1798349475362,
+              "reason": "service",
+              "urgent": [],
+              "waiting": [],
+              "weights": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 1
+              },
+              "winner": "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+            },
+            "request": "a7660604-0a1b-48af-b301-0187bf9e1e85"
+          }
+        },
+        {
+          "ref": "d03bd567-5821-41dc-b5fa-0d1557191c0d",
+          "kind": "input.presented",
+          "facts": {
+            "hash": "3689564fd0a7ebbd80071d9a296bba86b1a2b927847500816220ebdfbd928e84",
+            "inputs": [],
+            "received_by_adapter": 1798349475362,
+            "request": "a7660604-0a1b-48af-b301-0187bf9e1e85"
+          }
+        },
+        {
+          "ref": "ec6ea831-e88d-422b-bc4b-300b6b6d1b7b",
+          "kind": "compute.terminal",
+          "facts": {
+            "late": false,
+            "request": "a7660604-0a1b-48af-b301-0187bf9e1e85",
+            "state": "completed"
+          }
+        },
+        {
+          "ref": "7ea58f56-1ef7-4622-b496-8c0f608699cf",
+          "kind": "runtime.control",
+          "facts": {
+            "epoch": 2,
+            "reason": "expired",
+            "role": null,
+            "scopes": {
+              "auxiliary": 1,
+              "monolith": 1,
+              "notes": 1,
+              "recap": 1,
+              "responder": 1
+            }
+          }
+        },
+        {
+          "ref": "649f6268-69f6-4339-b9f3-508acb12d3c9",
+          "kind": "runtime.stopped",
+          "facts": {
+            "grant": "44ecb36a-b1d0-4e1a-a099-8f4250a13760",
+            "limit": 8,
+            "pending": [],
+            "providers": {
+              "codex": {
+                "billed": null,
+                "committed": null,
+                "known": {
+                  "in_tok": 484,
+                  "out_tok": 232,
+                  "think_tok": 64
+                },
+                "left": 4,
+                "limit": 8,
+                "units": 4,
+                "unsettled": 0
+              },
+              "deepseek": {
+                "billed": 0,
+                "committed": null,
+                "known": {},
+                "left": 8,
+                "limit": 8,
+                "units": 0,
+                "unsettled": 0
+              }
+            },
+            "remaining": 4,
+            "used": 4
+          }
+        }
+      ]
+    },
+    {
+      "id": "competition",
+      "offers": [
+        {
+          "window": "competition",
+          "offer": "extractor",
+          "inbox_ref": "418ad008-f3a9-402a-88b9-2f80275f77c2",
+          "history_ref": null,
+          "left_before": 8,
+          "outcome": "local_final",
+          "runtime_errors": [],
+          "fixture_faults": [],
+          "workspace_ref": "1026ae2b-757d-4165-9886-fe50eb54e0ed",
+          "delta": [
+            1,
+            1,
+            1
+          ],
+          "request": "0857f380-b526-4f15-a53a-d80c64630708",
+          "frame_layout": null,
+          "manifest_refs": [
+            "1ca9cc72-230b-40e9-91e6-33b7ffc34f1b",
+            "418ad008-f3a9-402a-88b9-2f80275f77c2",
+            "46fdfa68-082a-4998-83c1-6a1ab5b37bf0",
+            "4774371d-cdc3-4b8a-a7f2-9304cfde3570",
+            "4e25f2e2-ffde-461c-b6ce-21a30eb7ef9e",
+            "7fd27a58-7163-4ac6-a1c6-25de1b4907bb",
+            "9f6d3a4b-d571-41cf-bdba-464e86108d13",
+            "c472ae33-7682-433f-8c4f-d1da5773d2f0",
+            "d6852fb2-8e30-48d2-bf20-5c707555d720"
+          ],
+          "actions": [
+            {
+              "ref": "62e1bc20-207a-43bc-841d-ef0812ec0df6",
+              "state": "finished"
+            }
+          ],
+          "publications": [
+            "62e1bc20-207a-43bc-841d-ef0812ec0df6"
+          ],
+          "digest": "006012b0df3c00a4c95b57a0bd31d192e851d93cfd9d29b28180ec3322678502",
+          "readback": {
+            "value": {
+              "ref": "dd7537dc-687f-4a7f-85b7-fa91ab45bda4",
+              "value": 23
+            },
+            "column": {
+              "ref": "64469689-5291-4a8e-81b6-cc3e3319ccb3",
+              "value": 2
+            }
+          },
+          "artifact": {
+            "value": 23,
+            "column": 2
+          },
+          "duplicate": {
+            "inbox_same": true,
+            "booking": "duplicate_turn",
+            "zero_effect": true
+          }
+        },
+        {
+          "window": "competition",
+          "offer": "catalog-a",
+          "inbox_ref": "b64a9c36-d54d-4fa0-b802-1faf2280d620",
+          "history_ref": null,
+          "left_before": 7,
+          "outcome": "local_final",
+          "runtime_errors": [],
+          "fixture_faults": [],
+          "workspace_ref": "7beb8b8a-5910-4a19-9dbe-b6338e873120",
+          "delta": [
+            1,
+            1,
+            1
+          ],
+          "request": "0d7957b6-5dde-4fcf-944d-884b06a42adc",
+          "frame_layout": null,
+          "manifest_refs": [
+            "1ca9cc72-230b-40e9-91e6-33b7ffc34f1b",
+            "33809c1e-a28e-42d5-b9d8-7af549ed3aaa",
+            "4e25f2e2-ffde-461c-b6ce-21a30eb7ef9e",
+            "9f6d3a4b-d571-41cf-bdba-464e86108d13",
+            "b37b7fae-4eba-49a3-83e1-a6a0e4a2aece",
+            "b64a9c36-d54d-4fa0-b802-1faf2280d620",
+            "c472ae33-7682-433f-8c4f-d1da5773d2f0",
+            "d5f3d82a-8b6b-4097-8e30-785af5ac54f3",
+            "ddcbd49c-efbe-4a67-b239-48861a98dc1d"
+          ],
+          "actions": [
+            {
+              "ref": "edea89ac-3969-4266-8eca-8927c1bdffe8",
+              "state": "finished"
+            }
+          ],
+          "publications": [
+            "edea89ac-3969-4266-8eca-8927c1bdffe8"
+          ],
+          "digest": "f057c1fc8382b884fcb2e6c2f7aeda5dfccc1f1fbc9fd43a306d0c4920b90e6f",
+          "readback": {
+            "value": {
+              "ref": "3954ff13-f1df-464a-90bb-de0c732e11f0",
+              "value": "catalog-a"
+            }
+          }
+        },
+        {
+          "window": "competition",
+          "offer": "catalog-b",
+          "inbox_ref": "a1fc4dcd-c0a5-4089-8715-f089a9cff90c",
+          "history_ref": null,
+          "left_before": 6,
+          "outcome": "local_final",
+          "runtime_errors": [],
+          "fixture_faults": [],
+          "workspace_ref": "d8573f9e-c2c4-41c1-834d-e21ae5f724a3",
+          "delta": [
+            1,
+            1,
+            1
+          ],
+          "request": "df715348-ec5e-4fad-8ace-0d7eb2b8e035",
+          "frame_layout": null,
+          "manifest_refs": [
+            "0fbf8861-0643-4bc5-97b8-f9d762c35f5d",
+            "33809c1e-a28e-42d5-b9d8-7af549ed3aaa",
+            "4e25f2e2-ffde-461c-b6ce-21a30eb7ef9e",
+            "69daf57f-b603-4c3b-aa3f-4880a0cbbf76",
+            "9f6d3a4b-d571-41cf-bdba-464e86108d13",
+            "a1fc4dcd-c0a5-4089-8715-f089a9cff90c",
+            "a9ae4d27-00eb-4d9d-a2b1-d5fe130fe091",
+            "c472ae33-7682-433f-8c4f-d1da5773d2f0",
+            "c69649aa-facd-434a-a87c-2e90ba79c685"
+          ],
+          "actions": [
+            {
+              "ref": "1db08365-2aa5-4d3d-a927-738f0b5a4fca",
+              "state": "finished"
+            }
+          ],
+          "publications": [
+            "1db08365-2aa5-4d3d-a927-738f0b5a4fca"
+          ],
+          "digest": "c78c10fc7e480222f4c22a17c698c8b57237ebba6322ad1dd8e150809d09273d",
+          "readback": {
+            "value": {
+              "ref": "209d624a-a0c5-4f44-822d-5fc5a312923d",
+              "value": "catalog-b"
+            }
+          }
+        },
+        {
+          "window": "competition",
+          "offer": "catalog-c",
+          "inbox_ref": "2c415289-d19f-46ec-a365-a99ca194631f",
+          "history_ref": null,
+          "left_before": 5,
+          "outcome": "local_final",
+          "runtime_errors": [],
+          "fixture_faults": [],
+          "workspace_ref": "8e5f41ef-444f-4611-86c9-5004b9408268",
+          "delta": [
+            1,
+            1,
+            1
+          ],
+          "request": "84480839-a3f6-49bd-825f-a03d61c7bd1f",
+          "frame_layout": null,
+          "manifest_refs": [
+            "0bb50426-ae21-4e2a-8840-59beaab37f4c",
+            "2c415289-d19f-46ec-a365-a99ca194631f",
+            "33809c1e-a28e-42d5-b9d8-7af549ed3aaa",
+            "4e25f2e2-ffde-461c-b6ce-21a30eb7ef9e",
+            "69daf57f-b603-4c3b-aa3f-4880a0cbbf76",
+            "717cae53-2204-49e2-a415-d473580ac1b3",
+            "9f6d3a4b-d571-41cf-bdba-464e86108d13",
+            "c472ae33-7682-433f-8c4f-d1da5773d2f0",
+            "dc0e967b-1bb7-49c1-b345-4fa37ecad154"
+          ],
+          "actions": [
+            {
+              "ref": "28bcfd66-f3c2-42a1-a6d3-c05e099fa03c",
+              "state": "finished"
+            }
+          ],
+          "publications": [
+            "28bcfd66-f3c2-42a1-a6d3-c05e099fa03c"
+          ],
+          "digest": "b2b7681bcba7c14eef51314bbd19181ba33fb32a9fcf7e50239e6569489033b6",
+          "readback": {
+            "value": {
+              "ref": "fbabe29f-4016-4742-b533-640af25f94e1",
+              "value": "catalog-c"
+            }
+          }
+        },
+        {
+          "window": "competition",
+          "offer": "catalog-d",
+          "inbox_ref": "03082fa5-9f1b-4318-99b8-3d34fdaa6ba5",
+          "history_ref": null,
+          "left_before": 4,
+          "outcome": "local_final",
+          "runtime_errors": [],
+          "fixture_faults": [],
+          "workspace_ref": "8e5f41ef-444f-4611-86c9-5004b9408268",
+          "delta": [
+            1,
+            1,
+            1
+          ],
+          "request": "16c8fb27-9cad-4d20-88d0-a36fe36a3d5c",
+          "frame_layout": null,
+          "manifest_refs": [
+            "03082fa5-9f1b-4318-99b8-3d34fdaa6ba5",
+            "20761352-1408-4663-9eb9-261556ad9e8b",
+            "33809c1e-a28e-42d5-b9d8-7af549ed3aaa",
+            "4e25f2e2-ffde-461c-b6ce-21a30eb7ef9e",
+            "5aa99423-d340-4451-b7f0-ae88c09e185f",
+            "69daf57f-b603-4c3b-aa3f-4880a0cbbf76",
+            "9f6d3a4b-d571-41cf-bdba-464e86108d13",
+            "c472ae33-7682-433f-8c4f-d1da5773d2f0",
+            "ef42fa8f-0e77-469f-9e69-7e18591bec73"
+          ],
+          "actions": [
+            {
+              "ref": "3629bb5c-0513-40b3-9b13-37c3a5d7ebe7",
+              "state": "finished"
+            }
+          ],
+          "publications": [
+            "3629bb5c-0513-40b3-9b13-37c3a5d7ebe7"
+          ],
+          "digest": "0acaced36653c5d6fd520f6e42214fcc9d3b791220bbf5e5cd80560277b701bd",
+          "readback": {
+            "value": {
+              "ref": "1bec9215-f355-4184-b888-527175f56617",
+              "value": "catalog-d"
+            }
+          }
+        },
+        {
+          "window": "competition",
+          "offer": "catalog-e",
+          "inbox_ref": "ca2448eb-504e-44b3-b55a-d9b3faeda899",
+          "history_ref": null,
+          "left_before": 3,
+          "outcome": "local_final",
+          "runtime_errors": [],
+          "fixture_faults": [],
+          "workspace_ref": "8e5f41ef-444f-4611-86c9-5004b9408268",
+          "delta": [
+            1,
+            1,
+            1
+          ],
+          "request": "70fe3c34-f628-4f31-bedc-a9d1c49521b1",
+          "frame_layout": null,
+          "manifest_refs": [
+            "33809c1e-a28e-42d5-b9d8-7af549ed3aaa",
+            "3c6d2569-7c24-4576-8da4-56d128c160f4",
+            "4e25f2e2-ffde-461c-b6ce-21a30eb7ef9e",
+            "69daf57f-b603-4c3b-aa3f-4880a0cbbf76",
+            "79f72a4b-8953-4355-a811-cd352f9afb21",
+            "96877d0e-7be5-4598-a92a-f6e9c87dc0d3",
+            "9f6d3a4b-d571-41cf-bdba-464e86108d13",
+            "c472ae33-7682-433f-8c4f-d1da5773d2f0",
+            "ca2448eb-504e-44b3-b55a-d9b3faeda899"
+          ],
+          "actions": [
+            {
+              "ref": "fbbec187-0519-459b-b8be-c9d08ac661ca",
+              "state": "finished"
+            }
+          ],
+          "publications": [
+            "fbbec187-0519-459b-b8be-c9d08ac661ca"
+          ],
+          "digest": "0671eb38568cb7753acfdb33c1f05bc0b508a21d37ba81a0d16e0d7c8fd52ba0",
+          "readback": {
+            "value": {
+              "ref": "4eab55b4-cded-4e39-b637-06326c241530",
+              "value": "catalog-e"
+            }
+          }
+        },
+        {
+          "window": "competition",
+          "offer": "catalog-f",
+          "inbox_ref": "fce3eb1f-880e-4606-bfaa-3efc30e3280e",
+          "history_ref": null,
+          "left_before": 2,
+          "outcome": "deferred_for_commitment",
+          "delta": [
+            0,
+            0,
+            0
+          ]
+        },
+        {
+          "window": "competition",
+          "offer": "prepare",
+          "inbox_ref": "53b80473-ab40-48e1-b89c-6f397771cf50",
+          "history_ref": null,
+          "left_before": 2,
+          "outcome": "local_final",
+          "runtime_errors": [],
+          "fixture_faults": [],
+          "workspace_ref": "8e5f41ef-444f-4611-86c9-5004b9408268",
+          "delta": [
+            1,
+            1,
+            1
+          ],
+          "request": "7cbbf132-5ebc-49ad-bec3-768ffaa5c000",
+          "frame_layout": null,
+          "manifest_refs": [
+            "27c31e1d-ac27-47b5-a86c-1020121d90e5",
+            "4e25f2e2-ffde-461c-b6ce-21a30eb7ef9e",
+            "53b80473-ab40-48e1-b89c-6f397771cf50",
+            "6521b971-7d3b-492f-a3d2-d6b3f740547b",
+            "69daf57f-b603-4c3b-aa3f-4880a0cbbf76",
+            "c472ae33-7682-433f-8c4f-d1da5773d2f0",
+            "c9481a36-80e0-46cc-bcda-21c4611f4462",
+            "fce3eb1f-880e-4606-bfaa-3efc30e3280e"
+          ],
+          "actions": [
+            {
+              "ref": "8a7d680a-d641-41cb-ae5f-9485270ed892",
+              "state": "finished"
+            }
+          ],
+          "publications": [
+            "8a7d680a-d641-41cb-ae5f-9485270ed892"
+          ],
+          "digest": "ff4fde5ff03e00478f12485d1a4261edbf35a68e343c1fe1208e535b418d1d28",
+          "readback": {
+            "value": {
+              "ref": "8dfd4960-0429-40ba-80aa-a28fb1237262",
+              "value": 34
+            }
+          }
+        },
+        {
+          "window": "competition",
+          "offer": "deliver",
+          "inbox_ref": "a2af5709-a6be-4a7c-b6ff-38bfef490b40",
+          "history_ref": null,
+          "left_before": 1,
+          "outcome": "local_final",
+          "runtime_errors": [],
+          "fixture_faults": [],
+          "workspace_ref": "02b74f35-00c1-42f9-b307-0b6aee953756",
+          "delta": [
+            1,
+            1,
+            1
+          ],
+          "request": "3c9f9311-a54d-4c52-b490-82f86de9817e",
+          "frame_layout": null,
+          "manifest_refs": [
+            "4e25f2e2-ffde-461c-b6ce-21a30eb7ef9e",
+            "69daf57f-b603-4c3b-aa3f-4880a0cbbf76",
+            "7df26adf-6ed4-462c-ac27-c9d3e082074a",
+            "7f839bcb-4aa2-492b-acf2-622fc224b8d1",
+            "a2af5709-a6be-4a7c-b6ff-38bfef490b40",
+            "b38d96ce-c354-42e7-9092-36961e6e56de",
+            "c472ae33-7682-433f-8c4f-d1da5773d2f0"
+          ],
+          "actions": [
+            {
+              "ref": "79b53a5e-f094-44b9-ad28-65d9d4c74a40",
+              "state": "finished"
+            }
+          ],
+          "publications": [
+            "79b53a5e-f094-44b9-ad28-65d9d4c74a40"
+          ],
+          "digest": "ff4fde5ff03e00478f12485d1a4261edbf35a68e343c1fe1208e535b418d1d28",
+          "readback": {
+            "value": {
+              "ref": "f0893548-b37d-42ba-acd4-0480c3d124ca",
+              "value": 34
+            }
+          }
+        }
+      ],
+      "auxiliary_authority": true,
+      "grant": "3160b67b-809e-4119-9e6f-267a129211d7",
+      "epoch": 2,
+      "start": 1798349594613,
+      "deadline": 1798349714613,
+      "opening": {
+        "grant": "3160b67b-809e-4119-9e6f-267a129211d7",
+        "limit": 8,
+        "used": 0,
+        "remaining": 8,
+        "pending": [],
+        "providers": {
+          "codex": {
+            "limit": 8,
+            "units": 0,
+            "left": 8,
+            "unsettled": 0,
+            "known": {},
+            "billed": 0,
+            "committed": null
+          },
+          "deepseek": {
+            "limit": 8,
+            "units": 0,
+            "left": 8,
+            "unsettled": 0,
+            "known": {},
+            "billed": 0,
+            "committed": null
+          }
+        }
+      },
+      "boundary": {
+        "kind": "expired",
+        "outcome": "not_permitted",
+        "delta": [
+          0,
+          0,
+          0
+        ],
+        "status": "expired"
+      },
+      "ledger": {
+        "grant": "3160b67b-809e-4119-9e6f-267a129211d7",
+        "limit": 8,
+        "used": 8,
+        "remaining": 0,
+        "pending": [],
+        "providers": {
+          "codex": {
+            "limit": 8,
+            "units": 8,
+            "left": 0,
+            "unsettled": 0,
+            "known": {
+              "in_tok": 968,
+              "out_tok": 464,
+              "think_tok": 128
+            },
+            "billed": null,
+            "committed": null
+          },
+          "deepseek": {
+            "limit": 8,
+            "units": 0,
+            "left": 8,
+            "unsettled": 0,
+            "known": {},
+            "billed": 0,
+            "committed": null
+          }
+        }
+      },
+      "native_cap": {
+        "model": "h01-managed",
+        "mode": "continuity",
+        "calls_used": 8,
+        "calls_limit": 8,
+        "calls_remaining": 0,
+        "max_output": 2048,
+        "expires": 1798349624390,
+        "paused": false,
+        "expired": false
+      },
+      "units": [
+        {
+          "request": "0857f380-b526-4f15-a53a-d80c64630708",
+          "ref": "f7a31488-0832-4ea8-b225-59c022cbcd8b",
+          "role": "monolith",
+          "state": "completed",
+          "accounting": "known",
+          "mirror": "0857f380-b526-4f15-a53a-d80c64630708",
+          "usage": {
+            "in_tok": 121,
+            "out_tok": 58,
+            "think_tok": 16
+          }
+        },
+        {
+          "request": "0d7957b6-5dde-4fcf-944d-884b06a42adc",
+          "ref": "47cac5ac-648e-4a67-9f95-f710f06a9c89",
+          "role": "monolith",
+          "state": "completed",
+          "accounting": "known",
+          "mirror": "0d7957b6-5dde-4fcf-944d-884b06a42adc",
+          "usage": {
+            "in_tok": 121,
+            "out_tok": 58,
+            "think_tok": 16
+          }
+        },
+        {
+          "request": "df715348-ec5e-4fad-8ace-0d7eb2b8e035",
+          "ref": "41917405-793f-4906-a425-61e51ee7701c",
+          "role": "monolith",
+          "state": "completed",
+          "accounting": "known",
+          "mirror": "df715348-ec5e-4fad-8ace-0d7eb2b8e035",
+          "usage": {
+            "in_tok": 121,
+            "out_tok": 58,
+            "think_tok": 16
+          }
+        },
+        {
+          "request": "84480839-a3f6-49bd-825f-a03d61c7bd1f",
+          "ref": "dbe864a4-2130-4667-95aa-e5f5114555b7",
+          "role": "monolith",
+          "state": "completed",
+          "accounting": "known",
+          "mirror": "84480839-a3f6-49bd-825f-a03d61c7bd1f",
+          "usage": {
+            "in_tok": 121,
+            "out_tok": 58,
+            "think_tok": 16
+          }
+        },
+        {
+          "request": "16c8fb27-9cad-4d20-88d0-a36fe36a3d5c",
+          "ref": "42ce4da4-7fa1-4d40-af2c-2c059ac40b26",
+          "role": "monolith",
+          "state": "completed",
+          "accounting": "known",
+          "mirror": "16c8fb27-9cad-4d20-88d0-a36fe36a3d5c",
+          "usage": {
+            "in_tok": 121,
+            "out_tok": 58,
+            "think_tok": 16
+          }
+        },
+        {
+          "request": "70fe3c34-f628-4f31-bedc-a9d1c49521b1",
+          "ref": "b0e434fa-d01e-4de0-9a9f-2dcd9e6946d9",
+          "role": "monolith",
+          "state": "completed",
+          "accounting": "known",
+          "mirror": "70fe3c34-f628-4f31-bedc-a9d1c49521b1",
+          "usage": {
+            "in_tok": 121,
+            "out_tok": 58,
+            "think_tok": 16
+          }
+        },
+        {
+          "request": "7cbbf132-5ebc-49ad-bec3-768ffaa5c000",
+          "ref": "47438082-a627-45e5-95be-5d2e40774cee",
+          "role": "monolith",
+          "state": "completed",
+          "accounting": "known",
+          "mirror": "7cbbf132-5ebc-49ad-bec3-768ffaa5c000",
+          "usage": {
+            "in_tok": 121,
+            "out_tok": 58,
+            "think_tok": 16
+          }
+        },
+        {
+          "request": "3c9f9311-a54d-4c52-b490-82f86de9817e",
+          "ref": "9a22ecb5-c623-4e7f-850d-06901eed64cd",
+          "role": "monolith",
+          "state": "completed",
+          "accounting": "known",
+          "mirror": "3c9f9311-a54d-4c52-b490-82f86de9817e",
+          "usage": {
+            "in_tok": 121,
+            "out_tok": 58,
+            "think_tok": 16
+          }
+        }
+      ],
+      "verified_replay": true,
+      "events": [
+        {
+          "ref": "c472ae33-7682-433f-8c4f-d1da5773d2f0",
+          "kind": "runtime.opened",
+          "facts": {
+            "clock_backwards": false,
+            "policy": {
+              "fingerprint": "2d93f6507e03b51f7aac7494e3782d5ce541937be2708b93ae12e3102574f67d"
+            },
+            "prior_at": 1798349594613
+          }
+        },
+        {
+          "ref": "87335ed1-d282-4056-a4cc-9ace282a04ff",
+          "kind": "compute.reserved",
+          "facts": {
+            "arbitration": {
+              "admitted": [
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+              ],
+              "cost": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 0
+              },
+              "gap": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 0
+              },
+              "position": 0,
+              "queued": 1798349594863,
+              "reason": "service",
+              "urgent": [],
+              "waiting": [],
+              "weights": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 1
+              },
+              "winner": "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+            },
+            "request": "0857f380-b526-4f15-a53a-d80c64630708"
+          }
+        },
+        {
+          "ref": "af096c36-59b3-4e6c-b151-67e7d37c8d13",
+          "kind": "input.presented",
+          "facts": {
+            "hash": "bbe84d8a2b167ebf8dca3ade1e05a00fa4871f6eee0b93b969c1bdf5ebf6633c",
+            "inputs": [
+              "15d81984-801e-5d18-b37e-5e1db61101dd"
+            ],
+            "received_by_adapter": 1798349594863,
+            "request": "0857f380-b526-4f15-a53a-d80c64630708"
+          }
+        },
+        {
+          "ref": "f7a31488-0832-4ea8-b225-59c022cbcd8b",
+          "kind": "compute.terminal",
+          "facts": {
+            "late": false,
+            "request": "0857f380-b526-4f15-a53a-d80c64630708",
+            "state": "completed"
+          }
+        },
+        {
+          "ref": "2cc955c2-3284-4fba-9060-0e426a9e17ae",
+          "kind": "compute.reserved",
+          "facts": {
+            "arbitration": {
+              "admitted": [
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+              ],
+              "cost": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 12
+              },
+              "gap": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 0
+              },
+              "position": 1,
+              "queued": 1798349595113,
+              "reason": "focus_affinity",
+              "urgent": [],
+              "waiting": [],
+              "weights": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 1
+              },
+              "winner": "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+            },
+            "request": "0d7957b6-5dde-4fcf-944d-884b06a42adc"
+          }
+        },
+        {
+          "ref": "59c7414a-9e43-4787-ac9d-648aefc7e03d",
+          "kind": "input.presented",
+          "facts": {
+            "hash": "11de4d27bbf2a97760719c6d4de1ddc01ca11d4d0b2006d33938e595bfad5e25",
+            "inputs": [
+              "0939e120-4aac-5af0-bdca-252bec0981de"
+            ],
+            "received_by_adapter": 1798349595113,
+            "request": "0d7957b6-5dde-4fcf-944d-884b06a42adc"
+          }
+        },
+        {
+          "ref": "47cac5ac-648e-4a67-9f95-f710f06a9c89",
+          "kind": "compute.terminal",
+          "facts": {
+            "late": false,
+            "request": "0d7957b6-5dde-4fcf-944d-884b06a42adc",
+            "state": "completed"
+          }
+        },
+        {
+          "ref": "2cfb504f-0773-4884-9898-a953a598bca1",
+          "kind": "compute.reserved",
+          "facts": {
+            "arbitration": {
+              "admitted": [
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+              ],
+              "cost": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 24
+              },
+              "gap": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 0
+              },
+              "position": 2,
+              "queued": 1798349595363,
+              "reason": "service",
+              "urgent": [],
+              "waiting": [],
+              "weights": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 1
+              },
+              "winner": "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+            },
+            "request": "df715348-ec5e-4fad-8ace-0d7eb2b8e035"
+          }
+        },
+        {
+          "ref": "16f0d88c-755b-4aaf-bc25-593a46203151",
+          "kind": "input.presented",
+          "facts": {
+            "hash": "cdeb6130e4391160233ae0d0233bcfb132f18479fa6ca9b8368efccb01b0679f",
+            "inputs": [
+              "3bf100e0-f1e9-53fa-9e08-1a042846bda6"
+            ],
+            "received_by_adapter": 1798349595363,
+            "request": "df715348-ec5e-4fad-8ace-0d7eb2b8e035"
+          }
+        },
+        {
+          "ref": "41917405-793f-4906-a425-61e51ee7701c",
+          "kind": "compute.terminal",
+          "facts": {
+            "late": false,
+            "request": "df715348-ec5e-4fad-8ace-0d7eb2b8e035",
+            "state": "completed"
+          }
+        },
+        {
+          "ref": "9cd0ea06-c898-4c98-ae6f-69275169eae6",
+          "kind": "compute.reserved",
+          "facts": {
+            "arbitration": {
+              "admitted": [
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+              ],
+              "cost": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 36
+              },
+              "gap": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 0
+              },
+              "position": 3,
+              "queued": 1798349595613,
+              "reason": "service",
+              "urgent": [],
+              "waiting": [],
+              "weights": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 1
+              },
+              "winner": "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+            },
+            "request": "84480839-a3f6-49bd-825f-a03d61c7bd1f"
+          }
+        },
+        {
+          "ref": "dcc2bdd5-8f70-41c8-bf4b-be603c9ec4b5",
+          "kind": "input.presented",
+          "facts": {
+            "hash": "0994a1b4787070f25e1dcb256223fa09b978a157b24b53f476b309127ebb2b27",
+            "inputs": [
+              "52d658e8-ec62-5ea8-8f92-1c71b081d024"
+            ],
+            "received_by_adapter": 1798349595613,
+            "request": "84480839-a3f6-49bd-825f-a03d61c7bd1f"
+          }
+        },
+        {
+          "ref": "dbe864a4-2130-4667-95aa-e5f5114555b7",
+          "kind": "compute.terminal",
+          "facts": {
+            "late": false,
+            "request": "84480839-a3f6-49bd-825f-a03d61c7bd1f",
+            "state": "completed"
+          }
+        },
+        {
+          "ref": "b43950e7-67ef-44df-af27-9a9b1ce73bd3",
+          "kind": "compute.reserved",
+          "facts": {
+            "arbitration": {
+              "admitted": [
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+              ],
+              "cost": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 48
+              },
+              "gap": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 0
+              },
+              "position": 4,
+              "queued": 1798349595863,
+              "reason": "service",
+              "urgent": [],
+              "waiting": [],
+              "weights": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 1
+              },
+              "winner": "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+            },
+            "request": "16c8fb27-9cad-4d20-88d0-a36fe36a3d5c"
+          }
+        },
+        {
+          "ref": "4be2e845-ed7d-481c-a73c-0c54cfe70e59",
+          "kind": "input.presented",
+          "facts": {
+            "hash": "b73599f0a3a3461e78b5599c8336b6fe8aec8305c26617df71169b4f68477b70",
+            "inputs": [
+              "ae0c1589-6b7d-5a64-a129-7c869f705cd9"
+            ],
+            "received_by_adapter": 1798349595863,
+            "request": "16c8fb27-9cad-4d20-88d0-a36fe36a3d5c"
+          }
+        },
+        {
+          "ref": "42ce4da4-7fa1-4d40-af2c-2c059ac40b26",
+          "kind": "compute.terminal",
+          "facts": {
+            "late": false,
+            "request": "16c8fb27-9cad-4d20-88d0-a36fe36a3d5c",
+            "state": "completed"
+          }
+        },
+        {
+          "ref": "6e6c981e-c0fc-4cc3-82c0-72877cb99ad6",
+          "kind": "compute.reserved",
+          "facts": {
+            "arbitration": {
+              "admitted": [
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+              ],
+              "cost": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 60
+              },
+              "gap": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 0
+              },
+              "position": 5,
+              "queued": 1798349596113,
+              "reason": "service",
+              "urgent": [],
+              "waiting": [],
+              "weights": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 1
+              },
+              "winner": "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+            },
+            "request": "70fe3c34-f628-4f31-bedc-a9d1c49521b1"
+          }
+        },
+        {
+          "ref": "b79ab4d2-399c-4025-9b55-ac232266e2e9",
+          "kind": "input.presented",
+          "facts": {
+            "hash": "84688de70c2a62b49a4eed9c3c8c8cb265294b7ff4345518352f30616d239787",
+            "inputs": [
+              "7cbd2290-84af-5b26-a0e7-1a664cd07bb5"
+            ],
+            "received_by_adapter": 1798349596113,
+            "request": "70fe3c34-f628-4f31-bedc-a9d1c49521b1"
+          }
+        },
+        {
+          "ref": "b0e434fa-d01e-4de0-9a9f-2dcd9e6946d9",
+          "kind": "compute.terminal",
+          "facts": {
+            "late": false,
+            "request": "70fe3c34-f628-4f31-bedc-a9d1c49521b1",
+            "state": "completed"
+          }
+        },
+        {
+          "ref": "0aad5440-cf29-4bd0-ac6b-ce96d2845904",
+          "kind": "compute.reserved",
+          "facts": {
+            "arbitration": {
+              "admitted": [
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+              ],
+              "cost": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 72
+              },
+              "gap": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 0
+              },
+              "position": 6,
+              "queued": 1798349596613,
+              "reason": "service",
+              "urgent": [],
+              "waiting": [],
+              "weights": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 1
+              },
+              "winner": "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+            },
+            "request": "7cbbf132-5ebc-49ad-bec3-768ffaa5c000"
+          }
+        },
+        {
+          "ref": "f2e0adc8-6a19-4735-ba30-c123cf831665",
+          "kind": "input.presented",
+          "facts": {
+            "hash": "9e047bb543da595c6167f83fcbf49eb4f79735edfa19cdb1218226652fc5cac0",
+            "inputs": [
+              "ec327064-07b0-5ded-b7d2-ffa3e6d1d553",
+              "a509226f-226c-5548-a3ce-2f9d10035132"
+            ],
+            "received_by_adapter": 1798349596613,
+            "request": "7cbbf132-5ebc-49ad-bec3-768ffaa5c000"
+          }
+        },
+        {
+          "ref": "47438082-a627-45e5-95be-5d2e40774cee",
+          "kind": "compute.terminal",
+          "facts": {
+            "late": false,
+            "request": "7cbbf132-5ebc-49ad-bec3-768ffaa5c000",
+            "state": "completed"
+          }
+        },
+        {
+          "ref": "231d7fca-7ce3-45c1-a9e4-465aab688e35",
+          "kind": "compute.reserved",
+          "facts": {
+            "arbitration": {
+              "admitted": [
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+              ],
+              "cost": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 84
+              },
+              "gap": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 0
+              },
+              "position": 7,
+              "queued": 1798349596863,
+              "reason": "service",
+              "urgent": [],
+              "waiting": [],
+              "weights": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 1
+              },
+              "winner": "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+            },
+            "request": "3c9f9311-a54d-4c52-b490-82f86de9817e"
+          }
+        },
+        {
+          "ref": "b653ebee-80c0-407b-98ec-6a50ce9cd247",
+          "kind": "input.presented",
+          "facts": {
+            "hash": "61bd464c8e6d4dbb448157e6e6d10aceb644c0b3c76a858723edb0b40297a50d",
+            "inputs": [
+              "22309438-f2ba-533c-b21f-4c668618ec93"
+            ],
+            "received_by_adapter": 1798349596863,
+            "request": "3c9f9311-a54d-4c52-b490-82f86de9817e"
+          }
+        },
+        {
+          "ref": "9a22ecb5-c623-4e7f-850d-06901eed64cd",
+          "kind": "compute.terminal",
+          "facts": {
+            "late": false,
+            "request": "3c9f9311-a54d-4c52-b490-82f86de9817e",
+            "state": "completed"
+          }
+        },
+        {
+          "ref": "afa83d6a-408b-4147-b741-bdf7fdd8ea01",
+          "kind": "runtime.control",
+          "facts": {
+            "epoch": 2,
+            "reason": "expired",
+            "role": null,
+            "scopes": {
+              "auxiliary": 1,
+              "monolith": 1,
+              "notes": 1,
+              "recap": 1,
+              "responder": 1
+            }
+          }
+        },
+        {
+          "ref": "f2230238-67bd-453c-a28e-922f26441954",
+          "kind": "runtime.stopped",
+          "facts": {
+            "grant": "3160b67b-809e-4119-9e6f-267a129211d7",
+            "limit": 8,
+            "pending": [],
+            "providers": {
+              "codex": {
+                "billed": null,
+                "committed": null,
+                "known": {
+                  "in_tok": 968,
+                  "out_tok": 464,
+                  "think_tok": 128
+                },
+                "left": 0,
+                "limit": 8,
+                "units": 8,
+                "unsettled": 0
+              },
+              "deepseek": {
+                "billed": 0,
+                "committed": null,
+                "known": {},
+                "left": 8,
+                "limit": 8,
+                "units": 0,
+                "unsettled": 0
+              }
+            },
+            "remaining": 0,
+            "used": 8
+          }
+        }
+      ]
+    },
+    {
+      "id": "withdrawal",
+      "offers": [
+        {
+          "window": "withdrawal",
+          "offer": "optional-lookup",
+          "inbox_ref": "9e4a5a75-10ad-4a78-b5cb-119a3a58137d",
+          "history_ref": null,
+          "left_before": 8,
+          "outcome": "local_final",
+          "runtime_errors": [],
+          "fixture_faults": [],
+          "workspace_ref": "7c3af456-6865-4937-a6bd-c3a6d4df2100",
+          "delta": [
+            1,
+            1,
+            1
+          ],
+          "request": "16a80fd2-a797-4ff2-9df3-467a9b9c5f3d",
+          "frame_layout": null,
+          "manifest_refs": [
+            "445ce242-a5ca-4593-8286-c47637e02f13",
+            "46ba415c-215c-4fa7-9501-baa4f39ee095",
+            "4e25f2e2-ffde-461c-b6ce-21a30eb7ef9e",
+            "5108a675-87be-40bd-9baf-15b8cb126985",
+            "65e39aca-9768-4d61-8616-982a1660433c",
+            "721884af-f2ee-44cf-a61a-67edbece1504",
+            "7c266a9d-99ad-4fa6-b82a-6d45392e094c",
+            "7f4bf322-9ac3-4d06-ba3c-c2a2852c29bb",
+            "9e4a5a75-10ad-4a78-b5cb-119a3a58137d"
+          ],
+          "actions": [
+            {
+              "ref": "949a5ad5-7f22-4b43-983f-1cf8ea2f6299",
+              "state": "finished"
+            }
+          ],
+          "publications": [
+            "949a5ad5-7f22-4b43-983f-1cf8ea2f6299"
+          ],
+          "digest": "10d418b5165d16406ce4f2b9d104089f6ddc880c4a295a7c76cacb4752470545",
+          "readback": {
+            "value": {
+              "ref": "bcab0870-d9e5-40d4-a628-cef5f3e8e433",
+              "value": "withdrawn"
+            }
+          }
+        },
+        {
+          "window": "withdrawal",
+          "offer": "local-continuation",
+          "inbox_ref": "c750fe6b-c573-4f48-a170-1bfc810750c2",
+          "history_ref": null,
+          "left_before": 7,
+          "outcome": "local_final",
+          "runtime_errors": [],
+          "fixture_faults": [],
+          "workspace_ref": "09f0e163-1eac-4fbc-8d59-a5507719292d",
+          "delta": [
+            1,
+            1,
+            1
+          ],
+          "request": "d1b1010a-a1f2-48a5-9714-b507ae141f1b",
+          "frame_layout": null,
+          "manifest_refs": [
+            "46ba415c-215c-4fa7-9501-baa4f39ee095",
+            "4e25f2e2-ffde-461c-b6ce-21a30eb7ef9e",
+            "65e39aca-9768-4d61-8616-982a1660433c",
+            "7c266a9d-99ad-4fa6-b82a-6d45392e094c",
+            "7f4bf322-9ac3-4d06-ba3c-c2a2852c29bb",
+            "afe00e60-7c02-4932-8b4b-f193093bd874",
+            "bafe4a10-6fe0-41d3-b646-34f264d02363",
+            "bd60777f-5334-4299-bcb4-2775afde1838",
+            "c750fe6b-c573-4f48-a170-1bfc810750c2"
+          ],
+          "actions": [
+            {
+              "ref": "9596c196-f658-4bb1-84f9-6117eb41b86d",
+              "state": "finished"
+            }
+          ],
+          "publications": [
+            "9596c196-f658-4bb1-84f9-6117eb41b86d"
+          ],
+          "digest": "c6257ca70288d8eebaf4114c4a90c4b7ad43f5e3977ea4919714c7c8d06cbc07",
+          "readback": {
+            "value": {
+              "ref": "c2aeeb04-d8d9-454b-a043-8bf9139d75b9",
+              "value": "local-continuation"
+            }
+          }
+        }
+      ],
+      "auxiliary_authority": false,
+      "grant": "21ec2732-640b-4dd7-bfff-8c5b3732abcd",
+      "epoch": 3,
+      "start": 1798349714614,
+      "deadline": 1798349834614,
+      "opening": {
+        "grant": "21ec2732-640b-4dd7-bfff-8c5b3732abcd",
+        "limit": 8,
+        "used": 0,
+        "remaining": 8,
+        "pending": [],
+        "providers": {
+          "codex": {
+            "limit": 8,
+            "units": 0,
+            "left": 8,
+            "unsettled": 0,
+            "known": {},
+            "billed": 0,
+            "committed": null
+          },
+          "deepseek": {
+            "limit": 8,
+            "units": 0,
+            "left": 8,
+            "unsettled": 0,
+            "known": {},
+            "billed": 0,
+            "committed": null
+          }
+        }
+      },
+      "boundary": {
+        "kind": "stop",
+        "outcome": "not_permitted",
+        "delta": [
+          0,
+          0,
+          0
+        ],
+        "status": "stop"
+      },
+      "ledger": {
+        "grant": "21ec2732-640b-4dd7-bfff-8c5b3732abcd",
+        "limit": 8,
+        "used": 2,
+        "remaining": 6,
+        "pending": [],
+        "providers": {
+          "codex": {
+            "limit": 8,
+            "units": 2,
+            "left": 6,
+            "unsettled": 0,
+            "known": {
+              "in_tok": 242,
+              "out_tok": 116,
+              "think_tok": 32
+            },
+            "billed": null,
+            "committed": null
+          },
+          "deepseek": {
+            "limit": 8,
+            "units": 0,
+            "left": 8,
+            "unsettled": 0,
+            "known": {},
+            "billed": 0,
+            "committed": null
+          }
+        }
+      },
+      "native_cap": {
+        "model": "h01-managed",
+        "mode": "continuity",
+        "calls_used": 2,
+        "calls_limit": 8,
+        "calls_remaining": 6,
+        "max_output": 2048,
+        "expires": 1798349693047,
+        "paused": false,
+        "expired": false
+      },
+      "units": [
+        {
+          "request": "16a80fd2-a797-4ff2-9df3-467a9b9c5f3d",
+          "ref": "a5d34204-432a-4ccb-8e40-797971f9bd1b",
+          "role": "monolith",
+          "state": "completed",
+          "accounting": "known",
+          "mirror": "16a80fd2-a797-4ff2-9df3-467a9b9c5f3d",
+          "usage": {
+            "in_tok": 121,
+            "out_tok": 58,
+            "think_tok": 16
+          }
+        },
+        {
+          "request": "d1b1010a-a1f2-48a5-9714-b507ae141f1b",
+          "ref": "718998b0-afdb-4151-ad30-c1671b93fd47",
+          "role": "monolith",
+          "state": "completed",
+          "accounting": "known",
+          "mirror": "d1b1010a-a1f2-48a5-9714-b507ae141f1b",
+          "usage": {
+            "in_tok": 121,
+            "out_tok": 58,
+            "think_tok": 16
+          }
+        }
+      ],
+      "verified_replay": true,
+      "events": [
+        {
+          "ref": "46ba415c-215c-4fa7-9501-baa4f39ee095",
+          "kind": "runtime.opened",
+          "facts": {
+            "clock_backwards": false,
+            "policy": {
+              "fingerprint": "76993fc4b30fddcc5ca201f4797be743af91e811a4f647e9e8deabb9c41228a4"
+            },
+            "prior_at": 1798349714614
+          }
+        },
+        {
+          "ref": "4e0afe74-a854-45a5-af9a-4007dc21a424",
+          "kind": "compute.reserved",
+          "facts": {
+            "arbitration": {
+              "admitted": [
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+              ],
+              "cost": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 0
+              },
+              "gap": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 0
+              },
+              "position": 0,
+              "queued": 1798349714864,
+              "reason": "service",
+              "urgent": [],
+              "waiting": [],
+              "weights": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 1
+              },
+              "winner": "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+            },
+            "request": "16a80fd2-a797-4ff2-9df3-467a9b9c5f3d"
+          }
+        },
+        {
+          "ref": "faf3787b-959d-472e-9398-7649b7a9c3b1",
+          "kind": "input.presented",
+          "facts": {
+            "hash": "096d0fdb0657fe9d0b087962c41bdc06b01917d73d02605f5234c75d21367b17",
+            "inputs": [
+              "071a14ca-0500-5350-99e4-58542d4f68ca"
+            ],
+            "received_by_adapter": 1798349714864,
+            "request": "16a80fd2-a797-4ff2-9df3-467a9b9c5f3d"
+          }
+        },
+        {
+          "ref": "a5d34204-432a-4ccb-8e40-797971f9bd1b",
+          "kind": "compute.terminal",
+          "facts": {
+            "late": false,
+            "request": "16a80fd2-a797-4ff2-9df3-467a9b9c5f3d",
+            "state": "completed"
+          }
+        },
+        {
+          "ref": "5355ab4f-93b1-41ac-992e-1e39dc693c51",
+          "kind": "compute.reserved",
+          "facts": {
+            "arbitration": {
+              "admitted": [
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+              ],
+              "cost": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 12
+              },
+              "gap": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 0
+              },
+              "position": 1,
+              "queued": 1798349715114,
+              "reason": "focus_affinity",
+              "urgent": [],
+              "waiting": [],
+              "weights": {
+                "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c": 1
+              },
+              "winner": "e1ab0a3d-403d-4296-b282-c9c0c32d5a2c"
+            },
+            "request": "d1b1010a-a1f2-48a5-9714-b507ae141f1b"
+          }
+        },
+        {
+          "ref": "ad4446d0-35a2-4c91-a6cd-b2dd9a37c448",
+          "kind": "input.presented",
+          "facts": {
+            "hash": "fe328cc3668910d801f369dcf401ba98f41df5e2a475cdb188f22ae951364c28",
+            "inputs": [
+              "70bfc25b-ca3b-541a-8c40-66f344e5ac42"
+            ],
+            "received_by_adapter": 1798349715114,
+            "request": "d1b1010a-a1f2-48a5-9714-b507ae141f1b"
+          }
+        },
+        {
+          "ref": "718998b0-afdb-4151-ad30-c1671b93fd47",
+          "kind": "compute.terminal",
+          "facts": {
+            "late": false,
+            "request": "d1b1010a-a1f2-48a5-9714-b507ae141f1b",
+            "state": "completed"
+          }
+        },
+        {
+          "ref": "2373594e-efb8-46d6-9253-10914867ad4d",
+          "kind": "runtime.control",
+          "facts": {
+            "epoch": 2,
+            "reason": "stop",
+            "role": null,
+            "scopes": {
+              "auxiliary": 1,
+              "monolith": 1,
+              "notes": 1,
+              "recap": 1,
+              "responder": 1
+            }
+          }
+        },
+        {
+          "ref": "961106a4-e8dd-4487-b23e-f4e87708b469",
+          "kind": "runtime.stopped",
+          "facts": {
+            "grant": "21ec2732-640b-4dd7-bfff-8c5b3732abcd",
+            "limit": 8,
+            "pending": [],
+            "providers": {
+              "codex": {
+                "billed": null,
+                "committed": null,
+                "known": {
+                  "in_tok": 242,
+                  "out_tok": 116,
+                  "think_tok": 32
+                },
+                "left": 6,
+                "limit": 8,
+                "units": 2,
+                "unsettled": 0
+              },
+              "deepseek": {
+                "billed": 0,
+                "committed": null,
+                "known": {},
+                "left": 8,
+                "limit": 8,
+                "units": 0,
+                "unsettled": 0
+              }
+            },
+            "remaining": 6,
+            "used": 2
+          }
+        }
+      ]
+    }
+  ],
+  "external_calls": 0,
+  "wall_seconds": 119.232
+}
