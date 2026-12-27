@@ -160,6 +160,8 @@ class ObservationStream:
                                 for c in payload["changes"] if c["collection"] == "unit"]}
             if kind == "input.presented":
                 detail["inputs"] = payload["facts"].get("inputs", [])
+                if self.service_status:
+                    detail["wire_sha256"] = payload["facts"]["hash"]
         elif kind.partition(".")[0] in CORRESPONDENCE:
             detail = self.correspondence(payload, e, references=references)
         elif kind in ("action.dispatching", "action.terminal", "action.rejected", "action.unknown", "action.reconciled"):
@@ -170,6 +172,8 @@ class ObservationStream:
                     continue
                 action = change["data"]
                 summary = select(action, ("thread", "request", "capability", "state", "rc", "attempts", "reason"))
+                if self.service_status and action.get("call"):
+                    summary["call_sha256"] = hashed(action["call"])
                 summary.update(action=change["id"], effects=[
                     select(effect, ("operation", "receipt")) for effect in action.get("effects", [])
                 ])
