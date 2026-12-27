@@ -1,0 +1,30 @@
+test_b9_document_opening_and_output_are_read_back_on_the_same_owner (test_deep_autonomy.B9Readback.test_b9_document_opening_and_output_are_read_back_on_the_same_owner) ... ok
+test_help_evidence_binds_source_feedback_and_independent_publication (test_deep_autonomy.B9Readback.test_help_evidence_binds_source_feedback_and_independent_publication) ... ok
+test_external_pipe_accepts_only_the_bound_synthetic_b9_event_grant (test_deep_autonomy.WireContract.test_external_pipe_accepts_only_the_bound_synthetic_b9_event_grant) ... ok
+test_live_shape_is_exactly_two_hours_at_existing_per_request_limits (test_deep_autonomy.WireContract.test_live_shape_is_exactly_two_hours_at_existing_per_request_limits) ... ok
+test_no_requested_duration_uses_existing_finite_lease (test_deep_autonomy.WireContract.test_no_requested_duration_uses_existing_finite_lease) ... ok
+test_outer_refuses_before_ready_and_at_money_limit (test_deep_autonomy.WireContract.test_outer_refuses_before_ready_and_at_money_limit) ... ok
+test_paired_flash_b9_is_opt_in_and_independently_bounded (test_deep_autonomy.WireContract.test_paired_flash_b9_is_opt_in_and_independently_bounded) ... ok
+test_paired_flash_b9_rejects_mismatched_and_assigned_openings (test_deep_autonomy.WireContract.test_paired_flash_b9_rejects_mismatched_and_assigned_openings) ... ok
+test_session_requires_matching_projection_before_claiming_window (test_deep_autonomy.WireContract.test_session_requires_matching_projection_before_claiming_window) ... ok
+test_trace_can_arrive_between_protocol_frames (test_deep_autonomy.WireContract.test_trace_can_arrive_between_protocol_frames) ... ok
+test_ask (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_ask) ... ok
+test_help (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_help) ... ok
+test_missing_filter_source_withholds_before_any_delivery (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_missing_filter_source_withholds_before_any_delivery) ... ok
+test_review_rejects_sensitive_and_oversized_content (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_review_rejects_sensitive_and_oversized_content) ... ok
+test_silent (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_silent) ... ok
+test_arrival_during_a_share_invalidates_only_the_stale_offer (test_inbox_events.InboxEvents.test_arrival_during_a_share_invalidates_only_the_stale_offer) ... ok
+test_burst_is_visible_once_across_threads_and_silence_needs_no_command (test_inbox_events.InboxEvents.test_burst_is_visible_once_across_threads_and_silence_needs_no_command) ... ok
+test_contact_during_work_does_not_cancel_it_or_force_a_share (test_inbox_events.InboxEvents.test_contact_during_work_does_not_cancel_it_or_force_a_share) ... ok
+test_edit_then_delete_revokes_the_input_and_blocks_stale_send (test_inbox_events.InboxEvents.test_edit_then_delete_revokes_the_input_and_blocks_stale_send) ... ok
+test_event_during_rest_waits_for_the_next_regular_opportunity (test_inbox_events.InboxEvents.test_event_during_rest_waits_for_the_next_regular_opportunity) ... ok
+test_explicit_history_lookup_does_not_turn_receipt_into_a_reply (test_inbox_events.InboxEvents.test_explicit_history_lookup_does_not_turn_receipt_into_a_reply) ... ok
+test_preview_and_capacity_omissions_do_not_acknowledge_unseen_events (test_inbox_events.InboxEvents.test_preview_and_capacity_omissions_do_not_acknowledge_unseen_events) ... ok
+test_share_is_an_explicit_separate_action_with_a_receipt (test_inbox_events.InboxEvents.test_share_is_an_explicit_separate_action_with_a_receipt) ... ok
+test_signed_mode_is_distinct_and_never_opens_a_reply_lease (test_inbox_events.InboxEvents.test_signed_mode_is_distinct_and_never_opens_a_reply_lease) ... ok
+
+----------------------------------------------------------------------
+Ran 24 tests in 192.674s
+
+OK
+wall_seconds=193.257 launcher_user_seconds=0.000 launcher_system_seconds=0.005

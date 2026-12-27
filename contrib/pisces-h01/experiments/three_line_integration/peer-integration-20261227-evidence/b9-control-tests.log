@@ -1,0 +1,15 @@
+test_b9_document_opening_and_output_are_read_back_on_the_same_owner (test_deep_autonomy.B9Readback.test_b9_document_opening_and_output_are_read_back_on_the_same_owner) ... ok
+test_external_pipe_accepts_only_the_bound_synthetic_b9_event_grant (test_deep_autonomy.WireContract.test_external_pipe_accepts_only_the_bound_synthetic_b9_event_grant) ... ok
+test_live_shape_is_exactly_two_hours_at_existing_per_request_limits (test_deep_autonomy.WireContract.test_live_shape_is_exactly_two_hours_at_existing_per_request_limits) ... ok
+test_no_requested_duration_uses_existing_finite_lease (test_deep_autonomy.WireContract.test_no_requested_duration_uses_existing_finite_lease) ... ok
+test_outer_refuses_before_ready_and_at_money_limit (test_deep_autonomy.WireContract.test_outer_refuses_before_ready_and_at_money_limit) ... ok
+test_paired_flash_b9_is_opt_in_and_independently_bounded (test_deep_autonomy.WireContract.test_paired_flash_b9_is_opt_in_and_independently_bounded) ... ok
+test_paired_flash_b9_rejects_mismatched_and_assigned_openings (test_deep_autonomy.WireContract.test_paired_flash_b9_rejects_mismatched_and_assigned_openings) ... ok
+test_session_requires_matching_projection_before_claiming_window (test_deep_autonomy.WireContract.test_session_requires_matching_projection_before_claiming_window) ... ok
+test_trace_can_arrive_between_protocol_frames (test_deep_autonomy.WireContract.test_trace_can_arrive_between_protocol_frames) ... ok
+
+----------------------------------------------------------------------
+Ran 9 tests in 13.686s
+
+OK
+wall_seconds=14.320 launcher_user_seconds=0.000 launcher_system_seconds=0.004

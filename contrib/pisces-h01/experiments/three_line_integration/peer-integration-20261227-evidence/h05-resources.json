@@ -1,0 +1,479 @@
+{
+  "closed": {
+    "compute_ns": {
+      "feedback": 446114166,
+      "read": 203074394,
+      "restore": 381312665
+    },
+    "counts": {
+      "feedback": 2136,
+      "read": 960,
+      "restore": 3096
+    },
+    "peak_rss_kib": 84920,
+    "stage": "closed",
+    "violations": []
+  },
+  "gpu": false,
+  "model": {
+    "bootstrap": {
+      "denied": [
+        "socket",
+        "socketpair",
+        "connect",
+        "accept",
+        "accept4",
+        "bind",
+        "listen",
+        "sendto",
+        "sendmsg",
+        "sendmmsg",
+        "recvfrom",
+        "recvmsg",
+        "recvmmsg",
+        "getsockopt",
+        "setsockopt",
+        "shutdown",
+        "getpeername",
+        "getsockname",
+        "io_uring_setup",
+        "io_uring_enter",
+        "io_uring_register"
+      ],
+      "policy": "network blocked during model bootstrap",
+      "tsync": true
+    },
+    "conservative_numeric_bytes": 92360,
+    "model_sha256": "0d3d646b0aab3ff95d29b927f336b357e6b4a2cf6ba8d862e5b03b60d1633186",
+    "output_bytes": 136,
+    "policy": {
+      "fds": [
+        0,
+        1,
+        2
+      ],
+      "network_after_seal": false,
+      "open_files_after_seal": false,
+      "policy": "linux-libseccomp-deny-default",
+      "syscalls": [
+        "brk",
+        "clock_gettime",
+        "clock_nanosleep",
+        "close",
+        "exit",
+        "exit_group",
+        "futex",
+        "futex_waitv",
+        "getcpu",
+        "getpid",
+        "getrandom",
+        "getrusage",
+        "gettid",
+        "madvise",
+        "mmap",
+        "mprotect",
+        "mremap",
+        "munmap",
+        "nanosleep",
+        "read",
+        "readv",
+        "rt_sigaction",
+        "rt_sigprocmask",
+        "rt_sigreturn",
+        "sched_yield",
+        "sigaltstack",
+        "write",
+        "writev"
+      ],
+      "tsync": true
+    },
+    "probes": {
+      "native_dup_stdin": {
+        "errno": 1,
+        "rc": -1
+      },
+      "native_open": {
+        "errno": 1,
+        "rc": -1
+      },
+      "native_socket": {
+        "errno": 1,
+        "rc": -1
+      },
+      "python_open": {
+        "blocked": true,
+        "errno": 1
+      },
+      "python_socket": {
+        "blocked": true,
+        "errno": 1
+      }
+    },
+    "query_bytes": 8976,
+    "stage": "sealed",
+    "state_bytes": 1024
+  },
+  "native": {
+    "email-mime/source-training": {
+      "atomic_replace": 768,
+      "calls": 3072,
+      "file_reads": 1920,
+      "file_writes": 1536,
+      "logical_read_bytes": 288768,
+      "logical_write_bytes": 327032,
+      "metadata_observations": 3840,
+      "visible_bytes": 268224
+    },
+    "fonttools/source-training": {
+      "atomic_replace": 768,
+      "calls": 3072,
+      "file_reads": 2688,
+      "file_writes": 1536,
+      "logical_read_bytes": 952304,
+      "logical_write_bytes": 823280,
+      "metadata_observations": 3840,
+      "visible_bytes": 245184
+    },
+    "jq/reversal-calibration": {
+      "atomic_replace": 288,
+      "calls": 1152,
+      "file_reads": 1008,
+      "file_writes": 576,
+      "logical_read_bytes": 183765,
+      "logical_write_bytes": 63624,
+      "metadata_observations": 1440,
+      "process_calls": 288,
+      "rendered_bytes": 3720,
+      "visible_bytes": 94824
+    },
+    "jq/reversal/frozen": {
+      "atomic_replace": 144,
+      "calls": 540,
+      "file_reads": 468,
+      "file_writes": 288,
+      "logical_read_bytes": 84395,
+      "logical_write_bytes": 31813,
+      "metadata_observations": 720,
+      "process_calls": 144,
+      "rendered_bytes": 1861,
+      "visible_bytes": 45504
+    },
+    "jq/reversal/linear": {
+      "atomic_replace": 144,
+      "calls": 522,
+      "file_reads": 450,
+      "file_writes": 288,
+      "logical_read_bytes": 80795,
+      "logical_write_bytes": 31816,
+      "metadata_observations": 720,
+      "process_calls": 144,
+      "rendered_bytes": 1864,
+      "visible_bytes": 44610
+    },
+    "jq/reversal/nearest-last": {
+      "atomic_replace": 144,
+      "calls": 486,
+      "file_reads": 414,
+      "file_writes": 288,
+      "logical_read_bytes": 73163,
+      "logical_write_bytes": 31817,
+      "metadata_observations": 720,
+      "process_calls": 144,
+      "rendered_bytes": 1865,
+      "visible_bytes": 42897
+    },
+    "jq/reversal/neural": {
+      "atomic_replace": 144,
+      "calls": 522,
+      "file_reads": 450,
+      "file_writes": 288,
+      "logical_read_bytes": 80795,
+      "logical_write_bytes": 31816,
+      "metadata_observations": 720,
+      "process_calls": 144,
+      "rendered_bytes": 1864,
+      "visible_bytes": 44610
+    },
+    "jq/reversal/read-all": {
+      "atomic_replace": 144,
+      "calls": 576,
+      "file_reads": 504,
+      "file_writes": 288,
+      "logical_read_bytes": 91883,
+      "logical_write_bytes": 31809,
+      "metadata_observations": 720,
+      "process_calls": 144,
+      "rendered_bytes": 1857,
+      "visible_bytes": 47412
+    },
+    "jq/target/frozen": {
+      "atomic_replace": 48,
+      "calls": 192,
+      "file_reads": 168,
+      "file_writes": 96,
+      "logical_read_bytes": 30638,
+      "logical_write_bytes": 10604,
+      "metadata_observations": 240,
+      "process_calls": 48,
+      "rendered_bytes": 620,
+      "visible_bytes": 15804
+    },
+    "jq/target/linear": {
+      "atomic_replace": 48,
+      "calls": 180,
+      "file_reads": 156,
+      "file_writes": 96,
+      "logical_read_bytes": 28142,
+      "logical_write_bytes": 10604,
+      "metadata_observations": 240,
+      "process_calls": 48,
+      "rendered_bytes": 620,
+      "visible_bytes": 15228
+    },
+    "jq/target/nearest-freq": {
+      "atomic_replace": 48,
+      "calls": 180,
+      "file_reads": 156,
+      "file_writes": 96,
+      "logical_read_bytes": 28142,
+      "logical_write_bytes": 10604,
+      "metadata_observations": 240,
+      "process_calls": 48,
+      "rendered_bytes": 620,
+      "visible_bytes": 15228
+    },
+    "jq/target/nearest-last": {
+      "atomic_replace": 48,
+      "calls": 174,
+      "file_reads": 150,
+      "file_writes": 96,
+      "logical_read_bytes": 26894,
+      "logical_write_bytes": 10604,
+      "metadata_observations": 240,
+      "process_calls": 48,
+      "rendered_bytes": 620,
+      "visible_bytes": 14925
+    },
+    "jq/target/neural": {
+      "atomic_replace": 48,
+      "calls": 180,
+      "file_reads": 156,
+      "file_writes": 96,
+      "logical_read_bytes": 28142,
+      "logical_write_bytes": 10604,
+      "metadata_observations": 240,
+      "process_calls": 48,
+      "rendered_bytes": 620,
+      "visible_bytes": 15228
+    },
+    "jq/target/read-all": {
+      "atomic_replace": 48,
+      "calls": 192,
+      "file_reads": 168,
+      "file_writes": 96,
+      "logical_read_bytes": 30638,
+      "logical_write_bytes": 10604,
+      "metadata_observations": 240,
+      "process_calls": 48,
+      "rendered_bytes": 620,
+      "visible_bytes": 15804
+    },
+    "jq/target/reuse-all": {
+      "atomic_replace": 48,
+      "calls": 144,
+      "file_reads": 120,
+      "file_writes": 96,
+      "logical_read_bytes": 20654,
+      "logical_write_bytes": 10608,
+      "metadata_observations": 240,
+      "process_calls": 48,
+      "rendered_bytes": 624,
+      "visible_bytes": 13380
+    },
+    "jq/target/swapped": {
+      "atomic_replace": 48,
+      "calls": 180,
+      "file_reads": 156,
+      "file_writes": 96,
+      "logical_read_bytes": 28142,
+      "logical_write_bytes": 10606,
+      "metadata_observations": 240,
+      "process_calls": 48,
+      "rendered_bytes": 622,
+      "visible_bytes": 15168
+    },
+    "make/retention/gate": {
+      "child_cpu_ns": 123211990,
+      "child_wall_ns": 134715975,
+      "host_cpu_ns": 21310723,
+      "host_end_to_end_ns": 48572449,
+      "wall_end_to_end_ns": 210695815,
+      "wall_ns": 149591680
+    },
+    "make/retention/old": {
+      "child_cpu_ns": 116591984,
+      "child_wall_ns": 132514672,
+      "host_cpu_ns": 21854709,
+      "host_end_to_end_ns": 50638341,
+      "wall_end_to_end_ns": 203458523,
+      "wall_ns": 147065944
+    },
+    "pandas/retention/gate": {
+      "host_cpu_ns": 219862224,
+      "host_end_to_end_ns": 337419456,
+      "wall_end_to_end_ns": 367523029,
+      "wall_ns": 220931882
+    },
+    "pandas/retention/old": {
+      "host_cpu_ns": 252023903,
+      "host_end_to_end_ns": 395660832,
+      "wall_end_to_end_ns": 417524875,
+      "wall_ns": 254307874
+    },
+    "zipfile/reversal-calibration": {
+      "atomic_replace": 288,
+      "calls": 1152,
+      "file_reads": 720,
+      "file_writes": 576,
+      "logical_read_bytes": 106560,
+      "logical_write_bytes": 219924,
+      "metadata_observations": 1440,
+      "visible_bytes": 99288
+    },
+    "zipfile/reversal/frozen": {
+      "atomic_replace": 144,
+      "calls": 540,
+      "file_reads": 324,
+      "file_writes": 288,
+      "logical_read_bytes": 45792,
+      "logical_write_bytes": 138893,
+      "metadata_observations": 720,
+      "visible_bytes": 47520
+    },
+    "zipfile/reversal/linear": {
+      "atomic_replace": 144,
+      "calls": 522,
+      "file_reads": 306,
+      "file_writes": 288,
+      "logical_read_bytes": 42192,
+      "logical_write_bytes": 143723,
+      "metadata_observations": 720,
+      "visible_bytes": 46458
+    },
+    "zipfile/reversal/nearest-last": {
+      "atomic_replace": 144,
+      "calls": 486,
+      "file_reads": 270,
+      "file_writes": 288,
+      "logical_read_bytes": 34560,
+      "logical_write_bytes": 141274,
+      "metadata_observations": 720,
+      "visible_bytes": 44334
+    },
+    "zipfile/reversal/neural": {
+      "atomic_replace": 144,
+      "calls": 522,
+      "file_reads": 306,
+      "file_writes": 288,
+      "logical_read_bytes": 42192,
+      "logical_write_bytes": 143723,
+      "metadata_observations": 720,
+      "visible_bytes": 46458
+    },
+    "zipfile/reversal/read-all": {
+      "atomic_replace": 144,
+      "calls": 576,
+      "file_reads": 360,
+      "file_writes": 288,
+      "logical_read_bytes": 53280,
+      "logical_write_bytes": 109947,
+      "metadata_observations": 720,
+      "visible_bytes": 49644
+    },
+    "zipfile/target/frozen": {
+      "atomic_replace": 48,
+      "calls": 192,
+      "file_reads": 120,
+      "file_writes": 96,
+      "logical_read_bytes": 17760,
+      "logical_write_bytes": 36633,
+      "metadata_observations": 240,
+      "visible_bytes": 16548
+    },
+    "zipfile/target/linear": {
+      "atomic_replace": 48,
+      "calls": 180,
+      "file_reads": 108,
+      "file_writes": 96,
+      "logical_read_bytes": 15264,
+      "logical_write_bytes": 36633,
+      "metadata_observations": 240,
+      "visible_bytes": 15840
+    },
+    "zipfile/target/nearest-freq": {
+      "atomic_replace": 48,
+      "calls": 180,
+      "file_reads": 108,
+      "file_writes": 96,
+      "logical_read_bytes": 15264,
+      "logical_write_bytes": 36633,
+      "metadata_observations": 240,
+      "visible_bytes": 15840
+    },
+    "zipfile/target/nearest-last": {
+      "atomic_replace": 48,
+      "calls": 174,
+      "file_reads": 102,
+      "file_writes": 96,
+      "logical_read_bytes": 14016,
+      "logical_write_bytes": 39048,
+      "metadata_observations": 240,
+      "visible_bytes": 15486
+    },
+    "zipfile/target/neural": {
+      "atomic_replace": 48,
+      "calls": 180,
+      "file_reads": 108,
+      "file_writes": 96,
+      "logical_read_bytes": 15264,
+      "logical_write_bytes": 36633,
+      "metadata_observations": 240,
+      "visible_bytes": 15840
+    },
+    "zipfile/target/read-all": {
+      "atomic_replace": 48,
+      "calls": 192,
+      "file_reads": 120,
+      "file_writes": 96,
+      "logical_read_bytes": 17760,
+      "logical_write_bytes": 36633,
+      "metadata_observations": 240,
+      "visible_bytes": 16548
+    },
+    "zipfile/target/reuse-all": {
+      "atomic_replace": 48,
+      "calls": 144,
+      "file_reads": 72,
+      "file_writes": 96,
+      "logical_read_bytes": 7776,
+      "logical_write_bytes": 55819,
+      "metadata_observations": 240,
+      "visible_bytes": 13716
+    },
+    "zipfile/target/swapped": {
+      "atomic_replace": 48,
+      "calls": 180,
+      "file_reads": 108,
+      "file_writes": 96,
+      "logical_read_bytes": 15264,
+      "logical_write_bytes": 46159,
+      "metadata_observations": 240,
+      "visible_bytes": 15840
+    }
+  },
+  "persistent_bytes": 1024,
+  "shared_prior_observation_bytes": 1,
+  "wire_in": 4388168,
+  "wire_out": 42332876,
+  "working_extra_bytes": 3584
+}
