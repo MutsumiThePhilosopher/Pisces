@@ -1,0 +1,15 @@
+{
+  "changed_advice_parent": [
+    "signed_advice",
+    "ordinary_delivery"
+  ],
+  "discarded_presented_effect": [
+    "signed_readback"
+  ],
+  "revived_retired_publication": [
+    "health_evidence"
+  ],
+  "tampered_unsent_egress": [
+    "first_boundary"
+  ]
+}

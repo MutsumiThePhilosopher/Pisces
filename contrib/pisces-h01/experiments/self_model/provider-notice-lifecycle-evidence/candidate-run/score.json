@@ -1,0 +1,42 @@
+{
+  "arms": {
+    "expired_after_present": {
+      "closed": true,
+      "first_boundary": true,
+      "health_evidence": true,
+      "ordinary_delivery": true,
+      "passed": true,
+      "signed_advice": true,
+      "signed_readback": true
+    },
+    "expired_before_send": {
+      "closed": true,
+      "first_boundary": true,
+      "health_evidence": true,
+      "ordinary_delivery": true,
+      "passed": true,
+      "signed_advice": true,
+      "signed_readback": true
+    },
+    "retired_after_present": {
+      "closed": true,
+      "first_boundary": true,
+      "health_evidence": true,
+      "ordinary_delivery": true,
+      "passed": true,
+      "signed_advice": true,
+      "signed_readback": true
+    },
+    "steady": {
+      "closed": true,
+      "first_boundary": true,
+      "health_evidence": true,
+      "ordinary_delivery": true,
+      "passed": true,
+      "signed_advice": true,
+      "signed_readback": true
+    }
+  },
+  "passed": 4,
+  "status": "PASS"
+}

@@ -1,0 +1,8 @@
+test_scoped_retired_after_present (experiments.self_model.provider_notice_lifecycle_trials.ProviderNoticeLifecycle.test_scoped_retired_after_present) ... ok
+
+----------------------------------------------------------------------
+Ran 1 test in 11.458s
+
+OK
+Reaped 4 adopted children
+elapsed=12.128 user=0.000 sys=0.003

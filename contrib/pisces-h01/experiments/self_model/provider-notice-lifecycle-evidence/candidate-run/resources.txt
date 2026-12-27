@@ -1,0 +1,11 @@
+test_expired_after_present (experiments.self_model.provider_notice_lifecycle_trials.ProviderNoticeLifecycle.test_expired_after_present) ... ok
+test_expired_before_send (experiments.self_model.provider_notice_lifecycle_trials.ProviderNoticeLifecycle.test_expired_before_send) ... ok
+test_retired_after_present (experiments.self_model.provider_notice_lifecycle_trials.ProviderNoticeLifecycle.test_retired_after_present) ... ok
+test_steady (experiments.self_model.provider_notice_lifecycle_trials.ProviderNoticeLifecycle.test_steady) ... ok
+
+----------------------------------------------------------------------
+Ran 4 tests in 45.651s
+
+OK
+Reaped 26 adopted children
+elapsed=46.074 user=0.000 sys=0.003
