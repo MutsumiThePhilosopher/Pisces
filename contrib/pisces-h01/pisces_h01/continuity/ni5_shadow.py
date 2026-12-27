@@ -228,13 +228,14 @@ class Audit:
                        corpus=t.corpus, source_commit=t.source_commit, seed=t.seed, view=t.view,
                        state_revision=t.state_revision, expires_at_ms=millis() + int(BUDGET_SECONDS * 1000))
         response = await read_shadow(request, t.query, enabled=True, query_sha256=t.query_sha256)
-        score = None
-        if response["status"] == "scored":
-            score = response["prediction"]["probabilities"][t.row][LABELS.index(t.label)]
         facts = dict(trial=request["prediction_id"], corpus=t.corpus, state_revision=t.state_revision,
                      view=t.view, query_sha256=t.query_sha256, row=t.row, label=t.label,
                      expires_at=request["expires_at_ms"], status=response["status"],
-                     reason=response["reason"], probability=score, authority=None)
+                     reason=response["reason"], probability=None, authority=None)
+        if response["status"] == "scored":
+            prediction = response["prediction"]
+            facts.update(source_commit=prediction["source_commit"], seed=prediction["seed"],
+                         probability=prediction["probabilities"][t.row][LABELS.index(t.label)])
         return refs, facts
 
     async def collect(self):

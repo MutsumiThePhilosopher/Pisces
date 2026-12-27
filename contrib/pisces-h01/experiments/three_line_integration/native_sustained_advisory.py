@@ -96,12 +96,12 @@ class SustainedAdvisory(SyntheticFixture, AsyncCase):
             trial, scorer, expected_score = self.trial()
             advisory = None
 
-            def audit():
-                for ref in reversed(journal.order):
-                    event = journal.events[ref]
+            def audit(view):
+                for ref in reversed(view.order):
+                    event = view.events[ref]
                     if event["kind"] != "runtime.clock":
                         continue
-                    facts = journal.detail(ref)["facts"].get("ni5_advisory")
+                    facts = view.detail(ref)["facts"].get("ni5_advisory")
                     if facts:
                         return ref, facts
 
@@ -141,7 +141,7 @@ class SustainedAdvisory(SyntheticFixture, AsyncCase):
                 if enabled:
                     async with asyncio.timeout(5):
                         while advisory is None:
-                            advisory = audit()
+                            advisory = audit(journal)
                             await asyncio.sleep(.025)
                     ref, score = advisory
                     self.assertEqual((score["status"], score["authority"]), ("scored", None))
@@ -214,8 +214,17 @@ class SustainedAdvisory(SyntheticFixture, AsyncCase):
                              len(directions))
             self.assertFalse(gate.ledger.pending())
             self.assertEqual(len(journal.items("action")), len(directions))
-            self.assertEqual(audit(), advisory)
-            self.assertEqual(replay(self.control).checksum(), journal.checksum())
+            cold = replay(self.control)
+            self.assertEqual(cold.checksum(), journal.checksum())
+            self.assertEqual(audit(cold), advisory)
+            if advisory:
+                _, score = advisory
+                self.assertEqual(
+                    (score["corpus"], score["source_commit"], score["seed"], score["view"],
+                     score["state_revision"], score["query_sha256"], score["row"], score["label"]),
+                    (trial.corpus, trial.source_commit, trial.seed, trial.view,
+                     trial.state_revision, trial.query_sha256, trial.row, trial.label),
+                )
             evidence.update(score_ref=advisory[0] if advisory else None,
                             score=advisory[1] if advisory else None, corpus=trial.corpus, replay=journal.checksum())
 
