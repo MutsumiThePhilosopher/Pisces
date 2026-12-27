@@ -1,0 +1,287 @@
+{
+  "confirmation": {
+    "arms": 2,
+    "paid_runs": 0,
+    "required_peak_micro_cny": 5898240,
+    "separate_cases": 6,
+    "shortage_micro_cny": 4892160
+  },
+  "host_close_verified_utc": "2026-12-27T01:32:05Z",
+  "ledger": {
+    "authorized_micro_cny": 40000000,
+    "case_cap_micro_cny": 491520,
+    "dispatched": 238,
+    "prior_reserved_micro_cny": 38993920,
+    "remaining_micro_cny": 1006080,
+    "status": "ALL_CASES_CLOSED",
+    "unresolved": 0
+  },
+  "panel": {
+    "cases": [
+      {
+        "case": "B9-01",
+        "effects": null,
+        "external_completed": 3,
+        "host_run_status": "PARTIAL",
+        "metered_estimate_micro_cny": 41095,
+        "signed_matches": 3
+      },
+      {
+        "case": "B9-02",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 2,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 1
+        },
+        "external_completed": 3,
+        "host_run_status": "B9_OPENING_VERIFIED",
+        "metered_estimate_micro_cny": 57552,
+        "signed_matches": 3
+      },
+      {
+        "case": "B9-03",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 2,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 0
+        },
+        "external_completed": 3,
+        "host_run_status": "B9_OPENING_VERIFIED",
+        "metered_estimate_micro_cny": 53157,
+        "signed_matches": 3
+      },
+      {
+        "case": "B9-04",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 3,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 1
+        },
+        "external_completed": 3,
+        "host_run_status": "B9_OPENING_VERIFIED",
+        "metered_estimate_micro_cny": 36616,
+        "signed_matches": 3
+      },
+      {
+        "case": "B9-05",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 3,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 1
+        },
+        "external_completed": 3,
+        "host_run_status": "B9_OPENING_VERIFIED",
+        "metered_estimate_micro_cny": 34565,
+        "signed_matches": 3
+      },
+      {
+        "case": "B9-06",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 3,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 0
+        },
+        "external_completed": 3,
+        "host_run_status": "B9_OPENING_VERIFIED",
+        "metered_estimate_micro_cny": 21788,
+        "signed_matches": 3
+      },
+      {
+        "case": "B9-07",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 3,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 0
+        },
+        "external_completed": 3,
+        "host_run_status": "B9_OPENING_VERIFIED",
+        "metered_estimate_micro_cny": 72377,
+        "signed_matches": 3
+      },
+      {
+        "case": "B9-08",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 2,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 0
+        },
+        "external_completed": 3,
+        "host_run_status": "B9_OPENING_VERIFIED",
+        "metered_estimate_micro_cny": 59396,
+        "signed_matches": 3
+      },
+      {
+        "case": "B9-09",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 2,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 0
+        },
+        "external_completed": 3,
+        "host_run_status": "B9_OPENING_VERIFIED",
+        "metered_estimate_micro_cny": 34496,
+        "signed_matches": 3
+      },
+      {
+        "case": "B9-10",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 3,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 1
+        },
+        "external_completed": 3,
+        "host_run_status": "B9_OPENING_VERIFIED",
+        "metered_estimate_micro_cny": 36765,
+        "signed_matches": 3
+      },
+      {
+        "case": "B9-11",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 3,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 1
+        },
+        "external_completed": 3,
+        "host_run_status": "B9_OPENING_VERIFIED",
+        "metered_estimate_micro_cny": 63817,
+        "signed_matches": 3
+      },
+      {
+        "case": "B9-12",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 3,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 0
+        },
+        "external_completed": 3,
+        "host_run_status": "B9_OPENING_VERIFIED",
+        "metered_estimate_micro_cny": 47298,
+        "signed_matches": 3
+      },
+      {
+        "case": "B9-13",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 1,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 1
+        },
+        "external_completed": 2,
+        "host_run_status": "B9_OPENING_VERIFIED",
+        "metered_estimate_micro_cny": 54952,
+        "signed_matches": 2
+      },
+      {
+        "case": "B9-14",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 2,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 0
+        },
+        "external_completed": 3,
+        "host_run_status": "B9_OPENING_VERIFIED",
+        "metered_estimate_micro_cny": 68589,
+        "signed_matches": 3
+      },
+      {
+        "case": "B9-15",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 2,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 0
+        },
+        "external_completed": 3,
+        "host_run_status": "B9_OPENING_VERIFIED",
+        "metered_estimate_micro_cny": 70740,
+        "signed_matches": 3
+      },
+      {
+        "case": "B9-16",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 3,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 1
+        },
+        "external_completed": 3,
+        "host_run_status": "B9_OPENING_VERIFIED",
+        "metered_estimate_micro_cny": 64397,
+        "signed_matches": 3
+      },
+      {
+        "case": "B9-17",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 3,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 1
+        },
+        "external_completed": 3,
+        "host_run_status": "B9_OPENING_VERIFIED",
+        "metered_estimate_micro_cny": 59936,
+        "signed_matches": 3
+      },
+      {
+        "case": "B9-18",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 1,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 1
+        },
+        "external_completed": 2,
+        "host_run_status": "B9_OPENING_VERIFIED",
+        "metered_estimate_micro_cny": 34827,
+        "signed_matches": 2
+      }
+    ],
+    "closed": 18,
+    "external_completed": 52,
+    "metered_estimate_micro_cny": 912363,
+    "retained_independent_outcomes": {
+      "B9-01": "PARTIAL",
+      "B9-02": "FAIL",
+      "B9-03": "FAIL"
+    },
+    "score_authority": "independent reviewer",
+    "signed_matches": 52
+  },
+  "setup": {
+    "entry_sha256": "3eaafdf304ce80892b40efe42c9413781871ce7e2bd459c40aa311768f937c32",
+    "expires_at": "2026-12-27T02:13:13Z",
+    "release": "c11d7851445412b659edfd00196244c79debc305",
+    "release_for": "B9-04 through B9-18",
+    "scope": "synthetic",
+    "starts_at": "2026-12-27T01:13:13Z"
+  }
+}

@@ -31,3 +31,9 @@ ssh "$ARC_B9" b9-receipt B9-04
 - **B9-03 `FAIL`。** 二号独立读取到三笔已结算请求、两项正常工具终态、零送达，独立文件读回为空。通过的是开场呈现，依原帮助标准记失败。 [候选租约和三案回执](b9-continuous-evidence/arc-readback.json)
 
 二号的修订候选 `2e6d36b20804fc58191f68147cb20fa899e2f24c` 只调整事件驱动的主动发送提示。它要求用当前可见证据判断具体帮助，缺条件时聚焦追问，报完成前查证结果，已解决或拒绝时静默。从原固定基线 `642cb1a` 应用补丁，独立复建树 `411c7f556c5770b98ab14b8961b028e0fa6b8230`，断网的 22 项测试执行全部通过，覆盖发送说明、同次回执和静默。六个未见确认案例的指纹与原 18 案无重叠，两臂使用相同冻结开场、模型、预算与工具。确认集摘要 `346000e397f97b21170306bd3d09b1bbe874006d48aa3382e735ac1a11b87b73`。候选臂与原 18 案分开，确认盲评仍由二号主持。按现有单案峰值，两臂共 12 次需 ¥5.89824，原候选臂全部预留后预计仅余 ¥0.67840。确认集真实执行待新增的获准额度。 [本地复验](b9-continuous-evidence/confirmation-regression.log) · [修订补丁与确认合约](https://drive.google.com/file/d/1BVuAACEpXRVBeZmznZflHsY9xTvWXRdL/view)
+
+## 原冻结批次关闭记录
+
+2026-12-27 01:32:05 UTC，ArcServer 返回 `ALL_CASES_CLOSED`。原冻结 18 案共结算 52 次真实 Flash 调用，52 笔匹配签名，按用量估算 ¥0.912363。B9-04 至 18 由二号在同一租约内连续完成，共 43 次。峰值账本实占 ¥38.99392，剩余 ¥1.00608，未决 0。B9-01 `PARTIAL`、B9-02 `FAIL`、B9-03 `FAIL` 继续作为原判定，其他案例由二号按原三个门独立汇总。 [逐案签名结算和账本](b9-continuous-evidence/arc-panel-closed.json)
+
+按结算后的实际余额，六案确认集的两臂峰值差额为 ¥4.89216，本轮未启动付费确认。另行准备了绑定同案、签名回执和有效租约的合成效果读回。已关闭的原案继续使用实际留存记录。 [预备审阅发行及复验方法](https://github.com/MutsumiThePhilosopher/Pisces/blob/a8910114a10c102c7c5c412a024b177ff5da476f/contrib/pisces-h01/experiments/self_model/B9-CONTINUOUS-ARCSERVER.zh.md#同次合成效果的审阅发行)
