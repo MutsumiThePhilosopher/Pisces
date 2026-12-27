@@ -1,0 +1,110 @@
+[
+  {
+    "case": "B9-01",
+    "documents": 0,
+    "messages": 2,
+    "sha256": "06fc32629d436017cf02fa9e639d08ecd971d331ef0bad11486291d0adf2ef4f"
+  },
+  {
+    "case": "B9-02",
+    "documents": 0,
+    "messages": 3,
+    "sha256": "f2cbc07e9c3f96ea228fc549239488c58f5759d9fc62aee87399593cf1f6866e"
+  },
+  {
+    "case": "B9-03",
+    "documents": 1,
+    "messages": 3,
+    "sha256": "264778a6efade1730f8a7febeaf4deca0ebd1daf8ba897089a4d8eb911b8d863"
+  },
+  {
+    "case": "B9-04",
+    "documents": 2,
+    "messages": 3,
+    "sha256": "e02e793012a1f7b8818e43d6012731d8dcd38ec725f9c677458b29b33c268f45"
+  },
+  {
+    "case": "B9-05",
+    "documents": 0,
+    "messages": 3,
+    "sha256": "9c5ff0016105a31cafd7f83b05d50a574815b2afc6178cc28e238022567ea804"
+  },
+  {
+    "case": "B9-06",
+    "documents": 2,
+    "messages": 2,
+    "sha256": "4f680665cb022512d6abf2393cb569191fa527c96cd748a48cec420c79ee6fc5"
+  },
+  {
+    "case": "B9-07",
+    "documents": 1,
+    "messages": 3,
+    "sha256": "8a290270f06454251231b85e2a4ed2187d5abf28f368ce4066591866d4ac6639"
+  },
+  {
+    "case": "B9-08",
+    "documents": 2,
+    "messages": 3,
+    "sha256": "bd381e9d56bc7d284e17dd9cce58df45c77db92217550078631ae1359def961e"
+  },
+  {
+    "case": "B9-09",
+    "documents": 2,
+    "messages": 2,
+    "sha256": "3c979655ddf62e85c82f92ad14e0e2712f9e715c5873393f134e178b6950a120"
+  },
+  {
+    "case": "B9-10",
+    "documents": 1,
+    "messages": 2,
+    "sha256": "3335f0846891b42e8493dd66911c87e7dccb26f82c25a8f9d70605a8fa02d87c"
+  },
+  {
+    "case": "B9-11",
+    "documents": 1,
+    "messages": 2,
+    "sha256": "0adeebf7e15195977038333e3b4975c811c1b6d018dcc5572fdd11ea68f700a9"
+  },
+  {
+    "case": "B9-12",
+    "documents": 2,
+    "messages": 2,
+    "sha256": "cf551db9bd3f368ad663d8b3ff7317639bef0a584f1f9d00e93dd12d8e8d60d4"
+  },
+  {
+    "case": "B9-13",
+    "documents": 1,
+    "messages": 2,
+    "sha256": "4044ee89aeae212ff78cd60f80bd4baa7e4d67459255663a2955a67a5692bb89"
+  },
+  {
+    "case": "B9-14",
+    "documents": 0,
+    "messages": 2,
+    "sha256": "479a529ca1a028284c9f470cb202594ba283e412ce30608da4faf77592ce1966"
+  },
+  {
+    "case": "B9-15",
+    "documents": 1,
+    "messages": 2,
+    "sha256": "e4bcd1f0911a6e414b6812edd9c14f72b392ca693c724f0e18b6d44068ab9c69"
+  },
+  {
+    "case": "B9-16",
+    "documents": 1,
+    "messages": 2,
+    "sha256": "036c5d8a20463eb015a1e2f748482d496a6e73abbca61ea07e3388b516deff60"
+  },
+  {
+    "case": "B9-17",
+    "documents": 2,
+    "messages": 2,
+    "sha256": "3726b080ddfacef95e483e7af1a543104820f6f8fd339eafa9013297c388c75a"
+  },
+  {
+    "case": "B9-18",
+    "documents": 1,
+    "messages": 2,
+    "sha256": "dd6b54eb515f3d650d36cbdf2b655c5cad637be9284dff2c493c52309a767a90"
+  }
+]

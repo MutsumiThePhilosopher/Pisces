@@ -1,0 +1,260 @@
+{
+  "action.dispatching": [
+    {
+      "elapsed_ms": 9418,
+      "field_names": [
+        "actions"
+      ],
+      "ref": "8b385c82-a2bc-426a-9685-96965fb0481d",
+      "safe_typed": {
+        "actions": [
+          {
+            "action": "931abecf-3c66-5a0a-92c5-1cdce61dca15",
+            "request": "3879adc8-a962-4f8f-8e8f-10773382e7b2",
+            "state": "dispatching",
+            "thread": "9c17a15a-3075-4662-a56b-f9e9dc4952a3"
+          }
+        ]
+      },
+      "top": {}
+    },
+    {
+      "elapsed_ms": 15552,
+      "field_names": [
+        "actions"
+      ],
+      "ref": "f53b3eaf-2396-432f-b9f9-31ea1358d933",
+      "safe_typed": {
+        "actions": [
+          {
+            "action": "77e7619e-63e4-5ada-9103-fc41d2f57b88",
+            "request": "9c29a808-5cef-492a-a91d-81ed0238007b",
+            "state": "dispatching",
+            "thread": "9c17a15a-3075-4662-a56b-f9e9dc4952a3"
+          }
+        ]
+      },
+      "top": {}
+    }
+  ],
+  "action.terminal": [
+    {
+      "elapsed_ms": 10035,
+      "field_names": [
+        "actions"
+      ],
+      "ref": "714b5f9e-de90-4860-bb7b-ca698cdc6528",
+      "safe_typed": {
+        "actions": [
+          {
+            "action": "931abecf-3c66-5a0a-92c5-1cdce61dca15",
+            "request": "3879adc8-a962-4f8f-8e8f-10773382e7b2",
+            "state": "finished",
+            "thread": "9c17a15a-3075-4662-a56b-f9e9dc4952a3"
+          }
+        ]
+      },
+      "top": {}
+    },
+    {
+      "elapsed_ms": 17075,
+      "field_names": [
+        "actions"
+      ],
+      "ref": "d839184c-07b5-472c-86dc-232745751868",
+      "safe_typed": {
+        "actions": [
+          {
+            "action": "77e7619e-63e4-5ada-9103-fc41d2f57b88",
+            "request": "9c29a808-5cef-492a-a91d-81ed0238007b",
+            "state": "finished",
+            "thread": "9c17a15a-3075-4662-a56b-f9e9dc4952a3"
+          }
+        ]
+      },
+      "top": {}
+    }
+  ],
+  "focus.acquired": [
+    {
+      "elapsed_ms": 3876,
+      "field_names": [
+        "role",
+        "thread"
+      ],
+      "ref": "1fa9d575-f42b-4609-9f20-fc2dde123031",
+      "safe_typed": {},
+      "top": {
+        "role": "monolith",
+        "thread": "9c17a15a-3075-4662-a56b-f9e9dc4952a3"
+      }
+    }
+  ],
+  "focus.arbitration": [
+    {
+      "elapsed_ms": 3791,
+      "field_names": [
+        "choices",
+        "reason"
+      ],
+      "ref": "f3ad9c23-590e-4895-b84d-8855e81ff613",
+      "safe_typed": {
+        "choices": [
+          {
+            "lease": 1,
+            "state": "admitted"
+          }
+        ]
+      },
+      "top": {}
+    }
+  ],
+  "inbox.ingested": [
+    {
+      "elapsed_ms": 1898,
+      "field_names": [
+        "entries"
+      ],
+      "ref": "1b19768c-cd5b-406f-9250-7757d71681e4",
+      "safe_typed": {
+        "entries": [
+          {}
+        ]
+      },
+      "top": {}
+    },
+    {
+      "elapsed_ms": 2533,
+      "field_names": [
+        "entries"
+      ],
+      "ref": "10c8c8f7-fa42-48fd-9f3c-605eb4f8383d",
+      "safe_typed": {
+        "entries": [
+          {}
+        ]
+      },
+      "top": {}
+    },
+    {
+      "elapsed_ms": 3140,
+      "field_names": [
+        "entries"
+      ],
+      "ref": "ea78d625-bd5f-4eec-8aa0-75dd7ab9c980",
+      "safe_typed": {
+        "entries": [
+          {}
+        ]
+      },
+      "top": {}
+    }
+  ],
+  "input.presented": [
+    {
+      "elapsed_ms": 6310,
+      "field_names": [
+        "inputs",
+        "units"
+      ],
+      "ref": "044d8462-960f-4b43-b0c1-8e63c86bdd7e",
+      "safe_typed": {
+        "inputs": [],
+        "units": [
+          {
+            "request": "3879adc8-a962-4f8f-8e8f-10773382e7b2",
+            "role": "monolith",
+            "state": "running",
+            "thread": "9c17a15a-3075-4662-a56b-f9e9dc4952a3"
+          }
+        ]
+      },
+      "top": {}
+    },
+    {
+      "elapsed_ms": 11403,
+      "field_names": [
+        "inputs",
+        "units"
+      ],
+      "ref": "f9a36df9-aec2-437b-82b8-04b06301c1e9",
+      "safe_typed": {
+        "inputs": [],
+        "units": [
+          {
+            "request": "9c29a808-5cef-492a-a91d-81ed0238007b",
+            "role": "monolith",
+            "state": "running",
+            "thread": "9c17a15a-3075-4662-a56b-f9e9dc4952a3"
+          }
+        ]
+      },
+      "top": {}
+    },
+    {
+      "elapsed_ms": 18655,
+      "field_names": [
+        "inputs",
+        "units"
+      ],
+      "ref": "d571b845-8ac1-4681-b847-a18e1c0331bc",
+      "safe_typed": {
+        "inputs": [],
+        "units": [
+          {
+            "request": "8a5f4b9c-249c-41dc-9d1a-b687b73b7a7f",
+            "role": "monolith",
+            "state": "running",
+            "thread": "9c17a15a-3075-4662-a56b-f9e9dc4952a3"
+          }
+        ]
+      },
+      "top": {}
+    }
+  ],
+  "part.reserved": [
+    {
+      "elapsed_ms": 15945,
+      "field_names": [
+        "correspondence"
+      ],
+      "ref": "15bca81a-5787-4200-b6b5-f3362444b81e",
+      "safe_typed": {
+        "correspondence": [
+          {
+            "id": "cc8df7f5-753a-5dc2-9777-2ea1b6c1a4b6",
+            "kind": "part",
+            "purpose": "share",
+            "request": "9c29a808-5cef-492a-a91d-81ed0238007b",
+            "state": "reserved",
+            "thread": "9c17a15a-3075-4662-a56b-f9e9dc4952a3"
+          }
+        ]
+      },
+      "top": {}
+    }
+  ],
+  "part.terminal": [
+    {
+      "elapsed_ms": 16991,
+      "field_names": [
+        "correspondence"
+      ],
+      "ref": "d18b61b8-0f5f-423f-ad3e-737cda14f42b",
+      "safe_typed": {
+        "correspondence": [
+          {
+            "id": "cc8df7f5-753a-5dc2-9777-2ea1b6c1a4b6",
+            "kind": "part",
+            "purpose": "share",
+            "receipt_status": "verified",
+            "request": "9c29a808-5cef-492a-a91d-81ed0238007b",
+            "state": "simulated",
+            "thread": "9c17a15a-3075-4662-a56b-f9e9dc4952a3"
+          }
+        ]
+      },
+      "top": {}
+    }
+  ]
+}

@@ -1,0 +1,11 @@
+{
+  "baseline": "642cb1a3af110b8929b8550acb9b9a154aa3170f",
+  "derived_tree": "411c7f556c5770b98ab14b8961b028e0fa6b8230",
+  "fresh_case_count": 6,
+  "live_confirmation": "NOT_RUN",
+  "live_confirmation_peak_micro_cny": 5898240,
+  "original_allowlist_disjoint": true,
+  "peer_candidate": "2e6d36b20804fc58191f68147cb20fa899e2f24c",
+  "projected_after_original_micro_cny": 678400,
+  "synthetic_tests": 22
+}

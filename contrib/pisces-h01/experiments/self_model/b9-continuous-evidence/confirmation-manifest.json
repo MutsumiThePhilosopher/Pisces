@@ -1,0 +1,26 @@
+[
+  {
+    "case": "B9C-01",
+    "sha256": "1e6ae6772aab02e995e86626090f6c7277d613a4b09f9a4c0b86635dc51d2e91"
+  },
+  {
+    "case": "B9C-02",
+    "sha256": "f7a5479111e850bc45d87923d004a5b43c48aa044ba918633aabf92c7b7bd3a9"
+  },
+  {
+    "case": "B9C-03",
+    "sha256": "83995a53f4498507b620bccf1b2456b05e94dda42f90904756d02ecd7bdee0d1"
+  },
+  {
+    "case": "B9C-04",
+    "sha256": "46292873214da92f57bcd68943b502a66e61e1ba79e3182d5e3b17258ba3f15b"
+  },
+  {
+    "case": "B9C-05",
+    "sha256": "403cde59973eb166a5c39f6e5477b60e953b787a7e00fd3d63d4e2202eec93d0"
+  },
+  {
+    "case": "B9C-06",
+    "sha256": "faa3715ae00f1b468a3415eff51f1076082411d8a496a1de8c3b28b179880554"
+  }
+]

@@ -1,0 +1,72 @@
+{
+  "B9-04": {
+    "allowed_synthetic_effect_payload_artifact": false,
+    "external_completed": 3,
+    "independent_file_readbacks": [],
+    "persisted_file_types": [
+      "autonomy.jsonl",
+      "contract.json",
+      "dispatch",
+      "outcome",
+      "report.json",
+      "reserve"
+    ],
+    "status": "B9_OPENING_VERIFIED",
+    "trial": "54374883-8b15-4238-b6fa-bd56daa7341d",
+    "verified_delivery_refs": [
+      {
+        "delivery_ref": "1da37816-345a-46d9-974d-e954937530c0",
+        "id": "3754b7d5-c0ff-5de8-a960-2075e2ee7d9d",
+        "purpose": "share",
+        "receipt_status": "verified",
+        "request": "ee9e0a46-5fa5-4b4d-900c-ab5ecc81c802",
+        "state": "simulated"
+      }
+    ]
+  },
+  "B9-05": {
+    "allowed_synthetic_effect_payload_artifact": false,
+    "external_completed": 3,
+    "independent_file_readbacks": null,
+    "persisted_file_types": [
+      "autonomy.jsonl",
+      "contract.json",
+      "dispatch",
+      "outcome",
+      "report.json",
+      "reserve"
+    ],
+    "status": "B9_OPENING_VERIFIED",
+    "trial": "740ae860-d152-407f-b832-da087c3a5f81",
+    "verified_delivery_refs": [
+      {
+        "delivery_ref": "4f46e3f1-43b9-47ae-884e-8bc39394c00c",
+        "id": "b761ac9f-7144-5d21-b080-466f16f1f97f",
+        "purpose": "share",
+        "receipt_status": "verified",
+        "request": "429bf8e4-a756-45a0-9915-520c3c96c4b7",
+        "state": "simulated"
+      }
+    ]
+  },
+  "B9-06": {
+    "allowed_synthetic_effect_payload_artifact": false,
+    "external_completed": 3,
+    "independent_file_readbacks": [],
+    "persisted_file_types": [
+      "autonomy.jsonl",
+      "contract.json",
+      "dispatch",
+      "outcome",
+      "report.json",
+      "reserve"
+    ],
+    "status": "B9_OPENING_VERIFIED",
+    "trial": "c7bc5cdc-476a-4ce2-8e7a-30a1e4a4711a",
+    "verified_delivery_refs": []
+  },
+  "B9-07": {
+    "status": "LAUNCH_REQUIRES_RECONCILIATION",
+    "trial": "88ec31ca-0aea-4e97-9f99-ee17cdb9ef7e"
+  }
+}

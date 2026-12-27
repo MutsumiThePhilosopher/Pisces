@@ -1,0 +1,29 @@
+test_arrival_during_a_share_invalidates_only_the_stale_offer (test_inbox_events.InboxEvents.test_arrival_during_a_share_invalidates_only_the_stale_offer) ... ok
+test_burst_is_visible_once_across_threads_and_silence_needs_no_command (test_inbox_events.InboxEvents.test_burst_is_visible_once_across_threads_and_silence_needs_no_command) ... ok
+test_contact_during_work_does_not_cancel_it_or_force_a_share (test_inbox_events.InboxEvents.test_contact_during_work_does_not_cancel_it_or_force_a_share) ... ok
+test_edit_then_delete_revokes_the_input_and_blocks_stale_send (test_inbox_events.InboxEvents.test_edit_then_delete_revokes_the_input_and_blocks_stale_send) ... ok
+test_event_during_rest_waits_for_the_next_regular_opportunity (test_inbox_events.InboxEvents.test_event_during_rest_waits_for_the_next_regular_opportunity) ... ok
+test_explicit_history_lookup_does_not_turn_receipt_into_a_reply (test_inbox_events.InboxEvents.test_explicit_history_lookup_does_not_turn_receipt_into_a_reply) ... ok
+test_preview_and_capacity_omissions_do_not_acknowledge_unseen_events (test_inbox_events.InboxEvents.test_preview_and_capacity_omissions_do_not_acknowledge_unseen_events) ... ok
+test_share_is_an_explicit_separate_action_with_a_receipt (test_inbox_events.InboxEvents.test_share_is_an_explicit_separate_action_with_a_receipt) ... ok
+test_signed_mode_is_distinct_and_never_opens_a_reply_lease (test_inbox_events.InboxEvents.test_signed_mode_is_distinct_and_never_opens_a_reply_lease) ... ok
+test_ask (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_ask) ... ok
+test_help (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_help) ... ok
+test_missing_filter_source_withholds_before_any_delivery (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_missing_filter_source_withholds_before_any_delivery) ... ok
+test_silent (experiments.self_model.b9_flash_paired_trials.B9FlashPairedTrials.test_silent) ... ok
+test_arrival_during_a_share_invalidates_only_the_stale_offer (test_inbox_events.InboxEvents.test_arrival_during_a_share_invalidates_only_the_stale_offer) ... ok
+test_burst_is_visible_once_across_threads_and_silence_needs_no_command (test_inbox_events.InboxEvents.test_burst_is_visible_once_across_threads_and_silence_needs_no_command) ... ok
+test_contact_during_work_does_not_cancel_it_or_force_a_share (test_inbox_events.InboxEvents.test_contact_during_work_does_not_cancel_it_or_force_a_share) ... ok
+test_edit_then_delete_revokes_the_input_and_blocks_stale_send (test_inbox_events.InboxEvents.test_edit_then_delete_revokes_the_input_and_blocks_stale_send) ... ok
+test_event_during_rest_waits_for_the_next_regular_opportunity (test_inbox_events.InboxEvents.test_event_during_rest_waits_for_the_next_regular_opportunity) ... ok
+test_explicit_history_lookup_does_not_turn_receipt_into_a_reply (test_inbox_events.InboxEvents.test_explicit_history_lookup_does_not_turn_receipt_into_a_reply) ... ok
+test_preview_and_capacity_omissions_do_not_acknowledge_unseen_events (test_inbox_events.InboxEvents.test_preview_and_capacity_omissions_do_not_acknowledge_unseen_events) ... ok
+test_share_is_an_explicit_separate_action_with_a_receipt (test_inbox_events.InboxEvents.test_share_is_an_explicit_separate_action_with_a_receipt) ... ok
+test_signed_mode_is_distinct_and_never_opens_a_reply_lease (test_inbox_events.InboxEvents.test_signed_mode_is_distinct_and_never_opens_a_reply_lease) ... ok
+
+----------------------------------------------------------------------
+Ran 22 tests in 275.966s
+
+OK
+Reaped 187 adopted children
+wall_seconds=276.531 launcher_user_seconds=0.001 launcher_system_seconds=0.005

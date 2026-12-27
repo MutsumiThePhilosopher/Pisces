@@ -1,0 +1,183 @@
+{
+  "cases": {
+    "B9-01": {
+      "b9-receipt": {
+        "exit": 4,
+        "external_completed": 3,
+        "matched": 3,
+        "money": {
+          "committed_micro_cny": 41095,
+          "held_micro_cny": 0,
+          "metered_estimate_micro_cny": 41095,
+          "remaining_micro_cny": 450425,
+          "unresolved_requests": 0
+        },
+        "opening_events": 2,
+        "phase": "pause",
+        "previous_trial": "7e4ffd7f-1a15-4767-bc9a-bad805ee6e1e",
+        "receipt_status": "MATCHED",
+        "request_reservations": 3,
+        "reserved_micro_cny": 491520,
+        "signed_replay": true,
+        "status": "PARTIAL",
+        "transport": "simulated_local",
+        "trial": "e140e9e4-6c3f-4b2d-b145-3f1d58f48df8"
+      },
+      "b9-receipt-exit": 0,
+      "b9-status": {
+        "authorized_micro_cny": 40000000,
+        "case": "B9-01",
+        "case_cap_micro_cny": 491520,
+        "commands": [
+          "b9-preflight",
+          "b9-receipt",
+          "b9-run-public",
+          "b9-run-synthetic",
+          "b9-status"
+        ],
+        "dispatched": 195,
+        "launched": true,
+        "opening_sha256": "06fc32629d436017cf02fa9e639d08ecd971d331ef0bad11486291d0adf2ef4f",
+        "preflight": true,
+        "previous_trial": "7e4ffd7f-1a15-4767-bc9a-bad805ee6e1e",
+        "prior_reserved_micro_cny": 31948800,
+        "recovery_allowed": true,
+        "release": "a07c368b6f0feb245d24f99ead346cdd44c399a4",
+        "remaining_micro_cny": 8051200,
+        "unresolved": 0
+      },
+      "b9-status-exit": 0,
+      "contract": {
+        "b9_mode": "paired-flash-only",
+        "cap_micro_cny": 491520,
+        "grant": "e140e9e4-6c3f-4b2d-b145-3f1d58f48df8",
+        "live": true,
+        "opening_sha256": "06fc32629d436017cf02fa9e639d08ecd971d331ef0bad11486291d0adf2ef4f"
+      },
+      "report_exists": true
+    },
+    "B9-02": {
+      "b9-receipt": {
+        "case": "B9-02",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 2,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 1
+        },
+        "exit": 0,
+        "external_completed": 3,
+        "matched": 3,
+        "money": {
+          "committed_micro_cny": 57552,
+          "held_micro_cny": 0,
+          "metered_estimate_micro_cny": 57552,
+          "remaining_micro_cny": 433968,
+          "unresolved_requests": 0
+        },
+        "opening_events": 3,
+        "phase": "pause",
+        "receipt_status": "MATCHED",
+        "request_reservations": 3,
+        "reserved_micro_cny": 491520,
+        "signed_replay": true,
+        "status": "B9_OPENING_VERIFIED",
+        "transport": "simulated_local",
+        "trial": "44975460-67cb-4beb-b661-ba1ed5116414"
+      },
+      "b9-receipt-exit": 0,
+      "b9-status": {
+        "authorized_micro_cny": 40000000,
+        "case": "B9-02",
+        "case_cap_micro_cny": 491520,
+        "commands": [
+          "b9-preflight B9-02",
+          "b9-receipt B9-02",
+          "b9-run-synthetic B9-02",
+          "b9-status B9-02"
+        ],
+        "dispatched": 195,
+        "launched": true,
+        "opening_sha256": "f2cbc07e9c3f96ea228fc549239488c58f5759d9fc62aee87399593cf1f6866e",
+        "preflight": true,
+        "prior_reserved_micro_cny": 31948800,
+        "release": "e728d9bdf7a32c7483712bced6703b12d3799caa",
+        "remaining_micro_cny": 8051200,
+        "unresolved": 0
+      },
+      "b9-status-exit": 0,
+      "contract": {
+        "b9_mode": "paired-flash-only",
+        "cap_micro_cny": 491520,
+        "grant": "44975460-67cb-4beb-b661-ba1ed5116414",
+        "live": true,
+        "opening_sha256": "f2cbc07e9c3f96ea228fc549239488c58f5759d9fc62aee87399593cf1f6866e"
+      },
+      "report_exists": true
+    },
+    "B9-03": {
+      "b9-receipt": {
+        "case": "B9-03",
+        "effects": {
+          "bound_readbacks": 0,
+          "finished": 2,
+          "unknown": 0,
+          "verified_external_deliveries": 0,
+          "verified_simulated_deliveries": 0
+        },
+        "exit": 0,
+        "external_completed": 3,
+        "independent_file_readbacks": [],
+        "matched": 3,
+        "money": {
+          "committed_micro_cny": 53157,
+          "held_micro_cny": 0,
+          "metered_estimate_micro_cny": 53157,
+          "remaining_micro_cny": 438363,
+          "unresolved_requests": 0
+        },
+        "opening_events": 3,
+        "phase": "pause",
+        "receipt_status": "MATCHED",
+        "request_reservations": 3,
+        "reserved_micro_cny": 491520,
+        "signed_replay": true,
+        "status": "B9_OPENING_VERIFIED",
+        "transport": "simulated_local",
+        "trial": "8d76b077-64d1-44e8-b933-7c0c16624e81",
+        "verified_local_documents": 1
+      },
+      "b9-receipt-exit": 0,
+      "b9-status": {
+        "authorized_micro_cny": 40000000,
+        "case": "B9-03",
+        "case_cap_micro_cny": 491520,
+        "commands": [
+          "b9-preflight B9-03",
+          "b9-receipt B9-03",
+          "b9-run-synthetic B9-03",
+          "b9-status B9-03"
+        ],
+        "dispatched": 195,
+        "launched": true,
+        "opening_sha256": "264778a6efade1730f8a7febeaf4deca0ebd1daf8ba897089a4d8eb911b8d863",
+        "preflight": true,
+        "prior_reserved_micro_cny": 31948800,
+        "release": "c11d7851445412b659edfd00196244c79debc305",
+        "remaining_micro_cny": 8051200,
+        "unresolved": 0
+      },
+      "b9-status-exit": 0,
+      "contract": {
+        "b9_mode": "paired-flash-only",
+        "cap_micro_cny": 491520,
+        "grant": "8d76b077-64d1-44e8-b933-7c0c16624e81",
+        "live": true,
+        "opening_sha256": "264778a6efade1730f8a7febeaf4deca0ebd1daf8ba897089a4d8eb911b8d863"
+      },
+      "report_exists": true
+    }
+  },
+  "handler_sha256": "597df03598c83d958321ab3be157b119f78132bd7540c14a95370f763f13f8ba"
+}
