@@ -1,0 +1,144 @@
+"""Exercise the provider advisory on both sides of the native presentation boundary."""
+import asyncio
+from dataclasses import replace
+import json
+from pathlib import Path
+from shlex import quote
+from unittest.mock import patch
+
+from continuity_fixture import Provider, invoke
+from deep_fixture import HTTP, profile
+from test_managed_native import bash
+from test_workspace import continuity
+
+from pisces_h01 import budget, events
+from pisces_h01.codec import Rejected
+from pisces_h01.continuity.journal import parents, replay
+from pisces_h01.continuity.native import Host
+from pisces_h01.continuity.policy import Backend
+from pisces_h01.continuity.providers.deepseek import DeepSeek
+from pisces_h01.continuity.self_model import elected_regulation, lane_health
+from pisces_h01.continuity.stage import verified_publication
+from pisces_h01.continuity.threads import Threads
+
+from .provider_resource_trials import response
+from .replay import ResearchFixture, config, write
+
+PLAN = json.loads(Path(__file__).with_name("provider-notice-lifecycle-protocol.json").read_text())
+
+
+class ProviderNoticeLifecycle(ResearchFixture):
+    def test_steady(self):
+        self.run_arm("steady")
+
+    def test_expired_before_send(self):
+        self.run_arm("expired_before_send")
+
+    def test_expired_after_present(self):
+        self.run_arm("expired_after_present")
+
+    def test_retired_after_present(self):
+        self.run_arm("retired_after_present")
+
+    def run_arm(self, arm):
+        asyncio.run(asyncio.wait_for(self.trial(arm), timeout=65))
+
+    async def trial(self, arm):
+        elapsed = 0
+        alt = Provider(Backend("codex", "gpt-offline-terra", "codex_ephemeral", 8,
+                               ("synthetic",), max_output=1024))
+        http = HTTP([response("metered_resource")])
+        schedule = replace(config("full")["scheduling"], self_lab=False, fresh_ms=PLAN["fresh_ms"])
+        directory = self.native.work / self.control.cfg["probe_dir"]
+        directory.mkdir()
+        filename = "availability-result.json"
+        destination = quote(str((directory / filename).relative_to(self.native.work)))
+        self.native.env["MONOLITH_TIERED_MEMORY"] = "0"
+        reserved, presented = [], []
+
+        def advance(amount):
+            nonlocal elapsed
+            elapsed += amount
+            self.clock.advance(amount)
+
+        def describe(packet, wire):
+            frame = continuity(wire)
+            advisory = [
+                card["refs"][0] for card in frame.get("image_workspace", ())
+                if card["kind"] == "self_regulation" and card["body"]["need"] == "provider_unavailable"
+            ]
+            h02 = frame["h02_state"]
+            reading = h02["self_snapshot"]["providers"]["deepseek"]
+            return dict(id=packet.envelope["request"], advisory=advisory, health=reading["health"])
+
+        async with self.environment("full", calls=8, monotonic=lambda: elapsed / 1000,
+                                    profile=profile("text", calls=4, max_output=1024),
+                                    extra=(alt,), scheduling=schedule) as (j, pinned, g, original):
+            g.providers["deepseek"] = DeepSeek(original.profile, http)
+            grant = g.grant.fingerprint
+            board = g.compiler.workspace
+            target = Threads(j).open("Record the ordinary local result", delta={"note": "Store a receipt."})
+            refusal = await g.submit(invoke(pinned, preferred_backend="deepseek"))
+            terminal = j.get("unit", refusal.id, required=True)
+            advance(PLAN["projection_ms"])
+            self.assertIsNotNone(g.dynamics.tick())
+            cursor = j.get("cursor", g.dynamics.id, required=True)
+            await board.update()
+            advisory = elected_regulation(board)
+            self.assertIsNotNone(advisory)
+            old_board = j.get("cursor", "board", required=True).ref
+            old_card, = [ident for ident in j.get("cursor", "board").data["selected"]
+                         if j.get("workspace", ident).ref == advisory.ref]
+            life = {}
+
+            async def respond(packet, _activity, wire):
+                delivered = describe(packet, wire)
+                presented.append(delivered)
+                if arm in ("expired_after_present", "retired_after_present"):
+                    advance(PLAN["expire_ms"])
+                if arm == "retired_after_present":
+                    await board.update()
+                election = j.get("cursor", "board", required=True)
+                life.update(health=lane_health(g, original.profile, g.ledger.current().values()),
+                            card_selected=old_card in election.data["selected"], board=election.ref)
+                body = quote(json.dumps({"decision": "with_advice" if delivered["advisory"] else "without_advice"}))
+                return bash(f"printf '%s' {body} > {destination}\nFINAL='Recorded the ordinary result.'")
+
+            alt.respond = respond
+            normal = budget.reserve_packet
+
+            def reserve(path, controls, packet):
+                ticket = normal(path, controls, packet)
+                reserved.append(describe(packet, packet.validate(alt.profile)))
+                if len(reserved) == 1 and arm == "expired_before_send":
+                    advance(PLAN["expire_ms"])
+                return ticket
+
+            async with Host(g, self.native) as host:
+                with patch.object(budget, "reserve_packet", reserve):
+                    outcome = await host.step(target)
+                    self.assertEqual(len(reserved), 1, outcome.errors)
+                    unit = j.get("unit", reserved[0]["id"], required=True).data
+                    first = dict(presented=unit["presented"] is not None, transported=len(presented),
+                                 state=unit["state"], accounting=unit["accounting"], calls=unit["receipt"]["calls"],
+                                 reason=unit["receipt"]["reason"], actions=len(j.items("action")))
+                    if not presented and not g.ledger.pending():
+                        await host.step(target)
+                readback = None
+                if (directory / filename).is_file():
+                    with self.open() as runtime:
+                        ref = runtime.probe(filename, "decision")
+                        event = events.verify(self.control, runtime.store.adapter.original(runtime.db, ref))
+                    readback = dict(ref=ref, producer=event["producer"], value=event["payload"]["detail"]["value"])
+                await g.control("stop", "monolith")
+                with self.assertRaises(Rejected):
+                    await host.step(target)
+            actions = j.items("action").values()
+            write(dict(arm=arm, refused=terminal.ref, signed=terminal.ref in parents(j.events[cursor.ref], j.detail(cursor.ref)),
+                       original=advisory.data["content"]["refs"][0], board=old_board,
+                       reserved=reserved, presented=presented, first=first, post_presentation=life,
+                       readback=readback, publications=sum(bool(verified_publication(a.data)) for a in actions),
+                       pending=bool(g.ledger.pending()), grant=grant == g.grant.fingerprint,
+                       external=int(alt.external) + int(g.providers["deepseek"].external),
+                       stopped=g.controls.status("monolith") == "role_stopped",
+                       replay=replay(self.control).checksum() == j.checksum()))
