@@ -1,0 +1,18 @@
+{
+  "hide_expired_call": {
+    "arm": "restart_without_new_shadow",
+    "result": "FAIL"
+  },
+  "inject_retired_result": {
+    "arm": "restart_without_new_shadow",
+    "result": "FAIL"
+  },
+  "invent_action_authority": {
+    "arm": "same_owner",
+    "result": "FAIL"
+  },
+  "reuse_first_projection_on_second_owner": {
+    "arm": "restart_with_new_shadow",
+    "result": "FAIL"
+  }
+}

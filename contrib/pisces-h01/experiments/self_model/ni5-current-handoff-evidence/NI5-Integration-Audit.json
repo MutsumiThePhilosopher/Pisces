@@ -1,0 +1,19 @@
+{
+  "study": "NI5-Integration-Audit",
+  "candidate": "23b723a4ab7ee13ab2df1f9bded7c56ebce611fb",
+  "tree": "17bb6253ec9ff20ab504ff2a08c73b2bb927adfc",
+  "release_sha256": "20e814b924233ad01ac061196651cd1bbbe2d2cb956192619667c706e9f86eaa",
+  "examples_sha256": "6004f8f2b71b98841176f476f8b9979d318b9da26ccb71cd756f0d5b104a6f3e",
+  "corpora": [
+    "sgd",
+    "multiwoz"
+  ],
+  "cases": [
+    "active",
+    "role_paused",
+    "expired_before_publish",
+    "owner_closed",
+    "query_changed"
+  ],
+  "method": "Load exact published source bytes verified against the pinned Git tree. Score the two already accepted fixed numeric examples through the candidate's async read_shadow, observed/swapped/observed, comparing every probability and artifact echo to the published lock. Exercise the candidate Audit with the same cases and actual signed Journal, projection and Controls in throwaway synthetic identities whose providers are offline and receive no requests. Active scores bind exact same-owner readout and projection refs. Role stop affects a pending result; owner close and an injected publish clock cover the two other late result cases. A naturally changed pinned batch must produce only artifact_integrity fallback with no numeric value. Check the cold Journal and native prediction summaries independently. No provider, action or real seven-day run."
+}

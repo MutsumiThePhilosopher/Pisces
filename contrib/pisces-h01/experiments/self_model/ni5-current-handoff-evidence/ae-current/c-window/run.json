@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-ni5-current-23b723a-20261227/checkout/contrib/pisces-h01",
+  "evidence": [
+    "c-window"
+  ],
+  "exit_code": 0,
+  "group": "c-window",
+  "system_cpu_seconds": 13.036,
+  "tests": [
+    "experiments.cd.native_ae_c_replay_window.ReplayWindow"
+  ],
+  "user_cpu_seconds": 40.536,
+  "wall_seconds": 69.218
+}

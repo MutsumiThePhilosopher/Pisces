@@ -1,0 +1,15 @@
+{
+  "formal_acceptance": "NOT_RUN",
+  "groups": {
+    "a-board": 4,
+    "c-window": 2,
+    "d-recertification": 2,
+    "e-stop": 2
+  },
+  "matched_effect_rows": 10,
+  "parallel_launcher_exit": 1,
+  "remaining_group_count": 11,
+  "remaining_groups": "NOT_RUN",
+  "selection_status": "PASS",
+  "tests": 10
+}

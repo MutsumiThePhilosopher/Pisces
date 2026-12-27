@@ -1,0 +1,9 @@
+test_restart_with_new_shadow (experiments.self_model.ni5_owner_handoff_trials.NI5OwnerHandoff.test_restart_with_new_shadow) ... ok
+test_restart_without_new_shadow (experiments.self_model.ni5_owner_handoff_trials.NI5OwnerHandoff.test_restart_without_new_shadow) ... ok
+test_same_owner (experiments.self_model.ni5_owner_handoff_trials.NI5OwnerHandoff.test_same_owner) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 12.519s
+
+OK
+Reaped 0 adopted children

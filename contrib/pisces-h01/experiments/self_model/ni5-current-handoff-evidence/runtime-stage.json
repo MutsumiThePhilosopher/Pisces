@@ -1,0 +1,34 @@
+{
+  "artifacts": {
+    "nc/ni/NI5-DIALOGUE-RELEASE.json": "20e814b924233ad01ac061196651cd1bbbe2d2cb956192619667c706e9f86eaa",
+    "nc/ni/fixtures/NI5-fixed-public-examples.json": "6004f8f2b71b98841176f476f8b9979d318b9da26ccb71cd756f0d5b104a6f3e",
+    "nc/ni/results/ni2-multiwoz-dialogue/checkpoint-101-observed.json": "c6db79b0e4a3080631554653c457c7206bb24b0961be850a04c3681ad0bce4bd",
+    "nc/ni/results/ni2-multiwoz-dialogue/checkpoint-101-swapped.json": "28ae7d0bd81bbdb0be11d4ec9209fd9741f9b3f35d9a0281a96065b99a6351a3",
+    "nc/ni/results/ni2-multiwoz-dialogue/frozen-101.npz": "79b136b565a8be9c6e3bc0c04c395426611baad5692102e12025a0b6593a2a82",
+    "nc/ni/results/ni2-multiwoz-dialogue/run-lock.json": "66a5015fe052b5ca3144a0a4f95d0ebab338728dd50a66a468012ff3a5efff9d",
+    "nc/ni/results/ni2-sgd-dialogue/checkpoint-101-observed.json": "c3e4c4482518140e85e1e0ed3189fc7d7bee5b209409f2c1369018dc52fc576e",
+    "nc/ni/results/ni2-sgd-dialogue/checkpoint-101-swapped.json": "23987512527ced1b78982cd888feecbe19ee82bb2e06db3b194d0bb1c3a4a6db",
+    "nc/ni/results/ni2-sgd-dialogue/frozen-101.npz": "79b136b565a8be9c6e3bc0c04c395426611baad5692102e12025a0b6593a2a82",
+    "nc/ni/results/ni2-sgd-dialogue/run-lock.json": "2df70c893615fe1642b974de0283f6b6a85b9a8e9bee1a83a69115b4ec09ed34"
+  },
+  "candidate": "23b723a4ab7ee13ab2df1f9bded7c56ebce611fb",
+  "source": {
+    "contrib/pisces-h01/experiments/h05/harness/closed_worker.py": "2104cc93bc93b1f5642d01390182e9f1cfb31a34300b58ebe97bb71b3fd302c9",
+    "contrib/pisces-h01/experiments/h05/harness/codec.py": "1ea7db54093457cf4a47abcbcbe8cf3aad60bd64dbe6df60b584517dc09b6e04",
+    "contrib/pisces-h01/experiments/h05/harness/harness.py": "0a52f997e426fe162373318c6810d888c3f8cb8566c3b91b73dd333a32acd7d6",
+    "contrib/pisces-h01/experiments/h05/harness/seal.py": "b0057561a3b4dc14e2758256b3b73d2aa2eb7d66a9d1ff8ca19a87c81007b29e",
+    "nc/ni/PREREG/NI5-dialogue-shadow.json": "64f137e5472a1764a9342c4275d528c54376ed523515ad1ae984270d9e20d813",
+    "nc/ni/PREREG/NI5-native-async.json": "09cdc9bbd3855f092c81f395d192bc134666e9709ef26a4481682502617e407d",
+    "nc/ni/PREREG/NI5-native-preview.json": "ff6a79735e2cef860ece7ce6745d4e118555c6346fd16d4313155c0260ec00bc",
+    "nc/ni/PREREG/NI5-shadow.json": "f14041e8c3e56e36783bcd67e72f4b0cce409146e0c69e01ca91d078c0c42a54",
+    "nc/ni/association.py": "89ddc56ef26d040f34d980d178b8743fd2b83b7106adec707954a0902b5a1d24",
+    "nc/ni/closure.py": "4c997ee613e92fbdbb61b66e6c8cd4bd285be2c97b4960884dda6381c83d2918",
+    "nc/ni/dialogue_shadow.py": "170704130d47041a59ba9e1dd95fe843275626b7831cf7da9ead7d70c2faf3b3",
+    "nc/ni/sgd_dialogue_core.py": "c613099d0054bcd3eddec7e595be5a76d2322a3d35acb47b8450d0a7fcf63bbc",
+    "nc/ni/shadow_predictor.py": "7f908f6c883c40d9f9793eb6ea22263142103545d2a83c75c3b711b8fca0fc50",
+    "nc/ni/verify.py": "53d2913809b4eed9aaaf71b23d428ba448c7654aebaf8dd61bc184d6559d3317"
+  },
+  "stage_transport_sha256": "319702b03e4d0cdcb43d1aa651c9849456b3000742192f7a5fcc78842e42a735",
+  "tree": "17bb6253ec9ff20ab504ff2a08c73b2bb927adfc",
+  "upstream_transport_sha256": "5b1ad27f0f6b76041173315ccf619763155b5d4d14661b5aed9bbc6e725e1676"
+}

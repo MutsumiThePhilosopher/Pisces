@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-ni5-current-23b723a-20261227/checkout/contrib/pisces-h01",
+  "evidence": [
+    "d-recertification"
+  ],
+  "exit_code": 0,
+  "group": "d-recertification",
+  "system_cpu_seconds": 19.128,
+  "tests": [
+    "experiments.cd.native_ae_d_same_text_recertification.SameTextRecertification"
+  ],
+  "user_cpu_seconds": 61.827,
+  "wall_seconds": 100.897
+}

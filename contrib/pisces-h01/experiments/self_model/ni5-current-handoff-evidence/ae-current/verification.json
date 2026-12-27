@@ -1,0 +1,128 @@
+{
+  "candidate_commit": "23b723a4ab7ee13ab2df1f9bded7c56ebce611fb",
+  "care_commit": "b662ffc6fabc1e1a752ede30cb1047f38c16968c",
+  "expected_raw_arms": 68,
+  "expected_test_executions": 97,
+  "external_model_calls": 0,
+  "formal_acceptance": "NOT_RUN",
+  "groups": {
+    "a-board": {
+      "additional_tests": [],
+      "differing_effects": [],
+      "exit_code": 0,
+      "expected_tests": 4,
+      "matching_effects": [
+        "a-board"
+      ],
+      "missing_reference_tests": [],
+      "passed_tests": 4,
+      "raw_arm_counts": {
+        "a-board": 4
+      },
+      "status": "PASS",
+      "system_cpu_seconds": 21.835,
+      "user_cpu_seconds": 69.417,
+      "wall_seconds": 118.449
+    },
+    "a-core": {
+      "expected_tests": 30,
+      "status": "NOT_RUN"
+    },
+    "a-edit": {
+      "expected_tests": 3,
+      "status": "NOT_RUN"
+    },
+    "a-recall": {
+      "expected_tests": 4,
+      "status": "NOT_RUN"
+    },
+    "b": {
+      "expected_tests": 18,
+      "status": "NOT_RUN"
+    },
+    "b-late-proof": {
+      "expected_tests": 3,
+      "status": "NOT_RUN"
+    },
+    "c": {
+      "expected_tests": 11,
+      "status": "NOT_RUN"
+    },
+    "c-window": {
+      "additional_tests": [],
+      "differing_effects": [],
+      "exit_code": 0,
+      "expected_tests": 2,
+      "matching_effects": [
+        "c-window"
+      ],
+      "missing_reference_tests": [],
+      "passed_tests": 2,
+      "raw_arm_counts": {
+        "c-window": 2
+      },
+      "status": "PASS",
+      "system_cpu_seconds": 13.036,
+      "user_cpu_seconds": 40.536,
+      "wall_seconds": 69.218
+    },
+    "d": {
+      "expected_tests": 4,
+      "status": "NOT_RUN"
+    },
+    "d-recertification": {
+      "additional_tests": [],
+      "differing_effects": [],
+      "exit_code": 0,
+      "expected_tests": 2,
+      "matching_effects": [
+        "d-recertification"
+      ],
+      "missing_reference_tests": [],
+      "passed_tests": 2,
+      "raw_arm_counts": {
+        "d-recertification": 2
+      },
+      "status": "PASS",
+      "system_cpu_seconds": 19.128,
+      "user_cpu_seconds": 61.827,
+      "wall_seconds": 100.897
+    },
+    "e-drift": {
+      "expected_tests": 4,
+      "status": "NOT_RUN"
+    },
+    "e-sensing": {
+      "expected_tests": 2,
+      "status": "NOT_RUN"
+    },
+    "e-stop": {
+      "additional_tests": [],
+      "differing_effects": [],
+      "exit_code": 0,
+      "expected_tests": 2,
+      "matching_effects": [
+        "e-stop"
+      ],
+      "missing_reference_tests": [],
+      "passed_tests": 2,
+      "raw_arm_counts": {
+        "e-stop": 2
+      },
+      "status": "PASS",
+      "system_cpu_seconds": 10.444,
+      "user_cpu_seconds": 36.236,
+      "wall_seconds": 56.824
+    },
+    "e-workflows": {
+      "expected_tests": 6,
+      "status": "NOT_RUN"
+    },
+    "source-feedback": {
+      "expected_tests": 2,
+      "status": "NOT_RUN"
+    }
+  },
+  "reference_summary_sha256": "1a336db91ef555bb0bf9a9565ba93dda702584b9c1b96ce8d350a3ba502d14a0",
+  "status": "INCOMPLETE_OR_CHANGED"
+}

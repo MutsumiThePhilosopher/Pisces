@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-ni5-current-23b723a-20261227/checkout/contrib/pisces-h01",
+  "evidence": [
+    "e-stop"
+  ],
+  "exit_code": 0,
+  "group": "e-stop",
+  "system_cpu_seconds": 10.444,
+  "tests": [
+    "experiments.cd.native_ae_e_explicit_stop.DesktopStop"
+  ],
+  "user_cpu_seconds": 36.236,
+  "wall_seconds": 56.824
+}

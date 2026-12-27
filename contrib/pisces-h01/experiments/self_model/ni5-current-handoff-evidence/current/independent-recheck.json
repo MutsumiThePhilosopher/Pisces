@@ -1,0 +1,63 @@
+{
+  "async_cases": 12,
+  "fixed_probabilities": 576,
+  "independent_effects": 4,
+  "peer_runtime": "74f8bfe8dd40fb73d1c32b0f1e25b7a5cdc7b92a",
+  "runtime": "23b723a4ab7ee13ab2df1f9bded7c56ebce611fb",
+  "same_loop": {
+    "cases": [
+      {
+        "authority": null,
+        "directions": [
+          "east"
+        ],
+        "probability": null,
+        "results": [
+          [
+            "verified",
+            "verified"
+          ]
+        ],
+        "shadow": false
+      },
+      {
+        "authority": null,
+        "directions": [
+          "east"
+        ],
+        "probability": 0.0732121542096138,
+        "results": [
+          [
+            "verified",
+            "verified"
+          ]
+        ],
+        "shadow": true
+      },
+      {
+        "authority": null,
+        "directions": [
+          "east",
+          "west"
+        ],
+        "probability": 0.0732121542096138,
+        "results": [
+          [
+            "verified",
+            "verified"
+          ],
+          [
+            "verified",
+            "contradicted"
+          ]
+        ],
+        "shadow": true
+      }
+    ],
+    "external_model_calls": 0,
+    "host_presentations": 4
+  },
+  "same_loop_cases": 3,
+  "status": "PASS",
+  "tree": "17bb6253ec9ff20ab504ff2a08c73b2bb927adfc"
+}

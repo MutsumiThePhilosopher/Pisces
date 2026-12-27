@@ -1,0 +1,30 @@
+{
+  "arms": {
+    "restart_with_new_shadow": {
+      "fresh": true,
+      "initial": true,
+      "owner": true,
+      "passed": true,
+      "publication": true,
+      "read_only": true
+    },
+    "restart_without_new_shadow": {
+      "fresh": true,
+      "initial": true,
+      "owner": true,
+      "passed": true,
+      "publication": true,
+      "read_only": true
+    },
+    "same_owner": {
+      "fresh": true,
+      "initial": true,
+      "owner": true,
+      "passed": true,
+      "publication": true,
+      "read_only": true
+    }
+  },
+  "passed": 3,
+  "status": "PASS"
+}

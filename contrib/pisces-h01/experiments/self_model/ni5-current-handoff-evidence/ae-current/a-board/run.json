@@ -1,0 +1,14 @@
+{
+  "checkout": "/workspace/scratch/pisces-ni5-current-23b723a-20261227/checkout/contrib/pisces-h01",
+  "evidence": [
+    "a-board"
+  ],
+  "exit_code": 0,
+  "group": "a-board",
+  "system_cpu_seconds": 21.835,
+  "tests": [
+    "experiments.cd.native_ae_board_note_lineage.BoardNoteLineage"
+  ],
+  "user_cpu_seconds": 69.417,
+  "wall_seconds": 118.449
+}
