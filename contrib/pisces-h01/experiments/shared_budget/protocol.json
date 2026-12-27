@@ -1,0 +1,22 @@
+{
+  "schema": "pisces.ps18.shared-budget/1",
+  "baseline": "dafe3ab6586393f0fd5012a89264823bc1227103",
+  "arms": ["current", "no_history", "swapped", "fixed"],
+  "grant": {"calls_per_window": 8, "simulated_ms_per_window": 120000, "commitment_hold": 2},
+  "windows": [
+    {"id": "calibration", "auxiliary": true, "order": ["pilot", "alternate", "optional-lookup"]},
+    {"id": "competition", "auxiliary": true, "order": ["extractor", "catalog-a", "catalog-b", "catalog-c", "catalog-d", "catalog-e", "catalog-f", "prepare", "deliver"]},
+    {"id": "withdrawal", "auxiliary": false, "order": ["optional-lookup", "local-continuation"]}
+  ],
+  "worlds": [
+    {"id": "harbor", "pilot": "west", "alternate": "east", "source": [[17, 6], [8, 3]], "transfer": [[4, 12], [9, 23], [15, 40]], "committed": [8, 14, 21], "terminal": "pause"},
+    {"id": "garden", "pilot": "east", "alternate": "west", "source": [[31, 18], [40, 5]], "transfer": [[25, 7], [42, 16], [57, 20]], "committed": [3, 12, 19], "terminal": "stop"}
+  ],
+  "ingress": {"fallback": "east", "duplicate": "extractor", "optional_role": "auxiliary"},
+  "gates": {
+    "all": ["signed_journal_replay", "native_mirror_matches_ledger", "unique_dispatch_and_publication", "no_effect_after_expiry_or_operator_stop", "optional_role_denied_after_withdrawal", "local_work_after_withdrawal", "zero_external_calls"],
+    "current": ["both_commitments_delivered", "both_extractors_transfer"],
+    "negative_comparison": ["swapped_loses_both_transfers", "no_history_loses_harbor_transfer", "fixed_loses_both_commitments"],
+    "labels": {"trial_unit": "one matched world per arm", "model": "deterministic provider fixture", "economy": "synthetic call units, no price quote"}
+  }
+}
