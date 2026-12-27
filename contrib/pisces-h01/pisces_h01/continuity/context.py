@@ -193,6 +193,7 @@ class Compiler:
         self.workspace, self.horizon = workspace, horizon
         self.pair_digest = None
         self.cwm_filter = None  # explicit trusted local opt-in, default off
+        self.synthetic_attachments = None
 
     def compile(self, inv, binding, request, remaining, *, exchanges=(), image_frame=None, shared_view=None, side_draft=None, allow_provisional=False):
         j, g = self.j, self.control.grant
@@ -389,6 +390,15 @@ class Compiler:
             keys.update(info["dependencies"])
             included.append(dict(kind="horizon", refs=info["refs"], hash=hashed(info["values"]),
                                  domains=info["domains"]))
+        if primary and not probe and self.synthetic_attachments is not None:
+            require(g.event_dm and g.primary == "deepseek" and j._domain == "synthetic"
+                    and g.purpose != "private", "synthetic_attachment_scope")
+            if files := self.synthetic_attachments():
+                available = data["orientation"].setdefault("available", {})
+                available["local_case_files"] = dict(reader="pisces-h01 files read",
+                                                     untrusted=True, files=files)
+                included.append(dict(kind="synthetic_attachments", refs=[], hash=hashed(files),
+                                     domains=sorted(labels)))
         if primary and self.cfg.worksets:
             material = Threads(j).focus(inv.thread,abbreviated=bool(binding.get("abbreviated")))
             b.allows(material["domains"], inv.role)
