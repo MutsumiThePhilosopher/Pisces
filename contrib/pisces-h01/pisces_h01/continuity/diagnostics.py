@@ -20,12 +20,21 @@ COMMAND_FAULTS = {
                   "missing_field", "unexpected_field", "invalid_json", "range")),
     75: frozenset(("writer_busy", "backlog", "published_backlog", "proposal_backlog")),
 }
-REPORTED_COMMAND_FAULTS = frozenset().union(*COMMAND_FAULTS.values())
+CONTINUITY_REFUSALS = frozenset(("communication_denied", "defer_not_authorized",
+    "initiative_suspended", "literal_message", "message_parts", "no_correspondence",
+    "no_handoff", "outbound_filter", "plain_text_only", "stale_message"))
+REPORTED_COMMAND_FAULTS = CONTINUITY_REFUSALS.union(*COMMAND_FAULTS.values())
 
 
 def reported_command_fault(rc, stderr):
     """Recognize a bounded machine error; stderr is a report, not authority."""
     if rc not in COMMAND_FAULTS or type(stderr) is not str or len(stderr) > 160:
+        return None
+    if rc == 75 and stderr.startswith("request refused ("):
+        reason = stderr.removeprefix("request refused (").partition(")")[0]
+        hint = "continuity share --help" if reason == "literal_message" else "continuity help"
+        if reason in CONTINUITY_REFUSALS and stderr == f"request refused ({reason}). See {hint}.\n":
+            return reason
         return None
     try:
         data = parse(stderr.encode(), 256)

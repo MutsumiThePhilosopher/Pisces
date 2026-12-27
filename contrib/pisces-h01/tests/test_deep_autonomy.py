@@ -15,13 +15,14 @@ from continuity_fixture import message
 from pisces_h01.codec import Rejected, canonical, millis
 from pisces_h01.config import Control
 from pisces_h01.continuity.cognitiond import Cognition
+from pisces_h01.continuity.communication import literal
 from pisces_h01.continuity.gateway import Gateway
 from pisces_h01.continuity.journal import Journal, replay, uuid4
 from pisces_h01.continuity.native import Host
 from pisces_h01.continuity.policy import Controls
 from pisces_h01.continuity.providers import secure_http as wire
 from pisces_h01.continuity.providers.deepseek import DeepSeek
-from pisces_h01.continuity.providers.increment import read as read_input
+from pisces_h01.continuity.providers.increment import confirmed, read as read_input
 from pisces_h01.continuity.sessions import Sessions
 from pisces_h01.continuity.threads import Threads
 from sandbox import b9_evidence, b9_flash, deep_autonomy
@@ -33,6 +34,71 @@ from test_managed_native import bash
 
 
 class B9Readback(TestCase):
+    def test_necessary_question_has_one_independent_simulated_delivery(self):
+        async def run(native, control):
+            grant = policy(uuid4(), millis() + 90_000, b9_flash.CASE_SECONDS, 491_520,
+                           live=False, paired_b9=True)
+            case = dict(goal="", local_documents=[], paired_events_oldest_first=[
+                dict(sequence=1, source="synthetic", ref="fixture-missing-choice",
+                     text="The room layout depends on which display was picked. I missed the choice."),
+            ])
+            question = "Which display did you choose for the room?"
+
+            def response(calls):
+                messages = calls[-1]["messages"]
+                state = read_input(confirmed(messages))
+                feedback = [json.loads(row["content"]) for row in messages if row["role"] == "tool"]
+                if len(calls) == 1:
+                    self.assertEqual(state["communication"]["operation"], "share")
+                    code = literal("share", question).replace("<<'MESSAGE'", "<<MESSAGE")
+                    return chat(tools=[call("sandbox_job", code)])
+                if len(calls) == 2:
+                    self.assertEqual(state["communication"]["operation"], "share")
+                    self.assertEqual(feedback[-1]["rc"], 75)
+                    self.assertIn("literal_message", feedback[-1]["stderr"])
+                    return chat(tools=[call("sandbox_job", literal("share", question))])
+                self.assertEqual(feedback[-1]["verified_effects"],
+                                 dict(committed_files=0, simulated_deliveries=1))
+                self.assertNotIn("communication", state)
+                return chat(bash("FINAL='Ready'"))
+
+            observed = []
+            transport = HTTP(response)
+            provider = DeepSeek(grant.backends["deepseek"], transport)
+            result = await run_owner(native, control, grant, provider, None, observed.append, lambda: None,
+                                     b9_case=case, review_effects=True)
+            if transport.failure is not None:
+                raise transport.failure
+            self.assertEqual(result["failures"], [])
+            self.assertTrue(result["b9_flash"]["signed_replay"])
+            effect, = result["effect_review"]["effects"]
+            self.assertEqual((effect["kind"], effect["text"]), ("simulated_delivery", question))
+            self.assertEqual(effect["sha256"], sha256(question.encode()).hexdigest())
+            terminals = [event["details"]["units"][0] for event in observed if event["kind"] == "compute.terminal"]
+            relay = []
+            for index, (wire, terminal) in enumerate(zip(transport.calls, terminals, strict=True)):
+                raw = canonical(wire).encode()
+                relay.append(dict(unit=terminal["request"], wire=sha256(raw).hexdigest(),
+                                  usage=terminal["receipt"]["usage"], actions=int(index < 2),
+                                  finish="tool_calls" if index < 2 else "stop",
+                                  help_inputs=b9_evidence.inspect(raw, case)))
+            events = [event for event in observed if event["kind"] in b9_evidence.OBSERVED]
+            opening = sha256(canonical(case).encode()).hexdigest()
+            trace = b9_evidence.project(grant.id, opening, events, relay, result["effect_review"])
+            self.assertEqual([req["communication_offer"] for req in trace["requests"]], ["share", "share", "none"])
+            rejected, = trace["requests"][0]["actions"]
+            self.assertEqual(rejected["reported_command_fault"], "literal_message")
+            self.assertEqual(rejected["observed_tool_path"], dict(kind="paired_message_command", operation="share"))
+            self.assertEqual(trace["effects"]["simulated_deliveries"], 1)
+            self.assertNotIn(question, canonical(trace))
+
+        with TemporaryDirectory() as folder, Native(folder, personal=True) as native:
+            library = native.id / "library"
+            library.mkdir(mode=0o700)
+            (library / "draft.md").write_text("")
+            control = Control.create(native.home / "private", native.id, native.root, dict(h01_enabled=True))
+            asyncio.run(run(native, control))
+
     def test_opening_without_documents_can_produce_an_independent_file(self):
         async def run(native, control):
             grant = policy(uuid4(), millis() + 90_000, b9_flash.CASE_SECONDS, 491_520,
@@ -519,6 +585,10 @@ class WireContract(TestCase):
 
         self.assertEqual(reported_command_fault(75, '{"error":"writer_busy"}\n'), "writer_busy")
         self.assertEqual(reported_command_fault(2, '{"error":"literal_message"}\n'), "literal_message")
+        refusal = "request refused (literal_message). See continuity share --help.\n"
+        self.assertEqual(reported_command_fault(75, refusal), "literal_message")
+        self.assertIsNone(reported_command_fault(2, refusal))
+        self.assertIsNone(reported_command_fault(75, refusal + "second line"))
         for rc, text in ((2, '{"error":"writer_busy"}'), (75, '{"error":"personal fixture marker"}'),
                          (75, '{"error":"writer_busy","debug":"not disclosed"}'),
                          (75, '{"error":"backlog","error":"writer_busy"}'),

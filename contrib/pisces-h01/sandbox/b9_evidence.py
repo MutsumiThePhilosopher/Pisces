@@ -5,9 +5,9 @@ import json
 from pathlib import Path
 import shlex
 
-from pisces_h01.codec import canonical, hashed, require
+from pisces_h01.codec import Rejected, canonical, hashed, require
 from pisces_h01.continuity.diagnostics import REFUSALS, REPORTED_COMMAND_FAULTS, known
-from pisces_h01.continuity.providers.increment import HEADER, read as frame
+from pisces_h01.continuity.providers.increment import HEADER, confirmed, read as frame
 
 from . import b9_flash
 
@@ -30,6 +30,10 @@ def tool_path(function, targets):
     if name != "sandbox_job":
         return dict(kind=known(name, ("world_query", "memory_read")))
     code = object_json(function.get("arguments")).get("code")
+    if type(code) is str and code:
+        first = code.partition("\n")[0].split(None, 2)
+        if len(first) >= 2 and first[0] == "continuity" and first[1] in ("share", "reply", "answer"):
+            return dict(kind="paired_message_command", operation=first[1])
     if type(code) is str and len(code) <= 200 and not any(char in code.strip() for char in "\r\n"):
         with suppress(ValueError):
             words = shlex.split(code)
@@ -105,9 +109,16 @@ def inspect(output, opening):
                 files = orientation.get("available", {}).get("local_case_files", {}).get("files", ())
                 catalogued.update(n for n, (digest, _) in enumerate(sources, 1)
                                   if any(item.get("sha256") == digest for item in files))
-    return dict(listed_source_slots=sorted(catalogued),
-                source_slots_in_tool_feedback=sorted({slot for slots in returned.values() for slot in slots}),
-                tool_feedback_messages=feedback, matched_tool_calls=returned, observed_tool_paths=paths)
+    result = dict(listed_source_slots=sorted(catalogued),
+                  source_slots_in_tool_feedback=sorted({slot for slots in returned.values() for slot in slots}),
+                  tool_feedback_messages=feedback, matched_tool_calls=returned, observed_tool_paths=paths)
+    with suppress(Rejected, KeyError, TypeError, ValueError):
+        offer = frame(confirmed(messages)).get("communication")
+        if offer is None:
+            result["communication_offer"] = "none"
+        elif type(offer) is dict and offer.get("operation") in ("share", "reply", "answer"):
+            result["communication_offer"] = offer["operation"]
+    return result
 
 
 def project(grant, opening_sha256, evidence, relay, effects):
