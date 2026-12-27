@@ -18,7 +18,7 @@ import time
 
 from experiments.self_model.observe_autonomy import ObservationStream
 from experiments.self_model.score_autonomy import audit
-from pisces_h01.codec import Fault, Rejected, canonical, fields, millis, parse, require, uid
+from pisces_h01.codec import Fault, Rejected, canonical, fields, hashed, millis, parse, require, uid
 from pisces_h01.config import write_private
 from pisces_h01.continuity.cognitiond import Cognition
 from pisces_h01.continuity.gateway import Gateway
@@ -112,7 +112,8 @@ def budget_stop(ledger):
     return None
 
 
-async def run_owner(native, control, grant, provider, seconds, emit, ready, *, help_pilot=False, b9_case=None):
+async def run_owner(native, control, grant, provider, seconds, emit, ready, *,
+                    help_pilot=False, b9_case=None, review_effects=False):
     """Use the native owner and its one Journal, with a separate finite stop timer."""
     journal = Journal(control)
     stream = ObservationStream(control, grant.id, service_status=b9_case is not None)
@@ -136,6 +137,7 @@ async def run_owner(native, control, grant, provider, seconds, emit, ready, *, h
         expiry_started.set()
         await gate.control("pause")
 
+    require(not review_effects or b9_case is not None, "b9_review_scope")
     with journal.owner("deepseek-autonomy", grant.id, domain="synthetic",
                        policy=dict(fingerprint=grant.fingerprint)):
         if help_pilot:
@@ -189,6 +191,13 @@ async def run_owner(native, control, grant, provider, seconds, emit, ready, *, h
                     file_readbacks = b9_flash.readback(native, view, grant.id)
                 result["b9_flash"].update(verified_local_documents=verified_documents,
                                           file_readbacks=file_readbacks)
+            if (review_effects and result["b9_flash"]["signed_replay"]
+                    and opening_events == len(b9_case["paired_events_oldest_first"])):
+                with suppress(OSError, Fault, Rejected):
+                    packet = b9_flash.synthetic_effects(native, view, grant.id)
+                    candidate = dict(result, phase=report["phase"], effect_review=packet)
+                    if len(canonical(candidate).encode()) <= wire.LIMIT:
+                        result["effect_review"] = packet
         if help_pilot:
             expected = dict(path=stamp(os.fsencode(Path("workdir") / PILOT_RESULT)),
                             before=None, after=stamp(code.encode()))
@@ -205,7 +214,8 @@ async def controller(native, control, *, live, paired_b9=False):
     tag, raw = wire.read(source)
     require(tag == b"G", "autonomy_grant_frame")
     expected = ("grant", "seconds", "cap", "help_pilot")
-    launch = fields(parse(raw), expected + ("opening_sha256",) if paired_b9 else expected)
+    launch = fields(parse(raw), expected + ("opening_sha256",) if paired_b9 else expected,
+                    ("review_effects",) if paired_b9 else ())
     grant = Grant.load(launch["grant"])
     seconds = launch["seconds"]
     help_pilot = launch["help_pilot"]
@@ -213,6 +223,8 @@ async def controller(native, control, *, live, paired_b9=False):
                             help_pilot=help_pilot, paired_b9=paired_b9),
             "autonomy_grant_shape")
     b9_case = None
+    review_effects = launch.get("review_effects", False)
+    require(type(review_effects) is bool, "b9_review_option")
     if paired_b9:
         kind, content = wire.read(source)
         require(kind == b"O", "b9_opening_frame")
@@ -221,7 +233,7 @@ async def controller(native, control, *, live, paired_b9=False):
                      paired_opening=launch.get("opening_sha256"))
     result = await run_owner(native, control, grant, DeepSeek(grant.backends["deepseek"], link), seconds,
                              lambda row: wire.emit(sink, b"T", row), lambda: wire.emit(sink, b"A", grant.id.encode()),
-                             help_pilot=help_pilot, b9_case=b9_case)
+                             help_pilot=help_pilot, b9_case=b9_case, review_effects=review_effects)
     wire.emit(sink, b"F", result)
     return 0
 
@@ -375,6 +387,8 @@ class Authority(deep_trial.Authority):
                               cap=self.cap, help_pilot=self.help_pilot)
                 if self.b9 is not None:
                     launch["opening_sha256"] = self.b9["sha256"]
+                    if self.b9.get("review_effects"):
+                        launch["review_effects"] = True
                 await wire.transmit(proc.stdin, b"G", launch)
                 if self.b9 is not None:
                     await wire.transmit(proc.stdin, b"O", self.b9["raw"].encode())
@@ -410,12 +424,31 @@ class Authority(deep_trial.Authority):
                         await stop.wait()
 
 
+def store_b9_review(folder, grant, result, *, enabled):
+    """Keep effect material in the restricted trial directory and return only its binding."""
+    packet = result.pop("effect_review", None) if type(result) is dict else None
+    if not enabled:
+        return None
+    if packet is None:
+        return dict(status="unavailable")
+    try:
+        require(packet["grant"] == grant and len(canonical(packet).encode()) <= b9_flash.REVIEW_LIMIT,
+                "b9_review_scope")
+        deep_trial.store(folder / "effect-review.json", **packet)
+    except (OSError, Fault, Rejected):
+        return dict(status="unavailable")
+    return dict(status="partial" if packet["omitted"] else "recorded", sha256=hashed(packet),
+                effects=len(packet["effects"]), omitted=packet["omitted"])
+
+
 async def session(folder, ident, seconds, cap, *, live, help_pilot=False, b9=None):
     options = {"help_pilot": True} if help_pilot else {}
     entry = Authority(folder, ident, seconds, cap, live=live, **options, **({"b9": b9} if b9 else {}))
     if b9:
         options["opening_sha256"] = b9["sha256"]
         options["b9_mode"] = "paired-flash-only"
+        if b9.get("review_effects"):
+            options["review_effects"] = True
     deep_trial.store(folder / "contract.json", grant=ident, policy=entry.grant.fingerprint,
                      requested_seconds=seconds, lease_until_ms=entry.grant.until_ms,
                      native_capacity=entry.grant.calls, cap_micro_cny=cap, live=live, **options)
@@ -462,6 +495,9 @@ async def session(folder, ident, seconds, cap, *, live, help_pilot=False, b9=Non
                   request_reservations=len(entry.rows), settled_responses=len(settled),
                   external_completed=len(settled) if live else 0, reserved_micro_cny=entry.credit,
                   money=entry.money_report(), receipts=receipts)
+    review = store_b9_review(folder, ident, result, enabled=bool(b9 and b9.get("review_effects")))
+    if review is not None:
+        report["effect_review"] = review
     deep_trial.store(folder / "report.json", **report)
     print(canonical(report), flush=True)
     return 0 if completed else 4
@@ -476,11 +512,14 @@ def enter(args):
     parser.add_argument("--minutes", type=int, choices=(120,))
     parser.add_argument("--synthetic-help-pilot", action="store_true")
     parser.add_argument("--paired-b9-flash-only", metavar="OPENING_SHA256")
+    parser.add_argument("--record-synthetic-b9-effects", action="store_true")
     opts = parser.parse_args(args)
     if opts.synthetic_help_pilot and (opts.minutes or opts.offline_window):
         parser.error("the synthetic help pilot has a fixed duration")
     if opts.offline and opts.minutes:
         parser.error("use --offline-window with --minutes")
+    if opts.record_synthetic_b9_effects and not opts.paired_b9_flash_only:
+        parser.error("effect review requires the standalone paired B9 window")
     seconds = PILOT_SECONDS if opts.synthetic_help_pilot else WINDOW if opts.minutes else None
     b9 = None
     if opts.paired_b9_flash_only:
@@ -488,7 +527,8 @@ def enter(args):
             parser.error("choose the standalone paired B9 window or the ordinary autonomy window")
         raw = sys.stdin.buffer.read(b9_flash.OPENING_LIMIT + 1)
         b9_flash.opening(raw, opts.paired_b9_flash_only)
-        b9 = dict(raw=raw.decode(), sha256=opts.paired_b9_flash_only)
+        b9 = dict(raw=raw.decode(), sha256=opts.paired_b9_flash_only,
+                  review_effects=opts.record_synthetic_b9_effects)
         seconds = b9_flash.CASE_SECONDS
     os.umask(0o077)
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
