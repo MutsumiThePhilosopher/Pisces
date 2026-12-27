@@ -1,0 +1,12 @@
+{
+  "cpu_s": 20.050141,
+  "external_model_calls": 0,
+  "gpu": false,
+  "historical_bytes": 24,
+  "host_kib": 55460,
+  "query_bytes": 40,
+  "result_bytes": 36,
+  "state_bytes": 76,
+  "wall_s": 19.729644385995925,
+  "worker_kib": 55332
+}

@@ -1,0 +1,136 @@
+{
+  "engine": "memory",
+  "families": {
+    "north": {
+      "checked_point_estimates": 30,
+      "layouts": 32,
+      "paired_behavior": {
+        "eight": {
+          "action_sequence": 13,
+          "changed_success": 0,
+          "common_prefix_decision": 19,
+          "first_action": 1,
+          "gains": 0,
+          "losses": 0
+        },
+        "literal": {
+          "action_sequence": 36,
+          "changed_success": 1,
+          "common_prefix_decision": 35,
+          "first_action": 6,
+          "gains": 0,
+          "losses": 1
+        },
+        "off": {
+          "action_sequence": 35,
+          "changed_success": 1,
+          "common_prefix_decision": 34,
+          "first_action": 4,
+          "gains": 1,
+          "losses": 0
+        },
+        "overlay": {
+          "action_sequence": 43,
+          "changed_success": 10,
+          "common_prefix_decision": 43,
+          "first_action": 8,
+          "gains": 6,
+          "losses": 4
+        },
+        "scramble": {
+          "action_sequence": 38,
+          "changed_success": 4,
+          "common_prefix_decision": 36,
+          "first_action": 4,
+          "gains": 3,
+          "losses": 1
+        },
+        "single": {
+          "action_sequence": 27,
+          "changed_success": 0,
+          "common_prefix_decision": 25,
+          "first_action": 2,
+          "gains": 0,
+          "losses": 0
+        },
+        "swap": {
+          "action_sequence": 42,
+          "changed_success": 6,
+          "common_prefix_decision": 39,
+          "first_action": 7,
+          "gains": 6,
+          "losses": 0
+        }
+      },
+      "route_runs": 64
+    },
+    "west": {
+      "checked_point_estimates": 30,
+      "layouts": 32,
+      "paired_behavior": {
+        "eight": {
+          "action_sequence": 18,
+          "changed_success": 3,
+          "common_prefix_decision": 23,
+          "first_action": 0,
+          "gains": 2,
+          "losses": 1
+        },
+        "literal": {
+          "action_sequence": 29,
+          "changed_success": 2,
+          "common_prefix_decision": 27,
+          "first_action": 8,
+          "gains": 2,
+          "losses": 0
+        },
+        "off": {
+          "action_sequence": 26,
+          "changed_success": 3,
+          "common_prefix_decision": 32,
+          "first_action": 0,
+          "gains": 3,
+          "losses": 0
+        },
+        "overlay": {
+          "action_sequence": 47,
+          "changed_success": 9,
+          "common_prefix_decision": 44,
+          "first_action": 5,
+          "gains": 2,
+          "losses": 7
+        },
+        "scramble": {
+          "action_sequence": 33,
+          "changed_success": 10,
+          "common_prefix_decision": 37,
+          "first_action": 5,
+          "gains": 5,
+          "losses": 5
+        },
+        "single": {
+          "action_sequence": 29,
+          "changed_success": 4,
+          "common_prefix_decision": 33,
+          "first_action": 5,
+          "gains": 1,
+          "losses": 3
+        },
+        "swap": {
+          "action_sequence": 35,
+          "changed_success": 11,
+          "common_prefix_decision": 37,
+          "first_action": 1,
+          "gains": 6,
+          "losses": 5
+        }
+      },
+      "route_runs": 64
+    }
+  },
+  "native_totals": {
+    "exposure": 2960,
+    "probes": 1633,
+    "replay": 52498
+  }
+}

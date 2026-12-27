@@ -1,0 +1,12 @@
+{
+  "study": "NI2-Dual-Context-Quantization-v1",
+  "layouts_per_family": 32,
+  "latent_b": 24,
+  "projection_scale_six": 12,
+  "ties": [101, 203],
+  "enrollment_scan_limit": 50000,
+  "comparison_seed": 534601,
+  "design": "Represent two separately exposed procedural environments in one 24 B payload and one explicit public cue. Primary split-six stores sixteen six-bit cosine coefficients per slot; split-eight stores twelve one-byte coefficients per slot. Compare a shared signed overlay, the original full one-context silhouette, and two exact observed ternary maps compressed to 12 B per context. Correct versus swapped histories preserves the same cue and current input. Scramble permutes the sixteen quantized components within each slot. Earlier freeze, zero and same-state disabled contributions share the original stationary scorer, exact controls share the same gain previously used for exact labels, and every arm shares the original limited-horizon route planner.",
+  "enrollment": "Freeze two original public simulator runtimes and the original fitted current scorer before opening new procedural seeds. Match pairs on family and geometry; use equal eligible native observations. Exclude previous spectral, route, contingent and receipt-window encounter identities, and known enrolled MiniGrid layouts. Use native hidden board only in independent MiniGrid enrollment identity checks. Never use native success, hidden occupancy, original historical receipts or former state lookup in a test policy.",
+  "gates": "Preserve the two prior world families, four panels, real rewards, unmodified legal actions and 48/24 horizon budgets. History behavior requires at least +5 success points or two capped steps in the same endpoint against off, swapped and same-capacity scrambled history with paired positive lower bounds and original success noninferiority. Compare exact literal success at minus five points. Compare split-six versus split-eight and signed overlay using the same physical gate, and separately report degradation when holding two contexts versus one. Probability gate is the original .005 lower-bound-positive shared-prefix Brier improvement. Keep independently cold-checked native evidence; genuine seven-day, PS-06 and production remain separate."
+}
