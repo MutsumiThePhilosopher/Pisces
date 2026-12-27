@@ -176,6 +176,7 @@ class Gateway:
         # common attention performs its own single capacity election.
         self.multi_reflections=multi_reflections or self.native_reflections
         self.common_attention=common_attention
+        self.subject_views=None  # trusted synthetic binding, shared with the existing board
         self.care_reviews=care_reviews
         self.care_review_epoch=care_review_epoch
         require(type(care_review_epoch) is bool and (not care_review_epoch or care_reviews is not None

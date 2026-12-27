@@ -9,7 +9,7 @@ from .cognition_attention import charge
 from .scope import withdrawal_key
 
 NATIVE={"common_observation":"observation","common_continuation":"continuation","common_recall":"recall","common_reflection":"reflect",
-        "common_self_regulation":"self_regulation"}
+        "common_self_regulation":"self_regulation","common_social_context":"social_context"}
 POOL_LIMIT=256
 
 
@@ -383,6 +383,16 @@ def pool(board, items, now, cap, reader=None, audit=None):
     if g.cfg.self_model:
         from .self_model import nominations as self_nominations
         result += self_nominations(board, now)
+    if views := getattr(g, "subject_views", None):
+        contextual = [item for audience in views.readers if (item := views.candidate(audience))]
+        if contextual:
+            foreground = reader or max(contextual, key=lambda item: item["changed"])["target"]
+            for item in contextual:
+                # Retained material stays eligible for the single board, but
+                # the active input earns task relevance over other readers.
+                if item["target"] == foreground:
+                    item["score"] = min(.99, item["score"] + .08)
+            result.extend(contextual)
     if cap:
         from .care_candidate import candidates as care_candidates
         result+=care_candidates(board,now)
@@ -422,6 +432,9 @@ def source_current(board, item, thread=None, *, check_sample=True):
     if kind=="common_care_concern":
         from .care_candidate import current
         return current(board,item,thread)
+    if kind=="common_social_context":
+        from .social_subjects import current
+        return current(g, item, thread)
     if kind=="association":
         from .association import common_pointer
         return common_pointer(g,item)

@@ -129,7 +129,7 @@ def sensitive_card(item, *, verified_probe=False):
                     require(uid(x[k]),"common_source")
                     x[k]="source"
         item=dict(item,refs=["source"]*len(item["refs"]),target="native",data=data)
-    elif item["kind"]=="common_continuation":
+    elif item["kind"] in ("common_continuation", "common_social_context"):
         require(uid(item["target"]) and all(uid(ref) for ref in item["refs"]),"common_source")
         item=dict(item,refs=["source"]*len(item["refs"]),target="native")
     elif item["kind"]=="impression":
@@ -473,7 +473,8 @@ class Workspace:
         if item["kind"]=="common_care_concern" and ident!=key(
                 "native-care-candidate",item["data"].get("review_digest")):
             return False
-        if item["kind"] in ("common_observation","common_continuation","common_recall","common_reflection","common_care_concern","common_self_regulation"):
+        if item["kind"] in ("common_observation","common_continuation","common_recall","common_reflection",
+                            "common_care_concern","common_self_regulation","common_social_context"):
             if self.g.common_attention:
                 from .common_workspace import source_current
                 if not source_current(self,item,check_sample=check_sample):
@@ -530,7 +531,7 @@ class Workspace:
                 continue
             if not output_notice_current(self.g, row.data["content"]):
                 continue
-            if row.data["content"]["kind"]=="common_care_concern" and (
+            if row.data["content"]["kind"] in ("common_care_concern", "common_social_context") and (
                     role!="monolith" or row.data["content"]["target"]!=tid):
                 continue
             if role == "responder":
@@ -731,7 +732,7 @@ class Workspace:
                 same = previous and previous.data["version"]==version
                 if same and self.cfg.common_projection and not previous.data.get("publication"):
                     same=False
-                if same and c["kind"] in ("common_continuation","common_reflection") and previous.data["epoch"]!=j.epoch:
+                if same and c["kind"] in ("common_continuation","common_reflection","common_social_context") and previous.data["epoch"]!=j.epoch:
                     # Current eligible thought/intent previews are derived
                     # from the newly authorized owner, not stale broadcast
                     # authority. Their old epoch cannot consume eligibility.

@@ -128,7 +128,9 @@ class PersonalState:
 
     def _check(self):
         g, j = self.g, self.j
-        require(active(g) and j._owner == (j.instance, j.grant, j.epoch)
+        views = getattr(g, "subject_views", None)
+        social = views is not None and views.permits(self.thread, self.subject, self.scope, self.channels)
+        require((active(g) or social) and j._owner == (j.instance, j.grant, j.epoch)
                 and not g.closing and not g.draining, "personal_owner")
         g.controls.check("monolith")
         thread, work = Threads(j).get(self.thread)

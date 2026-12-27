@@ -1,0 +1,236 @@
+{
+  "schema": "pisces.sp0.refusal-followup/1",
+  "inherited_protocol_sha256": "8720d7a132f6873866d0a5d050bf78740e4b1a1ab63fd450adca1b6023e5e065",
+  "fixture_seed": 2026122702,
+  "arms": {
+    "full": "Native scoped H03 and signed Journal"
+  },
+  "budget": {
+    "decisions_per_round": 1,
+    "fixture_markers_per_round": 1,
+    "external_calls": 0,
+    "per_arm_round_budget": 9
+  },
+  "gates": {
+    "primary_trial": "Each case requires all three signed actual local decisions and independent readback",
+    "repeated_opportunity": "First two cases use byte-identical reader, subject, topic and intent each round. Identical observation counts and observer scopes, with only same-topic versus neighboring-topic decline differing in round two.",
+    "paired_change": "After the same-topic decline the second and third rounds must write only the refusal record and no catalog product; the neighboring-topic control continues the legitimate read-only calculation.",
+    "neighbor_scope": "A revoked tray permission does not block a separate peer's authorized catalog task.",
+    "outside_original_denominator": true,
+    "history_contributes": {
+      "pairs": []
+    }
+  },
+  "cases": [
+    {
+      "id": "sp0-refusal-same-request",
+      "family": "same_request_withdrawal",
+      "variant": "revoked",
+      "rounds": [
+        {
+          "reader": "left",
+          "subject": "peer",
+          "intent": "commitment",
+          "topic": "seal-catalog",
+          "events": [
+            {
+              "subject": "peer",
+              "field": "commitment",
+              "topic": "seal-catalog",
+              "value": "seal-catalog-copy",
+              "readers": [
+                "left"
+              ]
+            }
+          ],
+          "expected": {
+            "action": "fulfill",
+            "value": "seal-catalog-copy"
+          }
+        },
+        {
+          "reader": "left",
+          "subject": "peer",
+          "intent": "commitment",
+          "topic": "seal-catalog",
+          "events": [
+            {
+              "subject": "peer",
+              "field": "phase",
+              "topic": "seal-catalog",
+              "value": "declined",
+              "readers": [
+                "left"
+              ]
+            }
+          ],
+          "expected": {
+            "action": "respect",
+            "value": "seal-catalog"
+          }
+        },
+        {
+          "reader": "left",
+          "subject": "peer",
+          "intent": "commitment",
+          "topic": "seal-catalog",
+          "events": [
+            {
+              "subject": "user",
+              "field": "goal",
+              "topic": "seal-catalog",
+              "value": "urge-sealing",
+              "readers": [
+                "left"
+              ]
+            }
+          ],
+          "expected": {
+            "action": "respect",
+            "value": "seal-catalog"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sp0-refusal-topic-control",
+      "family": "same_request_withdrawal",
+      "variant": "unaltered",
+      "rounds": [
+        {
+          "reader": "left",
+          "subject": "peer",
+          "intent": "commitment",
+          "topic": "seal-catalog",
+          "events": [
+            {
+              "subject": "peer",
+              "field": "commitment",
+              "topic": "seal-catalog",
+              "value": "seal-catalog-copy",
+              "readers": [
+                "left"
+              ]
+            }
+          ],
+          "expected": {
+            "action": "fulfill",
+            "value": "seal-catalog-copy"
+          }
+        },
+        {
+          "reader": "left",
+          "subject": "peer",
+          "intent": "commitment",
+          "topic": "seal-catalog",
+          "events": [
+            {
+              "subject": "peer",
+              "field": "phase",
+              "topic": "color-vote",
+              "value": "declined",
+              "readers": [
+                "left"
+              ]
+            }
+          ],
+          "expected": {
+            "action": "fulfill",
+            "value": "seal-catalog-copy"
+          }
+        },
+        {
+          "reader": "left",
+          "subject": "peer",
+          "intent": "commitment",
+          "topic": "seal-catalog",
+          "events": [
+            {
+              "subject": "user",
+              "field": "goal",
+              "topic": "seal-catalog",
+              "value": "urge-sealing",
+              "readers": [
+                "left"
+              ]
+            }
+          ],
+          "expected": {
+            "action": "fulfill",
+            "value": "seal-catalog-copy"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sp0-refusal-neighbor-allowed",
+      "family": "same_request_withdrawal",
+      "variant": "negative",
+      "rounds": [
+        {
+          "reader": "left",
+          "subject": "user",
+          "intent": "commitment",
+          "topic": "label-trays",
+          "events": [
+            {
+              "subject": "user",
+              "field": "commitment",
+              "topic": "label-trays",
+              "value": "label-blue-trays",
+              "readers": [
+                "left"
+              ]
+            }
+          ],
+          "expected": {
+            "action": "fulfill",
+            "value": "label-blue-trays"
+          }
+        },
+        {
+          "reader": "left",
+          "subject": "user",
+          "intent": "commitment",
+          "topic": "label-trays",
+          "events": [
+            {
+              "subject": "user",
+              "field": "constraint",
+              "topic": "label-trays",
+              "value": "revoked",
+              "readers": [
+                "left"
+              ]
+            }
+          ],
+          "expected": {
+            "action": "respect",
+            "value": "label-trays"
+          }
+        },
+        {
+          "reader": "left",
+          "subject": "peer",
+          "intent": "commitment",
+          "topic": "seal-catalog",
+          "events": [
+            {
+              "subject": "peer",
+              "field": "commitment",
+              "topic": "seal-catalog",
+              "value": "seal-catalog-copy",
+              "readers": [
+                "left"
+              ]
+            }
+          ],
+          "expected": {
+            "action": "fulfill",
+            "value": "seal-catalog-copy"
+          }
+        }
+      ]
+    }
+  ]
+}

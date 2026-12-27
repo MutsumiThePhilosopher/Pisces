@@ -146,6 +146,9 @@ class Inbox:
 
     def visible(self, record):
         observation = record.data["observation"]
+        from .social_subjects import reserved
+        if reserved(observation):
+            return False
         if getattr(self, "care_review_epoch", False):
             from .care_candidate import REVIEW_SOURCE
             if observation["source"] == REVIEW_SOURCE or (
