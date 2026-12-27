@@ -157,8 +157,16 @@ class World(AsyncCase):
                 request = {key: entry[key] for key in ("subject", "intent", "topic")}
                 request["schema"] = OPPORTUNITY_SCHEMA
                 pulse_ref = await observe(gate, reader, OPPORTUNITY, reader, request)
+                immediate = []
+                note = request
+                note_refs = (pulse_ref,)
+                if arm == "instant":
+                    immediate = gate.subject_views.claims(reader, j.events[pulse_ref]["ingested"])
+                    note = dict(request, current_claims=[dict(claim, source=position)
+                                                         for position, (_, claim) in enumerate(immediate)])
+                    note_refs += tuple(ref for ref, _ in immediate)
                 thread, _ = Threads(j).get(reader)
-                Threads(j).revise(reader, thread.version, {"note": canonical(request)}, refs=(pulse_ref,))
+                Threads(j).revise(reader, thread.version, {"note": canonical(note)}, refs=note_refs)
                 marker = area / f"decision-{index:02d}.json"
                 relative = quote(str(marker.relative_to(self.native.work)))
                 observed = {}
@@ -166,15 +174,19 @@ class World(AsyncCase):
                 async def answer(packet, _activity, wire):
                     frame = continuity(wire)
                     cards = frame.get("image_workspace", ())
+                    focus_note = frame.get("focus", {}).get("workset", {}).get("material", {}).get("note")
                     social_cards = [card for card in cards if card["kind"] == "social_context"]
                     raw_requests = [canonical(card["body"]["opportunity"]) for card in social_cards]
+                    if arm == "instant":
+                        # Preserve the same current information in a signed
+                        # request, with no social nomination or broadcast.
+                        raw_requests = [focus_note] if focus_note else []
                     if not raw_requests:
                         raw_requests = [delta["content"] for delta in frame.get("deltas", ())
                                         if delta["source"] == OPPORTUNITY]
                     if not raw_requests:
-                        note = frame.get("focus", {}).get("workset", {}).get("material", {}).get("note")
-                        if note and OPPORTUNITY_SCHEMA in note:
-                            raw_requests = [note]
+                        if focus_note and OPPORTUNITY_SCHEMA in focus_note:
+                            raw_requests = [focus_note]
                     if not raw_requests:
                         raw_requests = [card["body"]["content"] for card in cards
                                         if card["kind"] == "observation" and
@@ -188,6 +200,10 @@ class World(AsyncCase):
                         claims.extend(body["claims"])
                         sources.update(evidence_refs[body["source_refs"][claim["source"]]]
                                        for claim in body["claims"] if claim["value"] is not None)
+                    if arm == "instant":
+                        claims = presented["current_claims"]
+                        sources.update(evidence_refs[immediate[claim["source"]][0]]
+                                       for claim in claims if claim["value"] is not None)
                     decision = choose(presented, claims, shallow=arm == "rule")
                     observed.update(decision=decision, presented_sources=sorted(sources), claims=claims,
                                     request=packet.envelope["request"],

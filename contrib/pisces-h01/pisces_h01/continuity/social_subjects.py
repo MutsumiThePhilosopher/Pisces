@@ -108,7 +108,7 @@ class SubjectViews:
     def candidate(self, reader):
         from .workspace import optional
 
-        if reader not in self.readers:
+        if self.mode == "instant" or reader not in self.readers:
             return None
         j = self.gate.j
         with j._mutex:
