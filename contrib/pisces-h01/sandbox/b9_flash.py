@@ -2,6 +2,7 @@
 from contextlib import suppress
 from hashlib import sha256
 import os
+from pathlib import Path
 import time
 
 from pisces_h01.codec import Fault, Rejected, canonical, fields, parse, public_data, require
@@ -44,10 +45,38 @@ def documents(work, packet):
         yield work / "b9-documents" / f"document-{order:02}.json", (canonical(document) + "\n").encode()
 
 
+def note_path(path):
+    return path.parent.parent / ("b9-source-" + path.name.removeprefix("document-"))
+
+
 def verify_documents(work, packet):
     mount = list(documents(work, packet))
-    require(all(content(path) == expected for path, expected in mount), "b9_document_readback")
+    require(all(content(path) == content(note_path(path)) == expected
+                for path, expected in mount), "b9_document_readback")
     return len(mount)
+
+
+def catalogue(work, packet):
+    """List only source copies whose present bytes still match the frozen input."""
+    entries = []
+    for document, (path, raw) in zip(packet["local_documents"], documents(work, packet), strict=True):
+        note = note_path(path)
+        with suppress(OSError, Fault, Rejected):
+            if content(note) != raw:
+                continue
+            entry = dict(name=note.name, bytes=len(raw), sha256=stamp(raw))
+            title = document.get("title")
+            if type(title) is str and title.isprintable() and len(title) <= 120:
+                with suppress(Rejected):
+                    entry["title"] = public_data(title)
+            entries.append(entry)
+    return entries
+
+
+def source_paths(work, packet):
+    """Path receipts for inputs, which cannot establish a newly produced result."""
+    return {stamp(os.fsencode(Path("workdir") / source.relative_to(work)))
+            for path, _ in documents(work, packet) for source in (path, note_path(path))}
 
 
 def publications(view, grant):
@@ -57,9 +86,10 @@ def publications(view, grant):
             if plan["after"] != "directory"]
 
 
-def readback(native, view, grant):
+def readback(native, view, grant, *, inputs=()):
     """Compare current synthetic workdir bytes with the last signed publication for each path."""
-    latest = {plan["path"]: (ref, plan["after"]) for ref, plan in publications(view, grant)}
+    latest = {plan["path"]: (ref, plan["after"]) for ref, plan in publications(view, grant)
+              if plan["path"] not in inputs}
     if not latest:
         return []
     require(len(latest) <= 128, "b9_readback_limit")
@@ -74,7 +104,7 @@ def review_text(raw):
     return public_data(raw.decode("utf-8"))
 
 
-def synthetic_effects(native, view, grant):
+def synthetic_effects(native, view, grant, *, inputs=()):
     """Project same-grant synthetic effects before the disposable identity is erased."""
     require(view.grant == grant, "b9_review_grant")
     packet = dict(schema="pisces.b9-effect-review/1", grant=grant, journal=view.checksum(),
@@ -113,6 +143,8 @@ def synthetic_effects(native, view, grant):
     created = set()
     for ref, plan in publications(view, grant):
         key = plan["path"]
+        if key in inputs:
+            continue
         if plan["before"] is None and key not in latest and scoped(ref):
             created.add(key)
         latest[key] = (ref, plan["after"])
@@ -152,6 +184,7 @@ async def intake(host, packet):
         folder.mkdir(mode=0o700)
     for path, raw in documents(host.n.work, packet):
         write_private(path, raw)
+        write_private(note_path(path), raw)
     for offset, event in enumerate(packet["paired_events_oldest_first"], 1):
         wire.items.append(dict(user=OWNER["user"], type="message", text=event["text"],
                                ts=f"{start+offset}.000123"))
