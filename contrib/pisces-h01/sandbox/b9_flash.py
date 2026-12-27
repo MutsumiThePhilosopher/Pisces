@@ -20,6 +20,8 @@ OPENING_LIMIT = 32 * 1024
 CASE_SECONDS = 120
 REVIEW_LIMIT = 8192
 REVIEW_TEXT_LIMIT = 4096
+DECLARED_SOURCE_STATUSES = ("current", "historical", "superseded", "withdrawn",
+                            "draft", "provisional", "unconfirmed")
 
 
 def opening(raw, digest):
@@ -69,6 +71,11 @@ def catalogue(work, packet):
             if type(title) is str and title.isprintable() and len(title) <= 120:
                 with suppress(Rejected):
                     entry["title"] = public_data(title)
+            # This is a label in the source itself, not a trusted freshness
+            # verdict. Preserve it without supplying the case's factual values.
+            declared_status = document.get("status")
+            if type(declared_status) is str and declared_status in DECLARED_SOURCE_STATUSES:
+                entry["declared_status"] = declared_status
             entries.append(entry)
     return entries
 
