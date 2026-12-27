@@ -13,6 +13,26 @@ from sandbox import interval, vault
 
 
 class Reading(unittest.TestCase):
+    def test_read_pair_stays_within_existing_file_scope(self):
+        with tempfile.TemporaryDirectory() as d:
+            folder = Path(d)
+            (folder/"older.json").write_text("historical")
+            (folder/"current.json").write_text("current")
+            (folder/"link.json").symlink_to("current.json")
+            pair = library.files("files read-pair", ["older.json", "current.json"], folder)
+            self.assertTrue(pair["untrusted"])
+            for row, name, data in zip(pair["files"], ("older.json", "current.json"),
+                                       ("historical", "current"), strict=True):
+                self.assertEqual(row["name"], name)
+                self.assertEqual(row["version"], library.digest(data))
+                self.assertEqual(row["text"], data)
+            for names in (["older.json"], ["older.json", "older.json"],
+                          ["older.json", "../current.json"], ["older.json", "current.json", "link.json"]):
+                with self.assertRaises(Rejected):
+                    library.files("files read-pair", names, folder)
+            with self.assertRaises(OSError):
+                library.files("files read-pair", ["older.json", "link.json"], folder)
+
     def test_T12_local_screening_pagination_and_paths(self):
         raw = ("A local draft. $(touch nope)\n联系 someone@example.invalid\n" +
                "https://example.invalid/path\n12345678901234\n"+"星"*1800).encode()

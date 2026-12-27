@@ -3,7 +3,7 @@ from __future__ import annotations
 
 from collections import Counter
 
-from ..codec import hashed,one,require,uid
+from ..codec import Rejected,hashed,one,parse,require,uid
 from . import DOMAINS,PROVIDERS,ROLES
 from .journal import digest,integer
 from .ledger import usage
@@ -14,6 +14,26 @@ VIEWS=("threads","inspect-thread","inspect-session","inspect-unit","explain-focu
 SECTIONS=("native","workset","horizon","versions","delta","broadcast","communication",
           "paired_feedback","tool_feedback")
 MODE=("codex_ephemeral","codex_session","text","tools")
+COMMAND_FAULTS = {
+    2: frozenset(("usage", "text_filename", "file_pair", "private_wake_only", "not_configured", "literal_message",
+                  "communication_denied", "standalone_message", "outbound_filter", "stale_message",
+                  "missing_field", "unexpected_field", "invalid_json", "range")),
+    75: frozenset(("writer_busy", "backlog", "published_backlog", "proposal_backlog")),
+}
+REPORTED_COMMAND_FAULTS = frozenset().union(*COMMAND_FAULTS.values())
+
+
+def reported_command_fault(rc, stderr):
+    """Recognize a bounded machine error; stderr is a report, not authority."""
+    if rc not in COMMAND_FAULTS or type(stderr) is not str or len(stderr) > 160:
+        return None
+    try:
+        data = parse(stderr.encode(), 256)
+    except (Rejected, UnicodeError):
+        return None
+    if type(data) is not dict or data.keys() != {"error"} or type(data["error"]) is not str:
+        return None
+    return data["error"] if data["error"] in COMMAND_FAULTS[rc] else None
 
 
 def known(value,options):

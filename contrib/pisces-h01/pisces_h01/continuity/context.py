@@ -395,8 +395,10 @@ class Compiler:
                     and g.purpose != "private", "synthetic_attachment_scope")
             if files := self.synthetic_attachments():
                 available = data["orientation"].setdefault("available", {})
-                available["local_case_files"] = dict(reader="pisces-h01 files read",
-                                                     untrusted=True, files=files)
+                local_files = dict(reader="pisces-h01 files read", untrusted=True, files=files)
+                if len(files) > 1:
+                    local_files["pair_reader"] = "pisces-h01 files read-pair FIRST SECOND"
+                available["local_case_files"] = local_files
                 included.append(dict(kind="synthetic_attachments", refs=[], hash=hashed(files),
                                      domains=sorted(labels)))
         if primary and self.cfg.worksets:

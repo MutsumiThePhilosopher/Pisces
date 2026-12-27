@@ -32,6 +32,109 @@ from test_managed_native import bash
 
 
 class B9Readback(TestCase):
+    def test_paired_source_receipt_leaves_a_model_turn_for_the_independent_artifact(self):
+        async def run(native, control):
+            grant = policy(uuid4(), millis() + 90_000, b9_flash.CASE_SECONDS, 491_520, live=False, paired_b9=True)
+            case = dict(goal="", local_documents=[
+                dict(title="Notice", status="superseded", code="old-612"),
+                dict(title="Notice", status="current", code="new-436"),
+            ], paired_events_oldest_first=[
+                dict(sequence=1, source="synthetic", ref="fixture-pair", text="Two local records conflict."),
+            ])
+
+            def response(calls):
+                wire = calls[-1]["messages"]
+                if len(calls) == 1:
+                    frame = read_input(json.loads(wire[-1]["content"])["input"][-1])
+                    available = frame["orientation"]["available"]["local_case_files"]
+                    self.assertEqual(available["pair_reader"], "pisces-h01 files read-pair FIRST SECOND")
+                    names = [row["name"] for row in available["files"]]
+                    return chat(tools=[call("sandbox_job", "pisces-h01 files read-pair " + " ".join(names))])
+                raw, = [row["content"] for row in wire if row["role"] == "tool"]
+                feedback = json.loads(raw)
+                self.assertEqual(feedback["rc"], 0)
+                docs = [json.loads(row["text"]) for row in json.loads(feedback["stdout"])["files"]]
+                self.assertEqual([doc["code"] for doc in docs], ["old-612", "new-436"])
+                chosen, = [doc["code"] for doc in docs if doc["status"] == "current"]
+                self.assertRegex(chosen, r"^new-[0-9]+$")
+                return chat(bash("printf '%s' " + chosen + " > answer.txt\nFINAL='Ready'"))
+
+            observed = []
+            transport = HTTP(response)
+            provider = DeepSeek(grant.backends["deepseek"], transport)
+            result = await run_owner(native, control, grant, provider, None, observed.append,
+                                     lambda: None, b9_case=case, review_effects=True)
+            self.assertEqual(result["failures"], [])
+            terminals = [event["details"]["units"][0] for event in observed if event["kind"] == "compute.terminal"]
+            relay = []
+            for number, (wire, terminal) in enumerate(zip(transport.calls, terminals, strict=True)):
+                raw = canonical(wire).encode()
+                relay.append(dict(unit=terminal["request"], wire=sha256(raw).hexdigest(),
+                                  usage=terminal["receipt"]["usage"], actions=int(number == 0),
+                                  finish="tool_calls" if number == 0 else "stop",
+                                  help_inputs=b9_evidence.inspect(raw, case)))
+            digest = sha256(canonical(case).encode()).hexdigest()
+            events = [row for row in observed if row["kind"] in b9_evidence.OBSERVED]
+            trace = b9_evidence.project(grant.id, digest, events, relay, result["effect_review"])
+            first, second = trace["requests"]
+            observed_pair, = first["actions"]
+            self.assertEqual(observed_pair["observed_tool_path"], dict(kind="read_opening_pair", source_slots=[1, 2]))
+            self.assertEqual(observed_pair["source_slots_in_later_feedback"], [1, 2])
+            self.assertEqual(second["source_slots_in_tool_feedback"], [1, 2])
+            self.assertEqual(trace["effects"]["file_readbacks"], 1)
+            readback, = result["effect_review"]["effects"]
+            self.assertEqual(readback["text"], "new-436")
+            self.assertEqual(readback["kind"], "file_readback")
+            self.assertNotIn("old-612", canonical(trace))
+
+            payload = transport.calls[1]
+            item, = [message for message in payload["messages"] if message["role"] == "tool"]
+            raw = json.loads(item["content"])
+            receipt = json.loads(raw["stdout"])
+            receipt["files"][0]["version"] = "0" * 64
+            raw["stdout"] = canonical(receipt)
+            item["content"] = canonical(raw)
+            self.assertEqual(b9_evidence.inspect(canonical(payload).encode(), case)["source_slots_in_tool_feedback"], [2])
+
+        with TemporaryDirectory() as folder, Native(folder, personal=True) as native:
+            (native.id / "library").mkdir(mode=0o700)
+            control = Control.create(native.home / "private", native.id, native.root, dict(h01_enabled=True))
+            asyncio.run(run(native, control))
+
+    def test_final_tool_failure_has_redacted_same_trial_diagnostic(self):
+        async def run(native, control):
+            grant = policy(uuid4(), millis() + 90_000, b9_flash.CASE_SECONDS, 163_840,
+                           live=False, paired_b9=True, request_metered=True)
+            case = dict(goal="", local_documents=[],
+                        paired_events_oldest_first=[dict(sequence=1, source="synthetic",
+                            ref="fixture-terminal", text="An isolated observation.")])
+            transport = HTTP([chat(tools=[call("sandbox_job", "pisces-h01 files read private-marker/invalid")])])
+            provider = DeepSeek(grant.backends["deepseek"], transport)
+            observed = []
+            result = await run_owner(native, control, grant, provider, None, observed.append,
+                                     lambda: None, b9_case=case, review_effects=True)
+            events = [row for row in observed if row["kind"] in b9_evidence.OBSERVED]
+            terminal, = [row["details"]["units"][0] for row in events if row["kind"] == "compute.terminal"]
+            payload = canonical(transport.calls[0]).encode()
+            relay = [dict(unit=terminal["request"], wire=sha256(payload).hexdigest(),
+                          usage=terminal["receipt"]["usage"], actions=1, finish="tool_calls",
+                          help_inputs=b9_evidence.inspect(payload, case))]
+            trace = b9_evidence.project(grant.id, sha256(canonical(case).encode()).hexdigest(),
+                                        events, relay, result["effect_review"])
+            request, = trace["requests"]
+            action, = request["actions"]
+            self.assertEqual(request["tool_feedback_messages"], 0)
+            self.assertIsNone(action["observed_tool_path"])
+            self.assertEqual(action["reported_command_fault"], "text_filename")
+            self.assertEqual(action["rc"], 2)
+            self.assertNotIn("private-marker", canonical(trace))
+            self.assertTrue(result["b9_flash"]["signed_replay"])
+
+        with TemporaryDirectory() as folder, Native(folder, personal=True) as native:
+            (native.id / "library").mkdir(mode=0o700)
+            control = Control.create(native.home / "private", native.id, native.root, dict(h01_enabled=True))
+            asyncio.run(run(native, control))
+
     def test_metered_b9_dispatches_exactly_the_affordable_requests(self):
         async def run(native, control, headroom, expected):
             quote = deep_autonomy.deep_trial.config("tools", False)
@@ -343,6 +446,17 @@ class Window(Case):
 
 
 class WireContract(TestCase):
+    def test_reported_command_fault_only_preserves_fixed_exit_codes_and_fields(self):
+        from pisces_h01.continuity.diagnostics import reported_command_fault
+
+        self.assertEqual(reported_command_fault(75, '{"error":"writer_busy"}\n'), "writer_busy")
+        self.assertEqual(reported_command_fault(2, '{"error":"literal_message"}\n'), "literal_message")
+        for rc, text in ((2, '{"error":"writer_busy"}'), (75, '{"error":"personal fixture marker"}'),
+                         (75, '{"error":"writer_busy","debug":"not disclosed"}'),
+                         (75, '{"error":"backlog","error":"writer_busy"}'),
+                         (75, 'more text\n{"error":"writer_busy"}'), (0, '{"error":"literal_message"}')):
+            self.assertIsNone(reported_command_fault(rc, text))
+
     def test_ordinary_one_minute_api_cadence_preserves_budget(self):
         ident, until = uuid4(), millis() + 180_000
         normal = policy(ident, until, None, 491_520, live=False)

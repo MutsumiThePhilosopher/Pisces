@@ -22,6 +22,10 @@ CONFIG = Path("/etc/pisces-b9/fish2-e2d-batch.json")
 OPENINGS = Path("/etc/pisces-b9/fish2-e2d-openings.json")
 OPENINGS_SHA = "0e89de2d9ea63ace23f0a196561065e01a3e00c9aa926b0d42f950790fc47c8b"
 CASES = ("E2D-01", "E2D-02", "E2D-03")
+REPAIR_CONFIG = Path("/etc/pisces-b9/fish2-e2r-batch.json")
+REPAIR_OPENINGS = Path("/etc/pisces-b9/fish2-e2r-openings.json")
+REPAIR_OPENINGS_SHA = "4b7aaad7cb6220a88014623f017e023bd97c1baa542d6932b62dbabd1714be42"
+REPAIR_CASES = tuple(f"E2R-{number:02d}" for number in range(1, 19))
 CASE_CAP = 491_520
 REQUEST_HOLD = 163_840
 ACCOUNT_CAP = 50_000_000
@@ -147,18 +151,31 @@ def preflight(gate, raw, source, entry, release, effort):
                 case_cap_micro_cny=gate.CASE_MICRO_CNY)
 
 
-def prepare(formal, review, gate, config, opening_manifest, read=root_bytes, diagnose=preflight):
-    require(gate.CASE_MICRO_CNY == CASE_CAP and digest(opening_manifest) == OPENINGS_SHA, "frozen_e2d_openings")
+def prepare(formal, review, gate, config, opening_manifest, read=root_bytes, diagnose=preflight, *, previous=None):
+    prefix = "e2r" if previous is not None else "e2d"
+    archive, cases = (REPAIR_OPENINGS_SHA, REPAIR_CASES) if previous is not None else (OPENINGS_SHA, CASES)
+    require(gate.CASE_MICRO_CNY == CASE_CAP and digest(opening_manifest) == archive, "frozen_openings")
     frozen = json.loads(opening_manifest)
-    require(tuple(row["case"] for row in frozen["cases"]) == CASES, "frozen_e2d_order")
+    require(tuple(row["case"] for row in frozen["cases"]) == cases, "frozen_case_order")
     starts = review.time_key(config["starts_at"])
     expires = review.time_key(config["expires_at"])
     require(0 < (expires - starts).total_seconds() <= review.MAX_SERIES_SECONDS, "e2d_lease_scope")
     require(type(config["paid"]) is bool and type(config["permission"]) is str and config["permission"],
             "e2d_permission")
-    orders = config["arm_order"]
-    require(set(orders) == set(CASES) and all(type(arms) is list and len(arms) == 2 and set(arms) == {"high", "max"}
-                                             for arms in orders.values()), "e2d_blind_pairs")
+    occupants = []
+    if previous is None:
+        orders = config["arm_order"]
+        require(set(orders) == set(CASES) and all(type(arms) is list and len(arms) == 2 and set(arms) == {"high", "max"}
+                                                 for arms in orders.values()), "e2d_blind_pairs")
+        for row in frozen["cases"]:
+            for leg, effort in enumerate(orders[row["case"]], 1):
+                occupants.append((f'{row["case"]}-{leg}', row, effort))
+    else:
+        require("arm_order" not in config and config["effort"] in ("high", "max"), "e2r_fixed_effort")
+        require(frozen["schema"] == "pisces.e2-repair-formal-openings/1" and frozen["synthetic"] is True
+                and frozen["case_seconds"] == 120 and frozen["case_max_permits"] == 3
+                and frozen["requested_case_peak_micro_cny"] == CASE_CAP, "e2r_frozen_scope")
+        occupants = [(row["case"], row, config["effort"]) for row in frozen["cases"]]
     release = config["release"]
     require(re.fullmatch(r"[0-9a-f]{40}", release), "e2d_release")
     location = review.RELEASES / release
@@ -173,15 +190,11 @@ def prepare(formal, review, gate, config, opening_manifest, read=root_bytes, dia
         def __init__(self):
             self.gate, self.config, self.starts, self.expires = gate, config, starts, expires
             self.release, self.entry, self.review_enabled = release, location / ENTRY, True
-            self.raw_budget = gate.budget
-            self.cases = {}
-            self.arms = {}
-            for row in frozen["cases"]:
-                for leg, effort in enumerate(orders[row["case"]], 1):
-                    slot = f'{row["case"]}-{leg}'
-                    self.cases[slot] = dict(case=slot, sha256=row["opening_sha256"],
-                                            messages=row["messages"], documents=row["documents"])
-                    self.arms[slot] = effort
+            self.raw_budget = previous.raw_budget if previous is not None else gate.budget
+            self.cases = {slot: dict(case=slot, sha256=row["opening_sha256"],
+                                     messages=row["messages"], documents=row["documents"])
+                          for slot, row, _ in occupants}
+            self.arms = {slot: effort for slot, _, effort in occupants}
             gate.budget = self.budget
 
         def settlement(self, slot, launch, rates):
@@ -192,16 +205,14 @@ def prepare(formal, review, gate, config, opening_manifest, read=root_bytes, dia
                     and type(cap) is int and REQUEST_HOLD <= cap <= CASE_CAP, "e2d_launch_binding")
             return charged_trial(gate, formal, read, trial, self.cases[slot], self.arms[slot], cap, rates)
 
-        def budget(self):
-            allocation, opening_peak, formal_peak, formal_billed, rates = formal_scope(formal, gate, read)
-            raw = self.raw_budget()
+        def verified_settlements(self, rates, seen, *, require_closed=False):
             verified = billed = pending = 0
-            seen = set()
             for slot in self.cases:
                 launch = self.record(slot, "launch")
                 if launch is None:
+                    pending += int(require_closed)
                     continue
-                require(launch["trial"] not in seen, "e2d_reused_trial")
+                require(launch["trial"] not in seen, "reused_trial")
                 seen.add(launch["trial"])
                 try:
                     peak, charge, _ = self.settlement(slot, launch, rates)
@@ -210,14 +221,29 @@ def prepare(formal, review, gate, config, opening_manifest, read=root_bytes, dia
                     continue
                 verified += peak
                 billed += charge
+            return verified, billed, pending
+
+        def budget(self):
+            allocation, opening_peak, formal_peak, formal_billed, rates = formal_scope(formal, gate, read)
+            raw = self.raw_budget()
+            seen = set()
+            prior_peak, prior_billed, prior_pending = (0, 0, 0)
+            if previous is not None:
+                prior_peak, prior_billed, prior_pending = previous.verified_settlements(rates, seen, require_closed=True)
+            verified, billed, pending = self.verified_settlements(rates, seen)
+            verified += prior_peak
+            billed += prior_billed
+            pending += prior_pending
             held = raw["prior_reserved_micro_cny"] - opening_peak - formal_peak - verified
             require(held >= 0, "e2d_ledger_changed")
             committed = formal_billed + billed + held
-            require(committed <= allocation and opening_peak + committed <= ACCOUNT_CAP, "e2d_total_overrun")
+            unresolved = max(raw["unresolved"], pending, int(held > 0))
+            if unresolved == 0:
+                require(committed <= allocation and opening_peak + committed <= ACCOUNT_CAP, "e2d_total_overrun")
+            remaining = max(0, min(allocation - committed, ACCOUNT_CAP - opening_peak - committed))
             return dict(raw, batch_cap_micro_cny=allocation, metered_estimate_micro_cny=formal_billed + billed,
-                        held_micro_cny=held, unresolved=max(raw["unresolved"], pending, int(held > 0)),
-                        remaining_micro_cny=min(allocation - committed, ACCOUNT_CAP - opening_peak - committed),
-                        next_request_hold_micro_cny=REQUEST_HOLD)
+                        held_micro_cny=held, unresolved=unresolved, remaining_micro_cny=remaining,
+                        next_request_hold_micro_cny=REQUEST_HOLD, prior_e2d_metered_micro_cny=prior_billed)
 
         def receipt(self, slot):
             launch = self.record(slot, "launch")
@@ -254,7 +280,7 @@ def prepare(formal, review, gate, config, opening_manifest, read=root_bytes, dia
 
         def dispatch(self, command, read_opening):
             words = command.split(" ")
-            if words == ["e2d-next"]:
+            if words == [prefix + "-next"]:
                 funds = self.budget()
                 if funds["unresolved"]:
                     return dict(status="AWAITING_RECONCILIATION", **funds)
@@ -266,19 +292,19 @@ def prepare(formal, review, gate, config, opening_manifest, read=root_bytes, dia
                 return dict(self.status(case), paid=config["paid"], settlement="verified-request-usage")
             require(len(words) == 2 and words[1] in self.cases, "restricted_command")
             verb, slot = words
-            if verb == "e2d-receipt":
+            if verb == prefix + "-receipt":
                 return self.receipt(slot)
-            if verb == "e2d-effect-review":
+            if verb == prefix + "-effect-review":
                 return self.review(slot)
-            if verb == "e2d-help-evidence":
+            if verb == prefix + "-help-evidence":
                 return self.help_evidence(slot)
-            require(verb in ("e2d-preflight", "e2d-run-synthetic"), "restricted_command")
+            require(verb in (prefix + "-preflight", prefix + "-run-synthetic"), "restricted_command")
             row = self.cases[slot]
             raw = gate.opening(read_opening(), fingerprint=row["sha256"], count=row["messages"], documents=row["documents"])
             with self.locked():
                 require(self.lease()["active"], "e2d_lease_expired")
                 ready = self.record(slot, "preflight")
-                if verb == "e2d-preflight":
+                if verb == prefix + "-preflight":
                     if self.ready(ready, row):
                         return ready
                     require(ready is None, "stale_preflight_operator_check")
@@ -309,7 +335,7 @@ def main():
     command = os.getenv("SSH_ORIGINAL_COMMAND", "")
     try:
         require(digest(root_bytes(FORMAL)) == FORMAL_SHA, "formal_entry_changed")
-        if not command.startswith("e2d-"):
+        if not command.startswith(("e2d-", "e2r-")):
             os.execv("/usr/bin/python3", ["/usr/bin/python3", str(FORMAL)])
         formal = runpy.run_path(str(FORMAL))
         require(digest(root_bytes(formal["PREVIOUS"])) == formal["PREVIOUS_SHA"], "previous_entry_changed")
@@ -317,10 +343,14 @@ def main():
         review = previous["load_review"]()
         gate = review.load_legacy()
         batch = prepare(formal, review, gate, json.loads(root_bytes(CONFIG)), root_bytes(OPENINGS))
+        if command.startswith("e2r-"):
+            batch = prepare(formal, review, gate, json.loads(root_bytes(REPAIR_CONFIG)),
+                            root_bytes(REPAIR_OPENINGS), previous=batch)
         print(canonical(batch.dispatch(command, gate.read_opening)).decode())
     except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as error:
         reason = str(error)
-        print(canonical(dict(status="REFUSED", reason=reason if re.fullmatch(r"[a-z_]+(?::E2D-0[1-3]-[12])?", reason)
+        print(canonical(dict(status="REFUSED", reason=reason if re.fullmatch(
+            r"[a-z_]+(?::(?:E2D-0[1-3]-[12]|E2R-(?:0[1-9]|1[0-8])))?", reason)
                              else "operator_check_required")).decode())
         return 2
     return 0

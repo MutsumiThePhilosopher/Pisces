@@ -6,7 +6,7 @@ from pathlib import Path
 import shlex
 
 from pisces_h01.codec import canonical, hashed, require
-from pisces_h01.continuity.diagnostics import REFUSALS, known
+from pisces_h01.continuity.diagnostics import REFUSALS, REPORTED_COMMAND_FAULTS, known
 from pisces_h01.continuity.providers.increment import HEADER, read as frame
 
 from . import b9_flash
@@ -37,6 +37,9 @@ def tool_path(function, targets):
                 return dict(kind="list_local_files")
             if words[:1] == ["pisces-h01"]:
                 words = words[1:]
+            if (words[:2] == ["files", "read-pair"] and len(words) == 4 and words[2] != words[3]
+                    and all(path in targets for path in words[2:])):
+                return dict(kind="read_opening_pair", source_slots=[targets[path] for path in words[2:]])
             path = None
             if len(words) == 2 and words[0] == "cat":
                 path = words[1]
@@ -70,11 +73,28 @@ def inspect(output, opening):
             if result.get("rc") != 0 or not isinstance(stdout, str):
                 continue
             page = object_json(stdout)
+            call = hashed(message["tool_call_id"])
+            selected = paths.get(call, {})
+            pair = page.get("files")
+            if selected.get("kind") == "read_opening_pair" and page.get("untrusted") is True:
+                slots = selected["source_slots"]
+                if type(pair) is list and len(pair) == len(slots):
+                    matched = []
+                    for item, slot in zip(pair, slots, strict=True):
+                        digest, raw = sources[slot - 1]
+                        if (type(item) is dict and type(item.get("name")) is str
+                                and targets.get(item["name"]) == slot and item.get("version") == digest
+                                and item.get("page") == item.get("pages") == 1 and item.get("untrusted") is True
+                                and type(item.get("text")) is str and item["text"].rstrip("\n") == raw):
+                            matched.append(slot)
+                    if matched:
+                        returned[call] = matched
+                continue
             value = page.get("text") if page.get("untrusted") is True and page.get("pages") == 1 else stdout
             if isinstance(value, str):
                 matches = [n for n, (_, raw) in enumerate(sources, 1) if value.rstrip("\n") == raw]
                 if matches:
-                    returned[hashed(message["tool_call_id"])] = matches
+                    returned[call] = matches
         if message["role"] == "user":
             for segment in object_json(message["content"]).get("input", ()):
                 if type(segment) is not dict:
@@ -134,6 +154,9 @@ def project(grant, opening_sha256, evidence, relay, effects):
                                   independent_file_effects=None if effects is None else
                                   sum(effect["ref"] == ref for effect in effect_rows
                                       if effect["kind"] == "file_readback")))
+            fault = action.get("reported_command_fault")
+            if type(fault) is str and fault in REPORTED_COMMAND_FAULTS:
+                completed[-1]["reported_command_fault"] = fault
         fields = {key: value for key, value in row["help_inputs"].items()
                   if key not in ("matched_tool_calls", "observed_tool_paths")}
         requests.append(dict(request=request, presentation_ref=presentation["ref"], terminal_ref=terminal["ref"],

@@ -9,6 +9,7 @@ from pisces_h01 import events
 from pisces_h01.adapter import Adapter
 from pisces_h01.codec import Fault, Rejected, hashed, uid
 from pisces_h01.config import Control
+from pisces_h01.continuity.diagnostics import REPORTED_COMMAND_FAULTS
 from pisces_h01.continuity.feedback import confirmed_delivery
 from pisces_h01.continuity.journal import View, parents
 from pisces_h01.continuity.public import read_outcomes
@@ -174,6 +175,9 @@ class ObservationStream:
                 summary = select(action, ("thread", "request", "capability", "state", "rc", "attempts", "reason"))
                 if self.service_status and action.get("call"):
                     summary["call_sha256"] = hashed(action["call"])
+                fault = action.get("reported_command_fault")
+                if self.service_status and type(fault) is str and fault in REPORTED_COMMAND_FAULTS:
+                    summary["reported_command_fault"] = fault
                 summary.update(action=change["id"], effects=[
                     select(effect, ("operation", "receipt")) for effect in action.get("effects", [])
                 ])

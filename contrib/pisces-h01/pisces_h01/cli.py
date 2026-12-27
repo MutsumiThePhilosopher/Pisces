@@ -28,6 +28,7 @@ Private wake only: shelf list | shelf info | shelf read PAGE | shelf find WORD [
       web search (JSON query, 1 to 72 characters on stdin) | web open (JSON url and optional page on stdin)
       Only when explicitly granted. Anonymous public HTTPS, no personal data or private excerpts.
       files list | files read NAME [PAGE] | files create NAME | files append NAME
+      files read-pair FIRST SECOND reads page 1 of two different authorized local files.
       Files use .md .txt .json .csv in the working directory. Write UTF-8 text via stdin.
       Public snapshots: geomagnetic, seismic, weather and opt-in science. No URL input or upload.
       Comparisons refer to report data in adjacent editions. Web find scans local science excerpts only.

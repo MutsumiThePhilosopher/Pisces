@@ -878,6 +878,13 @@ class Job:
             if self.pending or reason=="unconfirmed_worker":
                 state = "unknown"
             proof={}
+            if (state == "failed" and reason == "command_error" and report is not None and self.g.grant.event_dm
+                    and self.g.grant.purpose == "synthetic" and self.j._domain == "synthetic"
+                    and not self.sizes.get("truncated")):
+                from .diagnostics import reported_command_fault
+                fault = reported_command_fault(report.rc, report.stderr)
+                if fault:
+                    proof["reported_command_fault"] = fault
             if state == "finished" and storage_measurement is not None:
                 proof["storage_measurement"] = storage_measurement
             if (state=="finished" and self.g.grant.paired_dm and not self.product

@@ -412,6 +412,14 @@ def files(verb, args, work):
             if NOTE.fullmatch(f.name) and not f.is_symlink() and f.is_file():
                 names.append(f.name)
         return dict(names=sorted(names))
+    if verb == "files read-pair":
+        require(len(args) == 2 and args[0] != args[1], "file_pair")
+        require(all(NOTE.fullmatch(name) for name in args), "text_filename")
+        receipts = []
+        for name in args:
+            body = checked(base/name, MAX_NOTE)
+            receipts.append(dict(page(body, "1"), name=name, version=digest(body)))
+        return dict(untrusted=True, files=receipts)
     require(args and NOTE.fullmatch(args[0]), "text_filename")
     file = base/args[0]
     if verb == "files read":

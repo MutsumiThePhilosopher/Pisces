@@ -102,6 +102,12 @@ def observed(c,code,raw,conversation=False):
                 pass
         if re.fullmatch(r"(?:pisces-h01 )?files read [\w.-]{1,70}(?: [1-9][0-9]{0,4})?",code.strip()):
             return dict(kind="work_read")
+        words = code.strip().split(" ")
+        if words[:1] == ["pisces-h01"]:
+            words = words[1:]
+        if (words[:2] == ["files", "read-pair"] and len(words) == 4 and words[2] != words[3]
+                and all(library.NOTE.fullmatch(name) for name in words[2:])):
+            return dict(kind="work_read")
     return None
 
 
