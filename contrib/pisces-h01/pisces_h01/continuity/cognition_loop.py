@@ -700,10 +700,12 @@ class CognitiveLoop:
             return self._activate_idle(include_care=include_care)
 
     def _activate_idle(self, *, include_care=False):
+        from .care_wake import enabled, offer
+
         j=self.j
         candidates=self.idle_candidates()
         allow_care = (include_care and self.g.common_attention and self.g.multi_reflections
-                      and not self.g.reflections and self.g.care_review_epoch
+                      and not self.g.reflections and enabled(self.g)
                       and not self._idle_state()[1].get("active"))
         if not candidates and not allow_care:
             return None
@@ -733,7 +735,6 @@ class CognitiveLoop:
                 eligible={reflection_id(c[-1].thread, asdict(c[-1])): c
                           for c in candidates if selected_reflection(board, c[-1].thread, c[-1])}
                 if allow_care:
-                    from .care_wake import offer
                     idle, _, state = self._idle_state()
                     allowed = set(self.g.grant.backends[self.g.grant.primary].domains)
                     for ident in order:

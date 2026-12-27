@@ -1,9 +1,19 @@
-"""Consume a selected synthetic Care card through the existing idle activation."""
+"""Consume a selected Care card through the existing idle activation."""
 from .care_candidate import KIND, active
 from .cognition_motivation import Proposal
 from .impression_care import wake_available, wake_key
 
 REASON = "review_elected_care"
+
+
+def enabled(gate):
+    if active(gate) and gate.care_review_epoch:
+        return True
+    if gate.j._domain != "private":
+        return False
+    from .personal_runtime import ApprovedLabels
+    labels = getattr(gate, "personal_archive_labels", None)
+    return type(labels) is ApprovedLabels and labels.available(gate)
 
 
 def _basis(board, ident, row):
@@ -12,7 +22,9 @@ def _basis(board, ident, row):
         return None
     item = row.data["content"]
     body = item["data"]
-    if body.get("carried", {}).get("basis") not in ("historical_covered_discrepancy", "migrated_current_gap"):
+    private_alias = board.j._domain == "private" and "opportunity" in body
+    if not private_alias and body.get("carried", {}).get("basis") not in (
+            "historical_covered_discrepancy", "migrated_current_gap"):
         return None
     if not board.alive(row, ident):
         return None
@@ -23,7 +35,7 @@ def _basis(board, ident, row):
 def offer(board, ident, row, allowed):
     """This is a consumer of H03 order, never a second nomination."""
     g, j = board.g, board.j
-    if (not active(g) or not g.care_review_epoch or not g.cfg.broadcast
+    if (not enabled(g) or not g.cfg.broadcast
             or g.active or g.admitting or g.queue or g.draining or g.ledger.pending()
             or g.ledger.remaining() <= 1 or not g.controls.room("monolith")):
         return None
@@ -53,7 +65,7 @@ def before_service_retry(gate, cursor, proposal, marker):
     """Build the single-use update after native recovery proves no work began."""
     j = gate.j
     candidate = marker.get("care_wake")
-    if not candidate or not active(gate) or not gate.care_review_epoch:
+    if not candidate or not enabled(gate):
         return None
     claim = j.get("access", proposal["id"])
     if (not claim or claim.ref != cursor.ref or claim.data.get("retry_used")

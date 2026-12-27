@@ -39,6 +39,8 @@ summary = check_mount(gate, profile, verify_local)
 
 要撤回，在隔离宿主上调用 `withdraw(gate, profile, trial.archive_ref, verify_local)`。用 `check_mount` 确认旧挂载不能再被读取。恢复点可按原来许可继续保持只读，退休过的许可不得重新挂载。正式宿主可复用已核验的资料包、绑定和核验实现，由原生入口签发当次有效许可和来源证明。只保留一份获准的最小审阅来源以及原生回执。
 
+原生持续循环的可信宿主接入点是 `period_controller.run(..., restore_profile=...)`。宿主在当前身份的 Journal owner 和配对绑定建立后收到 `Gateway`，按该次 grant、epoch 和目标线程返回 `ApprovedLabels`。许可与来源复核由原批准服务提供。未配置接入、未绑定有效恢复点或许可核验失败时，原生 owner 继续处理普通输入。批准的别名参与现有 H03 选举。被选中的当前缺口可唤醒原有休眠线程，行动仍按既有工具和账户许可复核。别名撤回或原来源失效会清掉这次候选。E1 需另外验证实际模型在相同当前输入下能否因不同历史作出不同且合宜的选择。
+
 ## 二号的独立效果接口
 
 私有工作区内保留 `blank_board`、`selected_board` 和 `archive_ref` 的原生签名坐标。独立核验器按坐标重放 Journal，对照候选、投票、当选及撤回。检查关切是否存在确切较新的缺口、是否已有结案或拒绝、是否只来自过期项、重复挂载是否重复选举。`trial.aggregate()` 只有脱敏计数，适用于共享工程状态。实际帮助必须从同次真实动作的原生回执以外独立读回，按 [既有效果约定](../migration/HANDOFF.zh.md) 验收。局部选举和准确的静默都单独记录。此干跑的真实效果恒为 NOT_RUN。

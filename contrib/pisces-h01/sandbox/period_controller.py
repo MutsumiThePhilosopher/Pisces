@@ -118,7 +118,7 @@ def renew_shelf(c, reads):
         library.offer(r,None,[],meta["edition"]+1,book=book,public_reads=reads)
 
 
-async def run(home, file, channels):
+async def run(home, file, channels, *, restore_profile=None):
     """A single authenticated socket inherited before starting any model or Bash."""
     require(not DATA.exists() and file not in channels and file>=3,"no_vault_in_worker")
     port=await Port.connect(socket.socket(fileno=file))
@@ -228,6 +228,18 @@ async def run(home, file, channels):
                             from .period_status import project
                             async def display(stretch,index):
                                 await project(port,grant.id,journal.epoch,n,stretch,index)
+                            if restore_profile is not None:
+                                from pisces_h01.continuity.personal_runtime import ApprovedLabels, start
+                                require(real and grant.research_inbox and callable(restore_profile),
+                                        "archive_private_host")
+                                try:
+                                    labels = await asyncio.to_thread(restore_profile, g)
+                                    if labels is not None:
+                                        require(type(labels) is ApprovedLabels, "archive_label_scope")
+                                        await asyncio.to_thread(start, g, labels.profile, labels=labels)
+                                except (OSError, Fault, Rejected):
+                                    journal.emit("workspace.proposed", facts={"source": "personal_migration",
+                                                                             "state": "unavailable"})
                             owner=Cognition(h,direct=dm,notify=progress,displayed=display)
                             if real:
                                 delay=max(0,admission["after"]-control.now()/1000)

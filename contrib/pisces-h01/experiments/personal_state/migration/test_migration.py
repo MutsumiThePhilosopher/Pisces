@@ -400,6 +400,19 @@ class PrivateShape(test_cwm_owner.PairedSources):
         capability = self.g.grant.backends[compiled.envelope["provider"]]
         self.assertNotIn(ARCHIVE_MARKER, canonical(compiled.validate(capability)))
         self.assertIn(mounted.permit.fence, compiled.envelope["readset"])
+
+        pending = list(self.g.inbox.relevant(self.tid))
+        thread, _ = self.threads.get(self.tid)
+        shown, _ = self.g.inbox.presentation(self.tid, [ident for ident, _ in pending], pending,
+                                             revision=thread.version)
+        self.j.emit("input.used", [shown], refs=[row.ref for _, row in pending])
+        self.threads.transition(self.tid, thread.version, "dormant", "Await new evidence")
+        self.g.compiler.workspace.refresh(reader=self.tid)
+        self.assertEqual(self.g.image_cognition.idle(include_care=True), self.tid)
+        active, data, _ = self.packet()
+        self.assertNotIn(ARCHIVE_MARKER, canonical(data))
+        self.assertIn(mounted.permit.fence, active.envelope["readset"])
+
         allowed = False
         self.assertEqual(candidates(self.g.compiler.workspace, self.j.clock()), [])
         self.assertFalse(self.g.compiler.workspace.alive(
