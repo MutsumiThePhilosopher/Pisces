@@ -1,0 +1,46 @@
+{
+  "exact_tiebreak_reviews": 0,
+  "main_gates_unchanged": true,
+  "native_replayed_actions": 4364,
+  "panels": {
+    "north": {
+      "changed_native_paths": 6,
+      "steps": {
+        "ci95": [
+          -0.28125,
+          0.46875
+        ],
+        "gain": 0.0625
+      },
+      "success_pp": {
+        "ci95": [
+          0.0,
+          0.0
+        ],
+        "gain": 0.0
+      },
+      "verdict": "FAIL",
+      "worlds": 32
+    },
+    "west": {
+      "changed_native_paths": 18,
+      "steps": {
+        "ci95": [
+          0.3125,
+          2.65625
+        ],
+        "gain": 1.375
+      },
+      "success_pp": {
+        "ci95": [
+          -4.6875,
+          0.0
+        ],
+        "gain": -1.5625
+      },
+      "verdict": "FAIL",
+      "worlds": 32
+    }
+  },
+  "stable_actions": "47e88a5cf39d439b5f2c6dff204da7bd0619b16c3078828a5f08d5de8b73b830"
+}

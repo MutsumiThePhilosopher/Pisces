@@ -1,0 +1,35 @@
+{
+  "correct_history": {
+    "north": {
+      "changed_routes": 0,
+      "runs": 64,
+      "success_delta": 0
+    },
+    "west": {
+      "changed_routes": 0,
+      "runs": 64,
+      "success_delta": 0
+    }
+  },
+  "engine": "memory",
+  "matched_actions": {
+    "actions": 43110,
+    "exposure": 2907,
+    "probes": 1593,
+    "wrong_cue_actions": 4364
+  },
+  "wrong_history": {
+    "north": {
+      "changed_routes": 6,
+      "runs": 64,
+      "steps_saved": 4,
+      "success_delta": 0
+    },
+    "west": {
+      "changed_routes": 18,
+      "runs": 64,
+      "steps_saved": 88,
+      "success_delta": -100
+    }
+  }
+}

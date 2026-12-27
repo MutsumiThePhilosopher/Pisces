@@ -1,0 +1,9 @@
+{
+  "cpu_s": 23.141159000000002,
+  "external_model_calls": 0,
+  "gpu": false,
+  "history_bytes": 24,
+  "max_closed_kib": 54492,
+  "max_parent_kib": 54876,
+  "wall_s": 22.78552155199577
+}

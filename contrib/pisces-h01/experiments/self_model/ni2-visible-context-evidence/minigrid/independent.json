@@ -1,0 +1,35 @@
+{
+  "correct_history": {
+    "lava": {
+      "changed_routes": 0,
+      "runs": 64,
+      "success_delta": 0
+    },
+    "walls": {
+      "changed_routes": 0,
+      "runs": 64,
+      "success_delta": 0
+    }
+  },
+  "engine": "minigrid",
+  "matched_actions": {
+    "actions": 25439,
+    "exposure": 2770,
+    "probes": 4236,
+    "wrong_cue_actions": 2605
+  },
+  "wrong_history": {
+    "lava": {
+      "changed_routes": 31,
+      "runs": 64,
+      "steps_saved": 37,
+      "success_delta": 400
+    },
+    "walls": {
+      "changed_routes": 17,
+      "runs": 64,
+      "steps_saved": 0,
+      "success_delta": 100
+    }
+  }
+}

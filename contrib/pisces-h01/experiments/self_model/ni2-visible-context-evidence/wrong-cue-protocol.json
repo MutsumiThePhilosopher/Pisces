@@ -1,0 +1,4 @@
+{
+  "scope": "Supplemental paired wrong-cue intervention on every already enrolled holdout row. Main correct-history gates and cohorts are unchanged.",
+  "design": "Use the same swapped 24 B payload as the frozen primary swap arm, the same public cue, solver, current input, environment and entire native budget. Disable only confidence attenuation. Re-verify physical commands using independent predictor and route reconstruction. Compare the registered gated-wrong-cue arm with the supplemental ungated-wrong-cue arm, after averaging both layouts of each pair and both tie seeds. Retain failure-capped action costs, original bootstrap seeds and the original five-point/two-step plus no-more-than-five-point-success-loss rule. This diagnostic may establish harm mitigation under an explicit wrong cue, not independent utility of correctly bound history."
+}

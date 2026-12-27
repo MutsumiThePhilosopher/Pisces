@@ -1,0 +1,11 @@
+{
+  "study": "NI2-Visible-Context-Reliability-v1",
+  "layouts_per_family": 32,
+  "ties": [101,203],
+  "comparison_seed": 1176413,
+  "deviation_min": 0.35,
+  "support_min": 2,
+  "floor": 0.25,
+  "design": "Reuse the previously frozen 24 B two-context six-bit state and stationary numerical route scoring. Keep the exact selected cue throughout. From currently observed non-anchor tiles alone, use the log likelihood difference between both decoded context terms to attenuate the selected context whenever the other context better explains the observations. Draw no new raw historical terms and never switch cues. Weak evidentiary differences below 0.35 do not qualify; at fewer than two tiles retain full weight. Clip the attenuation between 0.25 and 1. A coverage-only control uses the same qualifying mask and a fixed count-based decay without labels. A direction placebo rotates the companion context’s projection coordinates before comparing reliability while holding the selected projection untouched. Preserve ungated, wrong-cue, zero, coordinate-scramble, disabled and two-exact-context alternatives.",
+  "gates": "Keep all prior native history behavior and noninferiority thresholds. Independent reliability must also beat ungated and coverage-only on a common native endpoint by five success points or two capped steps with positive paired lower bounds and original success noninferiority. Measure action disagreements, Brier, newly observed evidence, and use of the gate only on the fixed common trajectory. All registered unfamiliar procedural layouts enter the original denominators. No model fits or GPU, formal actions, seven-day or PS-06 claims."
+}

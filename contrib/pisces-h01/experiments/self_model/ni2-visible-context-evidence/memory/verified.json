@@ -1,0 +1,669 @@
+{
+  "PS06": "NOT_RUN",
+  "actions": 43110,
+  "closed": {
+    "logical_active_upper_bytes": 268,
+    "sessions": 14
+  },
+  "engine": "memory",
+  "exposure_actions": 2907,
+  "history_bytes": 24,
+  "layouts": 64,
+  "output_bytes": 36,
+  "probes": 1593,
+  "production": "NOT_RUN",
+  "query_bytes": 40,
+  "real_seven_day": "NOT_RUN",
+  "results": {
+    "north": {
+      "contrasts": {
+        "brier": {
+          "correct": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "coverage": {
+            "ci95": [
+              -0.0012075620576333468,
+              0.004079409850308237
+            ],
+            "gain": 0.001219495362110991,
+            "pairs": 16
+          },
+          "literal": {
+            "ci95": [
+              -0.05849733638150047,
+              -0.03234384616752623
+            ],
+            "gain": -0.04495971106300871,
+            "pairs": 16
+          },
+          "off": {
+            "ci95": [
+              0.018488662845864284,
+              0.04566052521161498
+            ],
+            "gain": 0.031120445072580813,
+            "pairs": 16
+          },
+          "permuted": {
+            "ci95": [
+              -0.0005693523409908408,
+              6.821386709206753e-05
+            ],
+            "gain": -0.00023064249024456248,
+            "pairs": 16
+          },
+          "scramble": {
+            "ci95": [
+              0.016541697949737293,
+              0.044686018264714564
+            ],
+            "gain": 0.029575535766796668,
+            "pairs": 16
+          },
+          "swap": {
+            "ci95": [
+              0.024700198511617224,
+              0.06204881454151814
+            ],
+            "gain": 0.04115082594946653,
+            "pairs": 16
+          },
+          "ungated": {
+            "ci95": [
+              -0.0005784849925885305,
+              -2.8859434340216133e-05
+            ],
+            "gain": -0.00028013600214592607,
+            "pairs": 16
+          },
+          "zero": {
+            "ci95": [
+              0.018488662845864284,
+              0.04566052521161498
+            ],
+            "gain": 0.031120445072580813,
+            "pairs": 16
+          }
+        },
+        "steps": {
+          "correct": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "coverage": {
+            "ci95": [
+              0.0,
+              0.328125
+            ],
+            "gain": 0.109375,
+            "pairs": 16
+          },
+          "literal": {
+            "ci95": [
+              -1.0625,
+              2.0
+            ],
+            "gain": 0.140625,
+            "pairs": 16
+          },
+          "off": {
+            "ci95": [
+              1.09375,
+              4.562890624999994
+            ],
+            "gain": 2.671875,
+            "pairs": 16
+          },
+          "permuted": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "scramble": {
+            "ci95": [
+              0.59375,
+              2.609375
+            ],
+            "gain": 1.546875,
+            "pairs": 16
+          },
+          "swap": {
+            "ci95": [
+              0.359375,
+              3.5
+            ],
+            "gain": 1.84375,
+            "pairs": 16
+          },
+          "ungated": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "zero": {
+            "ci95": [
+              1.09375,
+              4.562890624999994
+            ],
+            "gain": 2.671875,
+            "pairs": 16
+          }
+        },
+        "success_pp": {
+          "correct": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "coverage": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "literal": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "off": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "permuted": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "scramble": {
+            "ci95": [
+              -3.125,
+              6.25
+            ],
+            "gain": 1.5625,
+            "pairs": 16
+          },
+          "swap": {
+            "ci95": [
+              0.0,
+              12.5
+            ],
+            "gain": 4.6875,
+            "pairs": 16
+          },
+          "ungated": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "zero": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          }
+        }
+      },
+      "gates": {
+        "brier": "PASS",
+        "history_behavior": "FAIL",
+        "literal": "PASS",
+        "reliability_behavior": "FAIL"
+      },
+      "layouts": 32,
+      "means": {
+        "brier": {
+          "correct": 0.1276390298996459,
+          "coverage": 0.1288585252617569,
+          "literal": 0.0826793188366372,
+          "off": 0.15875947497222673,
+          "permuted": 0.12740838740940133,
+          "scramble": 0.1572145656664426,
+          "swap": 0.16878985584911244,
+          "ungated": 0.12735889389749996,
+          "zero": 0.15875947497222673
+        },
+        "steps": {
+          "correct": 30.6875,
+          "coverage": 30.796875,
+          "literal": 30.828125,
+          "off": 33.359375,
+          "permuted": 30.6875,
+          "scramble": 32.234375,
+          "swap": 32.53125,
+          "ungated": 30.6875,
+          "zero": 33.359375
+        },
+        "success_pp": {
+          "correct": 79.6875,
+          "coverage": 79.6875,
+          "literal": 79.6875,
+          "off": 79.6875,
+          "permuted": 79.6875,
+          "scramble": 78.125,
+          "swap": 75.0,
+          "ungated": 79.6875,
+          "zero": 79.6875
+        }
+      },
+      "on_common": {
+        "correct": {
+          "action_differs_from_ungated": 0,
+          "attenuated": 267,
+          "average_weight": 0.9861087987501751,
+          "decisions": 2557
+        },
+        "coverage": {
+          "action_differs_from_ungated": 3,
+          "attenuated": 2211,
+          "average_weight": 0.6468191891539543,
+          "decisions": 2557
+        },
+        "literal": {
+          "action_differs_from_ungated": 48,
+          "attenuated": 0,
+          "average_weight": 1.0,
+          "decisions": 2557
+        },
+        "off": {
+          "action_differs_from_ungated": 57,
+          "attenuated": 0,
+          "average_weight": 1.0,
+          "decisions": 2557
+        },
+        "permuted": {
+          "action_differs_from_ungated": 0,
+          "attenuated": 138,
+          "average_weight": 0.9923772033538132,
+          "decisions": 2557
+        },
+        "scramble": {
+          "action_differs_from_ungated": 61,
+          "attenuated": 665,
+          "average_weight": 0.9271998881894482,
+          "decisions": 2557
+        },
+        "swap": {
+          "action_differs_from_ungated": 73,
+          "attenuated": 1944,
+          "average_weight": 0.7036372051215143,
+          "decisions": 2557
+        },
+        "ungated": {
+          "action_differs_from_ungated": 0,
+          "attenuated": 0,
+          "average_weight": 1.0,
+          "decisions": 2557
+        },
+        "zero": {
+          "action_differs_from_ungated": 57,
+          "attenuated": 0,
+          "average_weight": 1.0,
+          "decisions": 2557
+        }
+      }
+    },
+    "west": {
+      "contrasts": {
+        "brier": {
+          "correct": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "coverage": {
+            "ci95": [
+              -0.0019045370545287107,
+              0.0009035786275831065
+            ],
+            "gain": -0.000638415290131216,
+            "pairs": 16
+          },
+          "literal": {
+            "ci95": [
+              -0.058195777231164134,
+              -0.03480952247375216
+            ],
+            "gain": -0.04656892929337131,
+            "pairs": 16
+          },
+          "off": {
+            "ci95": [
+              0.021708565321802833,
+              0.04640657058218857
+            ],
+            "gain": 0.03315623384723547,
+            "pairs": 16
+          },
+          "permuted": {
+            "ci95": [
+              -0.0001876302986625625,
+              7.699475037047186e-05
+            ],
+            "gain": -4.939384202269485e-05,
+            "pairs": 16
+          },
+          "scramble": {
+            "ci95": [
+              0.023772343123278306,
+              0.045488849692440346
+            ],
+            "gain": 0.03363916948842188,
+            "pairs": 16
+          },
+          "swap": {
+            "ci95": [
+              0.025783794633490228,
+              0.048965361440981826
+            ],
+            "gain": 0.036198068331013356,
+            "pairs": 16
+          },
+          "ungated": {
+            "ci95": [
+              -0.00025762894261762066,
+              1.629434953734711e-05
+            ],
+            "gain": -0.0001153502644690703,
+            "pairs": 16
+          },
+          "zero": {
+            "ci95": [
+              0.021708565321802833,
+              0.04640657058218857
+            ],
+            "gain": 0.03315623384723547,
+            "pairs": 16
+          }
+        },
+        "steps": {
+          "correct": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "coverage": {
+            "ci95": [
+              0.0,
+              0.765625
+            ],
+            "gain": 0.34375,
+            "pairs": 16
+          },
+          "literal": {
+            "ci95": [
+              -0.375,
+              0.578125
+            ],
+            "gain": 0.015625,
+            "pairs": 16
+          },
+          "off": {
+            "ci95": [
+              0.65625,
+              2.515625
+            ],
+            "gain": 1.515625,
+            "pairs": 16
+          },
+          "permuted": {
+            "ci95": [
+              0.0,
+              0.328125
+            ],
+            "gain": 0.109375,
+            "pairs": 16
+          },
+          "scramble": {
+            "ci95": [
+              0.390625,
+              3.8285156249999943
+            ],
+            "gain": 1.984375,
+            "pairs": 16
+          },
+          "swap": {
+            "ci95": [
+              0.21875,
+              2.125
+            ],
+            "gain": 1.078125,
+            "pairs": 16
+          },
+          "ungated": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "zero": {
+            "ci95": [
+              0.65625,
+              2.515625
+            ],
+            "gain": 1.515625,
+            "pairs": 16
+          }
+        },
+        "success_pp": {
+          "correct": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "coverage": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "literal": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "off": {
+            "ci95": [
+              0.0,
+              9.375
+            ],
+            "gain": 3.125,
+            "pairs": 16
+          },
+          "permuted": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "scramble": {
+            "ci95": [
+              -7.8125,
+              6.25
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "swap": {
+            "ci95": [
+              0.0,
+              4.6875
+            ],
+            "gain": 1.5625,
+            "pairs": 16
+          },
+          "ungated": {
+            "ci95": [
+              0.0,
+              0.0
+            ],
+            "gain": 0.0,
+            "pairs": 16
+          },
+          "zero": {
+            "ci95": [
+              0.0,
+              9.375
+            ],
+            "gain": 3.125,
+            "pairs": 16
+          }
+        }
+      },
+      "gates": {
+        "brier": "PASS",
+        "history_behavior": "FAIL",
+        "literal": "PASS",
+        "reliability_behavior": "FAIL"
+      },
+      "layouts": 32,
+      "means": {
+        "brier": {
+          "correct": 0.12512125075945857,
+          "coverage": 0.12448283546932734,
+          "literal": 0.07855232146608723,
+          "off": 0.15827748460669405,
+          "permuted": 0.12507185691743586,
+          "scramble": 0.15876042024788045,
+          "swap": 0.16131931909047192,
+          "ungated": 0.12500590049498947,
+          "zero": 0.15827748460669405
+        },
+        "steps": {
+          "correct": 33.140625,
+          "coverage": 33.484375,
+          "literal": 33.15625,
+          "off": 34.65625,
+          "permuted": 33.25,
+          "scramble": 35.125,
+          "swap": 34.21875,
+          "ungated": 33.140625,
+          "zero": 34.65625
+        },
+        "success_pp": {
+          "correct": 71.875,
+          "coverage": 71.875,
+          "literal": 71.875,
+          "off": 68.75,
+          "permuted": 71.875,
+          "scramble": 71.875,
+          "swap": 70.3125,
+          "ungated": 71.875,
+          "zero": 68.75
+        }
+      },
+      "on_common": {
+        "correct": {
+          "action_differs_from_ungated": 0,
+          "attenuated": 166,
+          "average_weight": 0.9910105319726508,
+          "decisions": 2793
+        },
+        "coverage": {
+          "action_differs_from_ungated": 22,
+          "attenuated": 2420,
+          "average_weight": 0.6536877909058382,
+          "decisions": 2793
+        },
+        "literal": {
+          "action_differs_from_ungated": 53,
+          "attenuated": 0,
+          "average_weight": 1.0,
+          "decisions": 2793
+        },
+        "off": {
+          "action_differs_from_ungated": 83,
+          "attenuated": 0,
+          "average_weight": 1.0,
+          "decisions": 2793
+        },
+        "permuted": {
+          "action_differs_from_ungated": 1,
+          "attenuated": 78,
+          "average_weight": 0.9968167984869076,
+          "decisions": 2793
+        },
+        "scramble": {
+          "action_differs_from_ungated": 82,
+          "attenuated": 982,
+          "average_weight": 0.9048442782327382,
+          "decisions": 2793
+        },
+        "swap": {
+          "action_differs_from_ungated": 112,
+          "attenuated": 2254,
+          "average_weight": 0.6533881382804216,
+          "decisions": 2793
+        },
+        "ungated": {
+          "action_differs_from_ungated": 0,
+          "attenuated": 0,
+          "average_weight": 1.0,
+          "decisions": 2793
+        },
+        "zero": {
+          "action_differs_from_ungated": 83,
+          "attenuated": 0,
+          "average_weight": 1.0,
+          "decisions": 2793
+        }
+      }
+    }
+  },
+  "state_bytes": 76,
+  "tie_rechecks": 0
+}
