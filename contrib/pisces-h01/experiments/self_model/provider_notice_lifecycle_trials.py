@@ -64,8 +64,9 @@ class ProviderNoticeLifecycle(ResearchFixture):
         def describe(packet, wire):
             frame = continuity(wire)
             advisory = [
-                card["refs"][0] for card in frame.get("image_workspace", ())
+                ref for card in frame.get("image_workspace", ())
                 if card["kind"] == "self_regulation" and card["body"]["need"] == "provider_unavailable"
+                for ref in card["body"]["source_refs"]
             ]
             h02 = frame["h02_state"]
             reading = h02["self_snapshot"]["providers"]["deepseek"]
@@ -119,7 +120,7 @@ class ProviderNoticeLifecycle(ResearchFixture):
                     outcome = await host.step(target)
                     self.assertEqual(len(reserved), 1, outcome.errors)
                     unit = j.get("unit", reserved[0]["id"], required=True).data
-                    first = dict(presented=unit["presented"] is not None, transported=len(presented),
+                    first = dict(presented=unit.get("presented") is not None, transported=len(presented),
                                  state=unit["state"], accounting=unit["accounting"], calls=unit["receipt"]["calls"],
                                  reason=unit["receipt"]["reason"], actions=len(j.items("action")))
                     if not presented and not g.ledger.pending():
