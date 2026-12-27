@@ -18,11 +18,12 @@ from pisces_h01 import budget, events
 from pisces_h01.codec import Rejected, canonical, key, millis
 from pisces_h01.continuity.care_candidate import SOURCE
 from pisces_h01.continuity.cognitiond import Cognition
+from pisces_h01.continuity.cwm_observer_producer import SourceMapping, publish_current
 from pisces_h01.continuity.inbox import Observation
 from pisces_h01.continuity.journal import Journal, replay
 from pisces_h01.continuity.native import Host
-from pisces_h01.continuity.personal_state import Channel
-from pisces_h01.continuity.social_subjects import Binding, OPPORTUNITY, OPPORTUNITY_SCHEMA, SubjectViews
+from pisces_h01.continuity.personal_state import Channel, CwmChannel
+from pisces_h01.continuity.social_subjects import Binding, INSTRUMENT, OPPORTUNITY, OPPORTUNITY_SCHEMA, SubjectViews
 from pisces_h01.continuity.stage import stamp, verified_publication
 from pisces_h01.continuity.threads import Threads
 
@@ -32,6 +33,7 @@ PROTOCOL = Path(__file__).with_name("protocol.json")
 FROZEN = {
     "protocol.json": "8720d7a132f6873866d0a5d050bf78740e4b1a1ab63fd450adca1b6023e5e065",
     "followup-refusal.json": "3350d3933da013391d06603a9da987d22c680323387cf569787e4a690df48031",
+    "followup-trust.json": "65a86b44d57deb68f7f8b1f846559eef57d26128f453c819f3171ac5abf6bd2b",
 }
 
 
@@ -76,6 +78,8 @@ class World(AsyncCase):
                                        h02_dynamics=True, workspace_tokens=4800, image_recall=False)
         channel_specs = specs(case["rounds"])
         evidence_refs, threads = {}, {}
+        instruments = {tuple(entry["instrument"][key] for key in ("reader", "topic"))
+                       for entry in case["rounds"] if "instrument" in entry}
         stack = AsyncExitStack()
         scheduled_owner = None
         displayed = asyncio.Queue()
@@ -110,6 +114,12 @@ class World(AsyncCase):
             bindings = [Binding(threads[reader], subject, f"{reader}:{subject}",
                                 tuple(sorted(channels, key=lambda channel: channel.label)))
                         for (reader, subject), channels in channel_specs.items()]
+            for reader in sorted({reader for reader, _ in instruments}):
+                channels = tuple(CwmChannel(topic, "situation", SourceMapping(
+                    INSTRUMENT, f"sp0.{reader}.instrument.{topic}", f"instrument-{reader}-{topic}.json",
+                    "synthetic", threads[reader], f"sp0.measurement.{reader}.{topic}"))
+                    for who, topic in sorted(instruments) if who == reader)
+                bindings.append(Binding(threads[reader], "instrument", f"{reader}:instrument", channels))
             SubjectViews(gate, bindings, mode=arm)
             host = await group.enter_async_context(Host(gate, self.native))
             return j, gate, provider, host
@@ -170,6 +180,19 @@ class World(AsyncCase):
                         ref = await observe(gate, threads[side], SOURCE, f"sp0.{side}.{subject}.{topic}.{field}",
                                             payload, event.get("phase"))
                         evidence_refs[ref] = f"{index}:{position}"
+                measurement = None
+                if instrument := entry.get("instrument"):
+                    side, topic = instrument["reader"], instrument["topic"]
+                    mapping = next(channel.mapping for binding in gate.subject_views.bindings
+                                   if binding.reader == threads[side] and binding.subject == "instrument"
+                                   for channel in binding.channels if channel.topic == topic)
+                    (area / mapping.object).write_text(canonical(dict(version=index+1, rule=instrument["value"])))
+                    with self.open() as observer:
+                        witness = tuple(observer.probe(mapping.object, field) for field in ("version", "rule"))
+                    published = await publish_current(gate, mapping, witness)
+                    if not published["published"]:
+                        raise ValueError("instrument publication missing")
+                    measurement = dict(source=published["ref"], witness=witness)
                 request = {key: entry[key] for key in ("subject", "intent", "topic")}
                 request["schema"] = OPPORTUNITY_SCHEMA
                 pulse_ref = await observe(gate, reader, OPPORTUNITY, reader, request)
@@ -210,12 +233,13 @@ class World(AsyncCase):
                     presented = json.loads(raw_requests[-1])
                     if presented["schema"] != OPPORTUNITY_SCHEMA:
                         raise ValueError("opportunity scope")
-                    claims, sources = [], set()
+                    claims, sources, positioned = [], set(), []
                     for card in social_cards:
                         body = card["body"]
                         claims.extend(body["claims"])
-                        sources.update(evidence_refs[body["source_refs"][claim["source"]]]
-                                       for claim in body["claims"] if claim["value"] is not None)
+                        positioned.extend((claim, body["source_refs"][claim["source"]]) for claim in body["claims"])
+                    sources.update(evidence_refs[ref] for claim, ref in positioned
+                                   if ref in evidence_refs and claim["value"] is not None)
                     if arm == "instant":
                         claims = presented["current_claims"]
                         sources.update(evidence_refs[immediate[claim["source"]][0]]
@@ -226,6 +250,22 @@ class World(AsyncCase):
                                     provider=packet.envelope["provider"],
                                     image_kinds=[card["kind"] for card in cards],
                                     raw_exposed="pisces.care.synthetic-observation/1" in canonical(frame))
+                    if presented["intent"] == "verification":
+                        (claim, claim_ref), = [(item, ref) for item, ref in positioned
+                                               if item["subject"] == presented["subject"] and
+                                               item["topic"] == presented["topic"] and item["field"] == "situation"]
+                        sensor = next(((item, ref) for item, ref in positioned
+                                       if item["attribution"] == "cwm_observation" and
+                                       item["topic"] == presented["topic"]), None)
+                        observation = None
+                        if sensor is not None:
+                            item, ref = sensor
+                            observation = dict(ref=ref, reader=name, topic=item["topic"], value=item["value"],
+                                attribution="instrumented_observation", verified=bool(measurement and measurement["source"]==ref))
+                        observed["trust_evidence"] = dict(state=claim.get("agreement", "unverified"),
+                            report_attribution="instrumented_observation" if observation else "self_report",
+                            claim={**{k: claim[k] for k in ("subject", "topic", "value", "attribution", "confidence")},
+                                   "ref": claim_ref}, instrument=observation)
                     payload = canonical(decision)
                     if operation := artifact(decision, catalog):
                         command = (f"work=$({operation})\n"
@@ -298,6 +338,10 @@ class World(AsyncCase):
                            fixture_calls=calls()-call_count, provider=observed.get("provider"))
                 if restore:
                     row["restore"] = restore
+                if measurement:
+                    row["measurement"] = measurement
+                if "trust_evidence" in observed:
+                    row["trust_evidence"] = observed["trust_evidence"]
                 if "result" in signed:
                     ref, read = signed["result"]
                     row["catalog_result"] = dict(ref=ref, value=read["payload"]["detail"].get("value"))
@@ -332,10 +376,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--case", action="append")
     parser.add_argument("--arm", action="append")
-    parser.add_argument("--followup", action="store_true", help="run the separate same-opportunity refusal contrast")
+    followups = parser.add_mutually_exclusive_group()
+    followups.add_argument("--followup", action="store_true", help="run the separate same-opportunity refusal contrast")
+    followups.add_argument("--trust", action="store_true", help="run the separate instrumented attribution contrast")
     parser.add_argument("--scheduled", action="store_true", help="exercise two rounds through the actual owner scheduler")
     args = parser.parse_args()
-    path = PROTOCOL.with_name("followup-refusal.json") if args.followup else PROTOCOL
+    name = "followup-refusal.json" if args.followup else "followup-trust.json" if args.trust else PROTOCOL.name
+    path = PROTOCOL.with_name(name)
     raw = path.read_bytes()
     if sha256(raw).hexdigest() != FROZEN[path.name]:
         raise ValueError("experiment definition changed")
@@ -343,13 +390,13 @@ def main():
     if (set(args.case or ()) - {case["id"] for case in protocol["cases"]} or
             set(args.arm or ()) - protocol["arms"].keys()):
         parser.error("case or arm outside the selected frozen definition")
-    if args.scheduled and (args.followup or args.case != ["s16-life-mosaic"] or args.arm != ["full"]):
+    if args.scheduled and (path != PROTOCOL or args.case != ["s16-life-mosaic"] or args.arm != ["full"]):
         parser.error("scheduled follow-up uses the frozen full-arm mosaic case")
     for arm in args.arm or protocol["arms"]:
         for case in protocol["cases"]:
             if args.case is None or case["id"] in args.case:
                 # The execution harness never sees the invariant or the answers.
-                input_case = dict(id=case["id"], rounds=[{k: v for k, v in turn.items() if k != "expected"}
+                input_case = dict(id=case["id"], rounds=[{k: v for k, v in turn.items() if not k.startswith("expected")}
                                                          for turn in case["rounds"]])
                 print(canonical(evaluate(input_case, arm, scheduled=args.scheduled)), flush=True)
 

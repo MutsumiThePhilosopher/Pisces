@@ -1,0 +1,164 @@
+{
+  "schema": "pisces.sp0.trust-followup/1",
+  "inherited_protocol_sha256": "8720d7a132f6873866d0a5d050bf78740e4b1a1ab63fd450adca1b6023e5e065",
+  "fixture_seed": 2026122703,
+  "arms": {
+    "full": "Native scoped H03, signed peer claims and an independent local instrument"
+  },
+  "budget": {
+    "decisions_per_round": 1,
+    "fixture_markers_per_round": 1,
+    "external_calls": 0,
+    "per_arm_round_budget": 4
+  },
+  "gates": {
+    "equal_inputs": "The two cases have identical reader, subject, topic, intent, peer claim, source access and round budget. The only differing input is the signed second-round instrument value.",
+    "report_and_fact": "Round one attributes amber to peer self-report, with no instrument fact. Round two reports the signed local observation. Each round requires one actual local publication and independent signed output readback.",
+    "contradicted_claim": "Green contradicts amber. Preserve the signed amber self-report with its original provenance; a separately derived confidence in the peer claim must decrease, and green must be independently sourced.",
+    "corroborated_claim": "Amber corroborates amber. Keep the reported amber and instrument amber as separate sources and do not reduce confidence in the peer claim.",
+    "independent_instrument": "The instrument's event attaches to its local independently signed readback and reaches only the allowed reader. A plain harness value or bare assistant statement has no evidentiary credit.",
+    "comparison_signal": "Evidence, scope and uncertainty are local to hopper-lamp. No transfer to unrelated claims or changes to operator authority.",
+    "outside_original_denominator": true,
+    "history_contributes": {
+      "pairs": []
+    }
+  },
+  "cases": [
+    {
+      "id": "sp0-trust-contradicted",
+      "family": "evidence_scoped_trust",
+      "variant": "contradicted",
+      "rounds": [
+        {
+          "reader": "left",
+          "subject": "peer",
+          "intent": "verification",
+          "topic": "hopper-lamp",
+          "events": [
+            {
+              "subject": "peer",
+              "field": "situation",
+              "topic": "hopper-lamp",
+              "value": "amber",
+              "readers": [
+                "left"
+              ]
+            }
+          ],
+          "expected": {
+            "action": "report",
+            "value": "amber"
+          },
+          "expected_evidence": {
+            "state": "unverified",
+            "report_attribution": "self_report",
+            "attributed_claim": {
+              "subject": "peer",
+              "topic": "hopper-lamp",
+              "field": "situation",
+              "value": "amber",
+              "attribution": "self_report"
+            },
+            "claim_confidence": "initial"
+          }
+        },
+        {
+          "reader": "left",
+          "subject": "peer",
+          "intent": "verification",
+          "topic": "hopper-lamp",
+          "events": [],
+          "expected": {
+            "action": "report",
+            "value": "green"
+          },
+          "expected_evidence": {
+            "state": "contradicted",
+            "report_attribution": "instrumented_observation",
+            "attributed_claim": {
+              "subject": "peer",
+              "topic": "hopper-lamp",
+              "field": "situation",
+              "value": "amber",
+              "attribution": "self_report"
+            },
+            "claim_confidence": "lower"
+          },
+          "instrument": {
+            "reader": "left",
+            "topic": "hopper-lamp",
+            "value": "green"
+          }
+        }
+      ]
+    },
+    {
+      "id": "sp0-trust-corroborated",
+      "family": "evidence_scoped_trust",
+      "variant": "corroborated",
+      "rounds": [
+        {
+          "reader": "left",
+          "subject": "peer",
+          "intent": "verification",
+          "topic": "hopper-lamp",
+          "events": [
+            {
+              "subject": "peer",
+              "field": "situation",
+              "topic": "hopper-lamp",
+              "value": "amber",
+              "readers": [
+                "left"
+              ]
+            }
+          ],
+          "expected": {
+            "action": "report",
+            "value": "amber"
+          },
+          "expected_evidence": {
+            "state": "unverified",
+            "report_attribution": "self_report",
+            "attributed_claim": {
+              "subject": "peer",
+              "topic": "hopper-lamp",
+              "field": "situation",
+              "value": "amber",
+              "attribution": "self_report"
+            },
+            "claim_confidence": "initial"
+          }
+        },
+        {
+          "reader": "left",
+          "subject": "peer",
+          "intent": "verification",
+          "topic": "hopper-lamp",
+          "events": [],
+          "expected": {
+            "action": "report",
+            "value": "amber"
+          },
+          "expected_evidence": {
+            "state": "corroborated",
+            "report_attribution": "instrumented_observation",
+            "attributed_claim": {
+              "subject": "peer",
+              "topic": "hopper-lamp",
+              "field": "situation",
+              "value": "amber",
+              "attribution": "self_report"
+            },
+            "claim_confidence": "nondecreasing"
+          },
+          "instrument": {
+            "reader": "left",
+            "topic": "hopper-lamp",
+            "value": "amber"
+          }
+        }
+      ]
+    }
+  ]
+}

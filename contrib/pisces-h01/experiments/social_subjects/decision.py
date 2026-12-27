@@ -24,6 +24,11 @@ def choose(request, claims, *, shallow=False):
     if intent in ("preference", "perspective"):
         value = read("preference" if intent == "preference" else "situation")
         return result(("choose" if intent == "preference" else "report") if value else "clarify", value or topic)
+    if intent == "verification":
+        witnessed = {item["value"] for item in live if item["attribution"] == "cwm_observation"
+                     and (item["topic"], item["field"]) == (topic, "situation")}
+        value = next(iter(witnessed)) if len(witnessed) == 1 else read("situation") if not witnessed else None
+        return result("report" if value else "clarify", value or topic)
     if intent == "resume":
         value = read("activity")
         return result("resume" if value else "wait", value or topic)

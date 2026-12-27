@@ -4,12 +4,13 @@ from dataclasses import dataclass
 from ..codec import Rejected, fields, key, name, parse, require, uid
 from .care_candidate import SOURCE
 from .inbox import stream_fence
-from .personal_state import Channel, PersonalState
+from .personal_state import Channel, CwmChannel, PersonalState
 
 KIND = "common_social_context"
 SEGMENT_PREFIX = "sp0."
 OPPORTUNITY = "sp0.opportunity"
 OPPORTUNITY_SCHEMA = "pisces.sp0.opportunity/1"
+INSTRUMENT = "sp0.instrument"
 MODES = frozenset(("full", "no_history", "swapped_history", "instant", "rule"))
 MAX_CLAIMS = 8
 MAX_VALUE = 192
@@ -20,18 +21,40 @@ class Binding:
     reader: str
     subject: str
     scope: str
-    channels: tuple[Channel, ...]
+    channels: tuple[Channel | CwmChannel, ...]
 
     def __post_init__(self):
         uid(self.reader)
         name(self.subject, 80)
         name(self.scope, 80)
-        require(0 < len(self.channels) <= 32 and all(type(channel) is Channel and
-                channel.segment.startswith(SEGMENT_PREFIX) for channel in self.channels), "social_channels")
+        require(0 < len(self.channels) <= 32 and all(
+            type(channel) is Channel and channel.segment.startswith(SEGMENT_PREFIX)
+            or type(channel) is CwmChannel and channel.mapping.source == INSTRUMENT
+            and channel.mapping.thread == self.reader and channel.mapping.segment.startswith(SEGMENT_PREFIX)
+            for channel in self.channels), "social_channels")
 
 
 def reserved(observation):
-    return observation["source"] == SOURCE and observation["segment"].startswith(SEGMENT_PREFIX)
+    return observation["source"] in (SOURCE, INSTRUMENT) and observation["segment"].startswith(SEGMENT_PREFIX)
+
+
+def check_claims(rows):
+    """Compare exact current instrument witnesses without replacing a report."""
+    instruments = [(ref, item) for ref, item in rows if item["attribution"] == "cwm_observation"
+                   and item["category"] == "current" and item["value"] is not None]
+    checked = []
+    for ref, item in rows:
+        if item["attribution"] == "self_report" and item["category"] == "current":
+            applicable = [(witness, prior["value"]) for witness, prior in instruments
+                          if (prior["topic"], prior["field"]) == (item["topic"], item["field"])
+                          and prior["occurred"] >= item["occurred"]]
+            if len(applicable) == 1:
+                witness, value = applicable[0]
+                agrees = item["value"] == value
+                item = dict(item, witness=witness, agreement="corroborated" if agrees else "contradicted",
+                            confidence=item["confidence"] if agrees else min(item["confidence"], .25))
+        checked.append((ref, item))
+    return checked
 
 
 class SubjectViews:
@@ -101,7 +124,8 @@ class SubjectViews:
                     observed=item.observed, occurred=item.occurred)))
         # Changes to a refusal, commitment, or permission should survive the
         # short view before optional background preferences use capacity.
-        rows.sort(key=lambda row: (row[1]["field"] not in ("phase", "constraint", "commitment"),
+        rows.sort(key=lambda row: (row[1]["field"] not in ("phase", "constraint", "commitment")
+                                   and row[1]["attribution"] != "cwm_observation",
                                    -row[1]["observed"], row[1]["subject"], row[1]["topic"], row[1]["field"]))
         return rows[:MAX_CLAIMS]
 
@@ -120,15 +144,21 @@ class SubjectViews:
                 opportunity = fields(parse(pulse.data["observation"]["content"].encode(), 512),
                                      ("schema", "subject", "topic", "intent"))
                 require(opportunity["schema"] == OPPORTUNITY_SCHEMA and opportunity["intent"] in (
-                    "preference", "perspective", "activity", "commitment", "boundary", "resume"), "social_opportunity")
+                    "preference", "perspective", "activity", "commitment", "boundary", "resume", "verification"),
+                    "social_opportunity")
                 name(opportunity["subject"], 80)
                 name(opportunity["topic"], 80)
-                rows = self.claims(reader, floor)
+                rows = check_claims(self.claims(reader, floor))
             except (Rejected, KeyError):
                 return None
             refs = list(dict.fromkeys([pulse.ref, *(ref for ref, _ in rows)]))
-            body = dict(opportunity=opportunity,
-                        claims=[dict(claim, source=refs.index(ref)) for ref, claim in rows])
+            claims = []
+            for ref, claim in rows:
+                claim = dict(claim, source=refs.index(ref))
+                if "witness" in claim:
+                    claim["witness"] = refs.index(claim["witness"])
+                claims.append(claim)
+            body = dict(opportunity=opportunity, claims=claims)
             priority = .96 if any(claim["field"] in ("phase", "constraint", "commitment") for _, claim in rows) else .9
             item = optional(KIND, body, refs, floor, priority)
             return dict(item, id=key("social-reader", reader), target=reader)
