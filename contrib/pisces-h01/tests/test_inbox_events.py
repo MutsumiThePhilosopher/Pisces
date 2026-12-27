@@ -202,6 +202,9 @@ class InboxEvents(AsyncCase):
                 self.assertEqual((await host.step(t)).finish, "local_final")
                 offer = seen[0]["communication"]
                 self.assertEqual((offer["owner"], offer["operation"]), ("monolith", "share"))
+                self.assertIn("Stay silent if there is no concrete benefit", offer["options"])
+                self.assertIn("a missing fact blocks useful help", offer["options"])
+                self.assertIn("Verify the effect", offer["options"])
                 self.assertEqual(self.count(), 1)
                 self.assertEqual(outbound(self.native), [text])
                 part, = j.items("part").values()

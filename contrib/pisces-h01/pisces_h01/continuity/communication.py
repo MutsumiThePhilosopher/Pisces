@@ -59,6 +59,12 @@ def offer(g, j, inv, remaining, version, *, tools=False):
             from sandbox.slack_gate import REPEAT
             text = ("Sharing is optional. This offer does not mean a message is awaiting reply. "
                     "Initiative subject to a "+str(REPEAT)+" second interval between groups. ")
+            if g.event_dm:
+                text += ("Use current evidence to decide whether contacting the person would help. "
+                         "Ask one focused question if a missing fact blocks useful help. "
+                         "Verify the effect before reporting completed work. "
+                         "Stay silent if there is no concrete benefit, the matter is resolved, "
+                         "or the person declined help. ")
         else:
             return None
         text += ("One sandbox_job.code without fences or other calls, or a standalone fenced Bash block. "
