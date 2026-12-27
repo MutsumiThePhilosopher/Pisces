@@ -53,7 +53,7 @@ class Scheduling:
         integer(self.batch, 1, 128)
         integer(self.batch_ms, 1, 100)
         integer(self.queue, self.admitted+1, 256)
-        integer(self.idle_ms, 300_000, 1_800_000)
+        integer(self.idle_ms, 60_000, 1_800_000)
         integer(self.context_bytes, 1024, meter.INPUT_FRAME)
         integer(self.workspace_tokens, 16, min(meter.TARGET, self.context_bytes))
         integer(self.broadcast_ms, 1, 3_600_000)

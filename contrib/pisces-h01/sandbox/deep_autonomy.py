@@ -54,10 +54,11 @@ PILOT_OPENING = (
 )
 
 
-def policy(ident, until, seconds, cap, *, live, help_pilot=False, paired_b9=False, effort="max"):
+def policy(ident, until, seconds, cap, *, live, help_pilot=False, paired_b9=False, effort="max", api_interval=0):
     require(type(help_pilot) is bool, "pilot_mode")
     require(type(paired_b9) is bool and not (paired_b9 and help_pilot), "b9_mode")
     require(effort == "max" or (paired_b9 and effort == "high"), "b9_effort_scope")
+    require(api_interval == 0 or api_interval == 60 and not (help_pilot or paired_b9), "autonomy_cadence")
     allowed = (None, WINDOW) if live else (None, WINDOW, SMOKE)
     if help_pilot:
         allowed = (PILOT_SECONDS,)
@@ -77,6 +78,7 @@ def policy(ident, until, seconds, cap, *, live, help_pilot=False, paired_b9=Fals
                  mode="active", effort=effort, receive=wire.OUTPUT, inactivity_ms=180_000, rounds=36,
                  paired_dm=paired_b9, event_dm=paired_b9, initiative_limit=int(paired_b9),
                  scheduling=Scheduling(exploration=not (help_pilot or paired_b9),
+                                       idle_ms=api_interval * 1000 or 300_000,
                                        listen_when_idle=True, projection_ms=60_000))
 
 
@@ -223,8 +225,10 @@ async def controller(native, control, *, live, paired_b9=False):
     grant = Grant.load(launch["grant"])
     seconds = launch["seconds"]
     help_pilot = launch["help_pilot"]
+    api_interval = 60 if grant.scheduling.idle_ms == 60_000 else 0
     require(grant == policy(grant.id, grant.until_ms, seconds, launch["cap"], live=live,
-                            help_pilot=help_pilot, paired_b9=paired_b9, effort=grant.effort),
+                            help_pilot=help_pilot, paired_b9=paired_b9, effort=grant.effort,
+                            api_interval=api_interval),
             "autonomy_grant_shape")
     b9_case = None
     review_effects = launch.get("review_effects", False)
@@ -245,14 +249,15 @@ async def controller(native, control, *, live, paired_b9=False):
 class Authority(deep_trial.Authority):
     """Meter each HTTPS request through the unchanged fixed DeepSeek worker."""
 
-    def __init__(self, folder, ident, seconds, cap, *, live, help_pilot=False, b9=None):
+    def __init__(self, folder, ident, seconds, cap, *, live, help_pilot=False, b9=None, api_interval=0):
         self.span = MAX_LEASE if seconds is None else seconds + LAUNCH_MARGIN + GRANT_MARGIN
         duration = self.span if seconds is not None else self.span - GRANT_MARGIN
         effort = b9.get("effort", "max") if b9 is not None else "max"
         grant = policy(ident, millis() + duration * 1000, seconds, cap, live=live,
-                       help_pilot=help_pilot, paired_b9=b9 is not None, effort=effort)
+                       help_pilot=help_pilot, paired_b9=b9 is not None, effort=effort,
+                       api_interval=api_interval)
         super().__init__(folder, grant, deep_trial.config("tools", live), live,
-                         time.monotonic() + LAUNCH_MARGIN, seed=None)
+                         time.monotonic() + LAUNCH_MARGIN, seed=None, minimum_interval=api_interval)
         self.seconds, self.cap = seconds, cap
         self.help_pilot = help_pilot
         self.b9 = b9
@@ -459,9 +464,12 @@ def store_b9_review(folder, grant, result, *, enabled):
                 effects=len(packet["effects"]), omitted=packet["omitted"])
 
 
-async def session(folder, ident, seconds, cap, *, live, help_pilot=False, b9=None):
+async def session(folder, ident, seconds, cap, *, live, help_pilot=False, b9=None, api_interval=0):
     options = {"help_pilot": True} if help_pilot else {}
-    entry = Authority(folder, ident, seconds, cap, live=live, **options, **({"b9": b9} if b9 else {}))
+    entry = Authority(folder, ident, seconds, cap, live=live, help_pilot=help_pilot, b9=b9,
+                      api_interval=api_interval)
+    if api_interval:
+        options["minimum_api_interval_seconds"] = api_interval
     if b9:
         options["opening_sha256"] = b9["sha256"]
         options["b9_mode"] = "paired-flash-only"
@@ -542,6 +550,7 @@ def enter(args):
     parser.add_argument("--synthetic-help-pilot", action="store_true")
     parser.add_argument("--paired-b9-flash-only", metavar="OPENING_SHA256")
     parser.add_argument("--b9-effort", choices=("max", "high"))
+    parser.add_argument("--api-interval-seconds", type=int, choices=(60,), default=0)
     parser.add_argument("--record-synthetic-b9-effects", action="store_true")
     opts = parser.parse_args(args)
     if opts.synthetic_help_pilot and (opts.minutes or opts.offline_window):
@@ -552,6 +561,8 @@ def enter(args):
         parser.error("effect review requires the standalone paired B9 window")
     if opts.b9_effort and not opts.paired_b9_flash_only:
         parser.error("B9 effort requires the standalone paired B9 window")
+    if opts.api_interval_seconds and (opts.paired_b9_flash_only or opts.synthetic_help_pilot):
+        parser.error("API cadence requires the ordinary autonomy window")
     seconds = PILOT_SECONDS if opts.synthetic_help_pilot else WINDOW if opts.minutes else None
     b9 = None
     if opts.paired_b9_flash_only:
@@ -571,7 +582,8 @@ def enter(args):
             if opts.synthetic_help_pilot:
                 return asyncio.run(session(Path(folder), uuid4(), seconds, PILOT_CAP, live=False, help_pilot=True))
             return asyncio.run(session(Path(folder), uuid4(), seconds if opts.offline_window else SMOKE,
-                                       PEAK_CAP if opts.offline_window else deep_trial.CAP, live=False))
+                                       PEAK_CAP if opts.offline_window else deep_trial.CAP, live=False,
+                                       api_interval=opts.api_interval_seconds))
     ident, cap = opts.authorize_flash_synthetic_only
     require(not os.geteuid(), "autonomy_operator_required")
     uid(ident)
@@ -579,4 +591,5 @@ def enter(args):
     runpy.run_path(str(BASE / "deploy/sealed-lab"))["verify"]()
     require(runpy.run_path(str(BASE / "admin/deepseek-key"))["status"](), "credential_absent")
     folder = deep_trial.fresh_folder(ident)
-    return asyncio.run(session(folder, ident, seconds, int(cap), live=True, help_pilot=opts.synthetic_help_pilot, b9=b9))
+    return asyncio.run(session(folder, ident, seconds, int(cap), live=True, help_pilot=opts.synthetic_help_pilot,
+                               b9=b9, api_interval=opts.api_interval_seconds))

@@ -138,13 +138,15 @@ def demo(meta,body,number,seed):
 
 class Authority:
     """One authority outside the controller approves every wire request before the HTTPS write."""
-    def __init__(self,folder,g,b,live,deadline,seed):
+    def __init__(self,folder,g,b,live,deadline,seed,*,minimum_interval=0):
         self.folder,self.grant,self.profile=folder,g,b
         self.live,self.deadline,self.seed=live,deadline,seed
         self.rows=[]
         self.unknown=False
         self.credit=0
         self.seen=set()
+        self.minimum_interval=minimum_interval
+        self.next_dispatch=0
 
     def left(self):
         return min(self.deadline-time.monotonic(),(self.grant.until_ms-millis())/1000)
@@ -181,6 +183,9 @@ class Authority:
         return demo(meta, body, number, self.seed)
 
     async def relay(self,ctrl,meta,body):
+        delay=self.next_dispatch-time.monotonic()
+        if self.minimum_interval:
+            require(delay+1<self.left(),"dispatch_cadence_deadline")
         row=self.validate(meta,body)
         unit=meta["unit"].encode()
         worker=None
@@ -188,6 +193,9 @@ class Authority:
         status=None
         sent=False
         try:
+            if delay>0:
+                await asyncio.sleep(delay)
+                require(self.left()>1,"dispatch_cadence_deadline")
             if self.live:
                 worker=await asyncio.create_subprocess_exec(*wire.unit_command(min(SPAN, int(self.left()))),
                     stdin=asyncio.subprocess.PIPE,stdout=asyncio.subprocess.PIPE,
@@ -203,6 +211,7 @@ class Authority:
             sent=True
             if worker:
                 await wire.transmit(worker.stdin,b"S",unit)
+                self.next_dispatch=time.monotonic()+self.minimum_interval
                 while True:
                     tag,raw=await wire.receive(worker.stdout)
                     if tag==b"E":
@@ -213,6 +222,7 @@ class Authority:
                     await wire.transmit(ctrl.stdin,b"D",raw)
                 require(await worker.wait()==0,"worker_exit")
             else:
+                self.next_dispatch=time.monotonic()+self.minimum_interval
                 raw=self.simulate(meta,body,row["number"])
                 decoder.feed(raw)
                 await wire.transmit(ctrl.stdin,b"D",raw)

@@ -312,6 +312,19 @@ class Window(Case):
 
 
 class WireContract(TestCase):
+    def test_ordinary_one_minute_api_cadence_preserves_budget(self):
+        ident, until = uuid4(), millis() + 180_000
+        normal = policy(ident, until, None, 491_520, live=False)
+        paced = policy(ident, until, None, 491_520, live=False, api_interval=60)
+        self.assertEqual(paced, replace(normal, scheduling=replace(normal.scheduling, idle_ms=60_000)))
+        self.assertEqual(paced.backends, normal.backends)
+        with TemporaryDirectory() as folder:
+            authority = Authority(Path(folder), ident, None, 491_520, live=False, api_interval=60)
+            self.assertEqual(authority.minimum_interval, 60)
+            self.assertEqual(authority.grant.scheduling.idle_ms, 60_000)
+        with self.assertRaisesRegex(Rejected, "autonomy_cadence"):
+            policy(ident, until, b9_flash.CASE_SECONDS, 491_520, live=False, paired_b9=True, api_interval=60)
+
     def test_external_pipe_accepts_only_the_bound_synthetic_b9_event_grant(self):
         now = millis()
         b9 = policy(uuid4(), now + 180_000, b9_flash.CASE_SECONDS, 491_520,
