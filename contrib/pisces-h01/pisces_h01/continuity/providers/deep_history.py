@@ -19,7 +19,16 @@ preceding list (zero-based). prior_exchange also includes the paired input from
 the preceding deltas. Other omitted fields no longer apply."""
 TOOLS="""API calls use the declared function names with JSON arguments. For sandbox_job.code
 send raw Bash instead of fenced text. A successful run-ending block skips later calls
-in that batch. Tool messages are ordered receipts for the corresponding call IDs."""
+in that batch. Tool messages are ordered receipts for the corresponding call IDs.
+Start with the latest relevant evidence and the tools listed in the current frame.
+Use read-only checks to resolve a concrete uncertainty. If one necessary fact is still
+missing, ask one specific question through the authorized channel. If you can help,
+use the simplest authorized action and check its receipt or read back the result.
+After a tool failure, use the reported cause before choosing another command. Check
+the current effect before retrying an operation that could already have taken effect.
+Keep temporary calculations in /tmp. Create or update a lasting file only when it is
+a useful deliverable or serves an active commitment. When there is nothing useful to
+do, finish the turn without a message or a file that merely records that decision."""
 
 
 def prompt_for(system,enabled):
