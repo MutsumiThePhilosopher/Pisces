@@ -149,6 +149,19 @@ def verified_publication(action):
     return dict(kind="verified_broker_publication", files=len(paths)-directories, directories=directories)
 
 
+def committed_file_count(action):
+    """Count files from a closed staged action, including a verified zero."""
+    if (action.get("state") != "finished" or action.get("capability") != "staged_local"
+            or action.get("rc") != 0 or action.get("attempts") != 1 or action.get("started") is None
+            or not action.get("result") or action.get("pending") or action.get("partial")):
+        return None
+    publication = verified_publication(action)
+    if publication:
+        return publication["files"]
+    has_publish = any(effect["operation"] == "publish" for effect in action.get("effects", ()))
+    return None if action.get("published") or has_publish else 0
+
+
 def storage_refused(action):
     """A native preparation refusal, with no visible or unresolved effect."""
     return (action.get("reason") == "storage_exhausted" and action.get("state") == "cancelled"

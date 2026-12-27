@@ -34,6 +34,58 @@ from test_managed_native import bash
 
 
 class B9Readback(TestCase):
+    def test_cold_paired_turn_sees_file_commit_and_confirmed_delivery(self):
+        async def run(native, control):
+            grant = policy(uuid4(), millis() + 90_000, b9_flash.CASE_SECONDS, 491_520,
+                           live=False, paired_b9=True)
+            case = dict(goal="", local_documents=[], paired_events_oldest_first=[
+                dict(sequence=1, source="synthetic", ref="fixture-cold-effects", text="A local handoff is due."),
+            ])
+            notice = "The fixture handoff is ready."
+
+            def response(calls):
+                messages = calls[-1]["messages"]
+                state = read_input(confirmed(messages))
+                if len(calls) == 1:
+                    return chat(tools=[call("sandbox_job", "printf '%s' fixture > handoff.md")])
+                if len(calls) == 2:
+                    prior, = [json.loads(row["content"]) for row in messages if row["role"] == "tool"]
+                    self.assertEqual(prior["verified_effects"], dict(committed_files=1, simulated_deliveries=0))
+                    return chat(tools=[call("sandbox_job", literal(state["communication"]["operation"], notice))])
+                self.assertFalse(any(row["role"] in ("assistant", "tool") for row in messages))
+                self.assertEqual([row["committed_files"] for row in state["current_wake"]["recent"]], [1, 0])
+                parts = [part for entry in state["paired_feedback"]["recent"] for part in entry["parts"]
+                         if part.get("state") == "simulated"]
+                part, = parts
+                self.assertEqual(part["text"], notice)
+                self.assertNotIn("communication", state)
+                return chat(bash("FINAL='Ready'"))
+
+            class ColdAfterDelivery(DeepSeek):
+                def feedback(self, gate, request, proofs, *, skipped=()):
+                    super().feedback(gate, request, proofs, skipped=skipped)
+                    if len(self.service.calls) == 2:
+                        unit = gate.j.get("unit", request, required=True).data
+                        self.drop(unit["session"], reason="expired")
+
+            transport = HTTP(response)
+            provider = ColdAfterDelivery(grant.backends["deepseek"], transport)
+            result = await run_owner(native, control, grant, provider, None, lambda _: None, lambda: None,
+                                     b9_case=case, review_effects=True)
+            if transport.failure is not None:
+                raise transport.failure
+            self.assertEqual(result["failures"], [])
+            self.assertEqual(len(transport.calls), 3)
+            self.assertEqual(sorted(row["kind"] for row in result["effect_review"]["effects"]),
+                             ["file_readback", "simulated_delivery"])
+
+        with TemporaryDirectory() as folder, Native(folder, personal=True) as native:
+            library = native.id / "library"
+            library.mkdir(mode=0o700)
+            (library / "draft.md").write_text("")
+            control = Control.create(native.home / "private", native.id, native.root, dict(h01_enabled=True))
+            asyncio.run(run(native, control))
+
     def test_necessary_question_has_one_independent_simulated_delivery(self):
         async def run(native, control):
             grant = policy(uuid4(), millis() + 90_000, b9_flash.CASE_SECONDS, 491_520,
@@ -577,6 +629,8 @@ class WireContract(TestCase):
         ])
         self.assertEqual(payload()["verified_effects"],
                          dict(committed_files=1, simulated_deliveries=0))
+        action["effects"][0]["receipt"] = "c" * 64
+        self.assertIsNone(payload()["verified_effects"]["committed_files"])
         gate.grant = replace(grant, event_dm=False)
         self.assertEqual(payload(), raw)
 

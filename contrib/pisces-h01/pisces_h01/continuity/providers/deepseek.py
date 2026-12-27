@@ -390,12 +390,11 @@ class DeepSeek:
 
 def paired_effect_feedback(action, raw):
     """Summarize only the broker effects joined to this verified tool result."""
-    from ..stage import verified_publication
+    from ..stage import committed_file_count
 
     if action["capability"] != "staged_local" or action["state"] != "finished" or raw["rc"] != 0:
         return {}
-    publication = verified_publication(action)
-    files = publication["files"] if publication else (None if action.get("published") else 0)
+    files = committed_file_count(action)
     posts = [effect for effect in action.get("effects", ()) if effect["operation"] == "slack"]
     simulated = 0 if not posts else None
     if len(posts) == 1:
