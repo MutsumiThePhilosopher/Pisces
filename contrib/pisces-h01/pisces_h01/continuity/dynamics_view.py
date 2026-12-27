@@ -307,6 +307,8 @@ def live(g,part,thread,allowed,*,before_dispatch=False,reservation=None):
             return False
         if part.get("local_shell_omitted") is True and not _mask_shell(snapshot):
             return False
+        if part.get("desktop_omitted") is True and not snapshot.get("instruments", {}).pop("desktop", None):
+            return False
         if not _mask_soma(data, model, part.get("soma_omitted", [])):
             return False
         if part.get("budget_risk_omitted") is True:
@@ -352,10 +354,10 @@ def live(g,part,thread,allowed,*,before_dispatch=False,reservation=None):
             raise SelfSnapshotChanged("storage_refusal_changed")
         if (proof := snapshot.get("publication_storage")) and not storage_publication_current(g, thread, proof["receipt"]):
             raise SelfSnapshotChanged("storage_publication_superseded")
-        desktop, scope = desktop_capability(g)
-        claimed = data["self_snapshot"]["instruments"]["desktop"]
-        if claimed != _desktop_for_thread(desktop, scope, thread):
-            raise DesktopSnapshotChanged("desktop_snapshot_changed")
+        if claimed := snapshot["instruments"].get("desktop"):
+            desktop, scope = desktop_capability(g)
+            if claimed != _desktop_for_thread(desktop, scope, thread):
+                raise DesktopSnapshotChanged("desktop_snapshot_changed")
     return True
 
 def present(g,thread,allowed,*,include_self=False):
@@ -366,18 +368,20 @@ def present(g,thread,allowed,*,include_self=False):
         return None
     row=g.j.get("cursor",g.dynamics.id)
     if not row:return None
-    model = row.data.get("self_model")
-    include_self = include_self and g.cfg.self_model and bool(model)
-    if include_self:
-        from .self_model import desktop_capability
-        desktop, scope = desktop_capability(g)
-        # Fresh packets can still use the signed numeric H02 view while a
-        # changed device binding awaits its next signed self-model sample.
-        include_self = desktop == model["actions"]["desktop"] and scope == model.get("desktop_scope")
+    include_self = include_self and g.cfg.self_model and bool(row.data.get("self_model"))
     x=_payload(g.j,row.ref,thread,allowed,include_self=include_self)
     if not x:return None
     data,n,model,disk_ref=x
     snapshot = data.get("self_snapshot", {})
+    omit_desktop = False
+    if include_self:
+        from .self_model import desktop_capability
+
+        desktop, desktop_scope = desktop_capability(g)
+        omit_desktop = (desktop != model["actions"]["desktop"] or desktop_scope != model.get("desktop_scope"))
+        if omit_desktop:
+            # Await a signed device sample while retaining unrelated H02 evidence.
+            del snapshot["instruments"]["desktop"]
     omitted_health = _stale_provider_health(g, snapshot, model)
     _mask_provider_health(snapshot, omitted_health)
     omitted_permits = _stale_permits(g, snapshot, None)
@@ -416,6 +420,8 @@ def present(g,thread,allowed,*,include_self=False):
         part["permit_view_omitted"] = omitted_permits
     if omit_shell:
         part["local_shell_omitted"] = True
+    if omit_desktop:
+        part["desktop_omitted"] = True
     if scope:
         part["soma_bound"] = True
     if omitted_soma:
