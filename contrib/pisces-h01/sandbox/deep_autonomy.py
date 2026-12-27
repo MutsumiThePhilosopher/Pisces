@@ -54,11 +54,14 @@ PILOT_OPENING = (
 )
 
 
-def policy(ident, until, seconds, cap, *, live, help_pilot=False, paired_b9=False, effort="max", api_interval=0):
+def policy(ident, until, seconds, cap, *, live, help_pilot=False, paired_b9=False, effort="max",
+           request_metered=False, api_interval=0):
     require(type(help_pilot) is bool, "pilot_mode")
     require(type(paired_b9) is bool and not (paired_b9 and help_pilot), "b9_mode")
     require(effort == "max" or (paired_b9 and effort == "high"), "b9_effort_scope")
     require(api_interval == 0 or api_interval == 60 and not (help_pilot or paired_b9), "autonomy_cadence")
+    require(type(request_metered) is bool and
+            (not request_metered or paired_b9 and cap <= PILOT_CAP), "b9_metered_batch_scope")
     allowed = (None, WINDOW) if live else (None, WINDOW, SMOKE)
     if help_pilot:
         allowed = (PILOT_SECONDS,)
@@ -71,7 +74,9 @@ def policy(ident, until, seconds, cap, *, live, help_pilot=False, paired_b9=Fals
     require(quote.price(quote.max_input, quote.max_output) <= cap, "autonomy_budget")
     calls = PILOT_CALLS if help_pilot else NATIVE_CAPACITY
     if paired_b9:
-        calls = min(calls, cap // quote.price(quote.max_input, quote.max_output))
+        # The owner's ledger and the outer relay both check the hold before
+        # each request. In a metered batch, permits remain a count limit.
+        calls = PILOT_CALLS if request_metered else min(calls, cap // quote.price(quote.max_input, quote.max_output))
     profile = replace(quote, limit=calls, cost_cap=cap)
     duration = MAX_LEASE - GRANT_MARGIN if seconds is None else seconds + GRANT_MARGIN
     return Grant(ident, until, duration * 1000, calls, "deepseek", (profile,),
@@ -221,14 +226,14 @@ async def controller(native, control, *, live, paired_b9=False):
     require(tag == b"G", "autonomy_grant_frame")
     expected = ("grant", "seconds", "cap", "help_pilot")
     launch = fields(parse(raw), expected + ("opening_sha256",) if paired_b9 else expected,
-                    ("review_effects",) if paired_b9 else ())
+                    ("review_effects", "request_metered") if paired_b9 else ())
     grant = Grant.load(launch["grant"])
     seconds = launch["seconds"]
     help_pilot = launch["help_pilot"]
     api_interval = 60 if grant.scheduling.idle_ms == 60_000 else 0
     require(grant == policy(grant.id, grant.until_ms, seconds, launch["cap"], live=live,
                             help_pilot=help_pilot, paired_b9=paired_b9, effort=grant.effort,
-                            api_interval=api_interval),
+                            request_metered=launch.get("request_metered", False), api_interval=api_interval),
             "autonomy_grant_shape")
     b9_case = None
     review_effects = launch.get("review_effects", False)
@@ -255,6 +260,7 @@ class Authority(deep_trial.Authority):
         effort = b9.get("effort", "max") if b9 is not None else "max"
         grant = policy(ident, millis() + duration * 1000, seconds, cap, live=live,
                        help_pilot=help_pilot, paired_b9=b9 is not None, effort=effort,
+                       request_metered=b9 is not None and b9.get("request_metered", False),
                        api_interval=api_interval)
         super().__init__(folder, grant, deep_trial.config("tools", live), live,
                          time.monotonic() + LAUNCH_MARGIN, seed=None, minimum_interval=api_interval)
@@ -412,6 +418,8 @@ class Authority(deep_trial.Authority):
                     launch["opening_sha256"] = self.b9["sha256"]
                     if self.b9.get("review_effects"):
                         launch["review_effects"] = True
+                    if self.b9.get("request_metered"):
+                        launch["request_metered"] = True
                 await wire.transmit(proc.stdin, b"G", launch)
                 if self.b9 is not None:
                     await wire.transmit(proc.stdin, b"O", self.b9["raw"].encode())
@@ -475,6 +483,8 @@ async def session(folder, ident, seconds, cap, *, live, help_pilot=False, b9=Non
         options["b9_mode"] = "paired-flash-only"
         if entry.grant.effort != "max":
             options["b9_effort"] = entry.grant.effort
+        if b9.get("request_metered"):
+            options["request_metered"] = True
         if b9.get("review_effects"):
             options["review_effects"] = True
     deep_trial.store(folder / "contract.json", grant=ident, policy=entry.grant.fingerprint,
@@ -551,6 +561,7 @@ def enter(args):
     parser.add_argument("--paired-b9-flash-only", metavar="OPENING_SHA256")
     parser.add_argument("--b9-effort", choices=("max", "high"))
     parser.add_argument("--api-interval-seconds", type=int, choices=(60,), default=0)
+    parser.add_argument("--b9-metered-batch", action="store_true")
     parser.add_argument("--record-synthetic-b9-effects", action="store_true")
     opts = parser.parse_args(args)
     if opts.synthetic_help_pilot and (opts.minutes or opts.offline_window):
@@ -563,6 +574,8 @@ def enter(args):
         parser.error("B9 effort requires the standalone paired B9 window")
     if opts.api_interval_seconds and (opts.paired_b9_flash_only or opts.synthetic_help_pilot):
         parser.error("API cadence requires the ordinary autonomy window")
+    if opts.b9_metered_batch and not opts.paired_b9_flash_only:
+        parser.error("request metering requires the standalone paired B9 window")
     seconds = PILOT_SECONDS if opts.synthetic_help_pilot else WINDOW if opts.minutes else None
     b9 = None
     if opts.paired_b9_flash_only:
@@ -571,14 +584,16 @@ def enter(args):
         raw = sys.stdin.buffer.read(b9_flash.OPENING_LIMIT + 1)
         b9_flash.opening(raw, opts.paired_b9_flash_only)
         b9 = dict(raw=raw.decode(), sha256=opts.paired_b9_flash_only,
-                  review_effects=opts.record_synthetic_b9_effects, effort=opts.b9_effort or "max")
+                  review_effects=opts.record_synthetic_b9_effects, effort=opts.b9_effort or "max",
+                  request_metered=opts.b9_metered_batch)
         seconds = b9_flash.CASE_SECONDS
     os.umask(0o077)
     resource.setrlimit(resource.RLIMIT_CORE, (0, 0))
     if opts.offline or opts.offline_window:
         with tempfile.TemporaryDirectory() as folder:
             if b9:
-                return asyncio.run(session(Path(folder), uuid4(), seconds, deep_trial.CAP, live=False, b9=b9))
+                cap = PILOT_CAP if opts.b9_metered_batch else deep_trial.CAP
+                return asyncio.run(session(Path(folder), uuid4(), seconds, cap, live=False, b9=b9))
             if opts.synthetic_help_pilot:
                 return asyncio.run(session(Path(folder), uuid4(), seconds, PILOT_CAP, live=False, help_pilot=True))
             return asyncio.run(session(Path(folder), uuid4(), seconds if opts.offline_window else SMOKE,

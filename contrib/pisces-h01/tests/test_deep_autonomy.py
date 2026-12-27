@@ -32,6 +32,37 @@ from test_managed_native import bash
 
 
 class B9Readback(TestCase):
+    def test_metered_b9_dispatches_exactly_the_affordable_requests(self):
+        async def run(native, control, headroom, expected):
+            quote = deep_autonomy.deep_trial.config("tools", False)
+            hold = quote.price(quote.max_input, quote.max_output)
+            charge = quote.price(142, 83, 30)
+            grant = policy(uuid4(), millis() + 90_000, b9_flash.CASE_SECONDS, hold + charge + headroom,
+                           live=False, paired_b9=True, request_metered=True)
+            self.assertEqual(grant.calls, 3)
+            case = dict(goal="", local_documents=[], paired_events_oldest_first=[
+                dict(sequence=1, source="synthetic", ref="fixture", text="An isolated observation."),
+            ])
+
+            def reply(calls):
+                self.assertLessEqual(len(calls), expected)
+                return chat(tools=(call("sandbox_job", "printf '%s' observed" + str(len(calls))),))
+
+            transport = HTTP(reply)
+            provider = DeepSeek(grant.backends["deepseek"], transport)
+            result = await run_owner(native, control, grant, provider, None,
+                                     lambda _: None, lambda: None, b9_case=case, review_effects=True)
+            self.assertEqual(len(transport.calls), expected)
+            self.assertIn(result["phase"], ("pause", "money_limit"))
+            self.assertEqual(result["failures"], [])
+            self.assertTrue(result["b9_flash"]["signed_replay"])
+
+        for headroom, expected in ((-1, 1), (0, 2)):
+            with self.subTest(headroom=headroom), TemporaryDirectory() as folder, Native(folder, personal=True) as native:
+                (native.id / "library").mkdir(mode=0o700)
+                control = Control.create(native.home / "private", native.id, native.root, dict(h01_enabled=True))
+                asyncio.run(run(native, control, headroom, expected))
+
     def test_compound_shell_is_not_an_observed_simple_source_read(self):
         targets = {"b9-source-01.json": 1}
         for code in ("cat b9-source-01.json | sed -n 1p",
@@ -324,6 +355,24 @@ class WireContract(TestCase):
             self.assertEqual(authority.grant.scheduling.idle_ms, 60_000)
         with self.assertRaisesRegex(Rejected, "autonomy_cadence"):
             policy(ident, until, b9_flash.CASE_SECONDS, 491_520, live=False, paired_b9=True, api_interval=60)
+
+    def test_metered_b9_keeps_permits_and_rejects_unfunded_or_wider_scopes(self):
+        ident, until = uuid4(), millis() + 180_000
+        cap = 163_840
+        paired = policy(ident, until, b9_flash.CASE_SECONDS, cap, live=True, paired_b9=True,
+                        request_metered=True)
+        self.assertEqual(paired.calls, 3)
+        self.assertEqual(paired.backends["deepseek"].cost_cap, cap)
+        legacy = policy(ident, until, b9_flash.CASE_SECONDS, cap, live=True, paired_b9=True)
+        self.assertEqual(legacy.calls, 1)
+        with self.assertRaisesRegex(Rejected, "autonomy_budget"):
+            policy(ident, until, b9_flash.CASE_SECONDS, cap - 1, live=True, paired_b9=True,
+                   request_metered=True)
+        with self.assertRaisesRegex(Rejected, "b9_metered_batch_scope"):
+            policy(ident, until, None, cap, live=True, request_metered=True)
+        with self.assertRaisesRegex(Rejected, "b9_metered_batch_scope"):
+            policy(ident, until, b9_flash.CASE_SECONDS, 491_521, live=True, paired_b9=True,
+                   request_metered=True)
 
     def test_external_pipe_accepts_only_the_bound_synthetic_b9_event_grant(self):
         now = millis()
