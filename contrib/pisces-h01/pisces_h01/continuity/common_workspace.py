@@ -542,8 +542,8 @@ def publication(board,ident,row,thread=None, *, retired_sample=False):
         return None
     content=row.data["content"]
     if retired_sample:
-        from .self_model import output_notice, sampled_notice
-        if not (sampled_notice(content) or output_notice(content)):
+        from .self_model import output_notice, provider_notice, sampled_notice
+        if not (sampled_notice(content) or output_notice(content) or provider_notice(content)):
             return None
     if content["kind"]=="common_recall":
         if not isinstance(binding,dict) or thread not in binding:
@@ -778,15 +778,16 @@ def live(board,e,part, *, presented=None, report_snapshot_change=False):
                 return False
         seen,expected,retired=set(),set(),set()
         advice_changed = False
-        from .self_model import output_notice_current, sampled_notice_current
+        from .self_model import output_notice_current, provider_notice, sampled_notice_current
         for proof in part["native_cards"]:
             ident=proof["id"]
             row=j.get("workspace",ident)
             retired_sample = ident not in selected.data["selected"]
-            stale_sample = (row and (retired_sample or presented is False)
-                            and not (sampled_notice_current(g, row.data["content"])
-                                     and output_notice_current(g, row.data["content"])))
-            if retired_sample and not (presented is not None and stale_sample):
+            item = row.data["content"] if row else None
+            stale_advice = (item and (retired_sample or presented is False)
+                            and not (sampled_notice_current(g, item) and output_notice_current(g, item)
+                                     and (not provider_notice(item) or source_current(board, item))))
+            if retired_sample and not (presented is not None and stale_advice):
                 return False
             if ident in seen or not eligible(board, ident, row, e["thread"], e["role"], allowed,
                                              check_sample=presented is None, retired_sample=retired_sample):
@@ -795,7 +796,7 @@ def live(board,e,part, *, presented=None, report_snapshot_change=False):
             card, binding = carrier(ident, row, e["thread"], signed)
             if binding != proof:
                 return False
-            if presented is False and stale_sample:
+            if presented is False and stale_advice:
                 advice_changed = True
             seen.add(ident)
             expected.update(card["refs"])

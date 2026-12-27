@@ -388,6 +388,10 @@ def output_notice(item):
         "observed_high_output_cost", "output_estimate_conflict")
 
 
+def provider_notice(item):
+    return item["kind"] == KIND and item["data"].get("need") == "provider_unavailable"
+
+
 def output_notice_current(g, item):
     """Use exact figures for presentation without changing optional scheduling."""
     if not output_notice(item):
@@ -535,8 +539,7 @@ def current(board, item, *, check_sample=True):
     data = evidence["self_model"]
     return (data["schema"] == SCHEMA and data["demand"] is not None
             and data["fence"] == g.controls.fence("monolith") and item["data"] == _notice(data)
-            and (not check_sample or sampled_notice_current(g, item))
-            and _provider_advisory_current(g, data))
+            and (not check_sample or (sampled_notice_current(g, item) and _provider_advisory_current(g, data))))
 
 
 def _matches(row, candidate):
