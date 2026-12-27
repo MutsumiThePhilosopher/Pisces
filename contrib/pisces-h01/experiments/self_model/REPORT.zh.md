@@ -4,6 +4,8 @@
 
 总整合 `692840f` 的原面板、固定 NI-5 和事件驱动原生链见 [当前候选联合冷复验](CURRENT-JOINT-RECHECK.zh.md)。
 
+运行候选 `74f8bfe` 修复桌面撤权或换代后普通请求丢失自体视图的问题。两组独立原生试验分别验证了旧预约零发送，以及新请求继续获得持续身份和 Shell 的签名视图。 [桌面字段](DESKTOP-ISOLATION.zh.md) · [当前统一候选](JOINT-CANDIDATE-74F8BFE.zh.md)
+
 近期运行候选 `e913142` 的同循环原生证据见 [联合冷复验](JOINT-CANDIDATE-E913142.zh.md)。同一运行代码由独立源码包检出，在本机断网复跑封存、归因和四号合成恢复，见 [当前候选恢复复验](CURRENT-RESTORE-EFD54C3.zh.md)。新两档 NI-5 读取对照与 PA 字段干扰诊断属于独立研究证据，正式判据依各自冻结报告。 [两档实际读取](NI5-NOVEL-CAPACITY.zh.md) · [PA 诊断](PA-SGD-FIELD-INTERFERENCE.zh.md)
 
 本轮从总整合分支 `codex/pisces-ni5-shadow` 的 `b6dad23ddc1487442e458dc00fb3848c26559d2b` 起步。方案在 `c40029f` 冻结，后端恢复对照在 `cd13112` 冻结。首版完整面板运行于 `9a54f6717e651452cb2517673eb1f6465415948c`。完整运行代码为 `3a53702133e900df6ace4453bbc24eb1dd938fc5`，最终候选 `ed263d1d546f169469f98070ab2b2f761f742682` 冻结了联合复验入口及旧授权指纹测试。两者的运行时代码逐字节相同。

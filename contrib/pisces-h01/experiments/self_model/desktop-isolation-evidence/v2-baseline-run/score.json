@@ -1,0 +1,39 @@
+{
+  "arms": {
+    "replacement_before_send": {
+      "desktop_scope": true,
+      "known_source": true,
+      "passed": false,
+      "prior_checks": true,
+      "retained_self_context": false,
+      "storage_lifecycle": false
+    },
+    "revoked_after_present": {
+      "desktop_scope": true,
+      "known_source": true,
+      "passed": true,
+      "prior_checks": true,
+      "retained_self_context": true,
+      "storage_lifecycle": true
+    },
+    "revoked_before_send": {
+      "desktop_scope": true,
+      "known_source": true,
+      "passed": false,
+      "prior_checks": true,
+      "retained_self_context": false,
+      "storage_lifecycle": false
+    },
+    "unchanged": {
+      "desktop_scope": true,
+      "known_source": true,
+      "passed": true,
+      "prior_checks": true,
+      "retained_self_context": true,
+      "storage_lifecycle": true
+    }
+  },
+  "passed": 2,
+  "status": "FAIL",
+  "threshold": 4
+}

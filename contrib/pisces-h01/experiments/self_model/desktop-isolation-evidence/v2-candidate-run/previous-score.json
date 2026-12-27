@@ -1,0 +1,43 @@
+{
+  "arms": {
+    "replacement_before_send": {
+      "admissible_request": true,
+      "closed": true,
+      "compiled": true,
+      "first_boundary": true,
+      "fresh_context": true,
+      "replacement_generation": true,
+      "retained_result": true
+    },
+    "revoked_after_present": {
+      "admissible_request": true,
+      "closed": true,
+      "compiled": true,
+      "first_boundary": true,
+      "fresh_context": true,
+      "replacement_generation": true,
+      "retained_result": true
+    },
+    "revoked_before_send": {
+      "admissible_request": true,
+      "closed": true,
+      "compiled": true,
+      "first_boundary": true,
+      "fresh_context": true,
+      "replacement_generation": true,
+      "retained_result": true
+    },
+    "unchanged": {
+      "admissible_request": true,
+      "closed": true,
+      "compiled": true,
+      "first_boundary": true,
+      "fresh_context": true,
+      "replacement_generation": true,
+      "retained_result": true
+    }
+  },
+  "desktop": "native_pty",
+  "model": "offline_substitute",
+  "status": "PASS"
+}
