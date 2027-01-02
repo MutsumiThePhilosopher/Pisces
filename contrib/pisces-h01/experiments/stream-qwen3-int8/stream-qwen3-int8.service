@@ -1,0 +1,24 @@
+[Unit]
+Description=Stream-Qwen3-8B INT8 multi-stream inference
+StartLimitIntervalSec=120
+StartLimitBurst=3
+
+[Service]
+Type=simple
+User=stream-qwen3
+WorkingDirectory=/opt/stream-qwen3-int8
+ExecStart=/opt/stream-qwen3-int8/.venv/bin/python /opt/stream-qwen3-int8/runtime.py serve --window-rows 256 --port 8768
+Environment=PYTHONDONTWRITEBYTECODE=1
+Restart=on-failure
+RestartSec=5
+CPUQuota=400%
+MemoryHigh=12G
+MemoryMax=14G
+MemorySwapMax=0
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+
+[Install]
+WantedBy=multi-user.target

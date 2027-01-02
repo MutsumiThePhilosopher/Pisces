@@ -4,6 +4,8 @@ H01 研究一个可检验的问题。数字环境改变、一项事前预测失�
 
 [验收记录](docs/verification.md) 给出实际请求、执行结果和消融。[逐项矩阵](docs/tracking.md) 区分机制和开放行为。已验证的范围包括离线原生循环、两次独立启动之间的轨迹连续性和模型适配器。使用早期真实模型的完整合成对话试跑未通过，B01–B05 真实行为试验没有运行。不建议把本分支注册成正式长期服务。
 
+[独立研究实验](experiments/RESEARCH-NOTES.md) 收录 A04 离线回放、MAG v0.3、Stream-Qwen3-8B INT8 和 Logic 研究问题。
+
 ## 持续认知与双后端
 
 [从合成身份试运行到交还](docs/dual.md) 说明原生收件、同一身份、跨轮工作集、Terra 与 Flash 的分工和限时授权。[机制与供应商证据](docs/dual-verification.md) 列出实际调用、故障、未验证能力与消融。使用 `deploy/pisces-continuity --help` 查看新入口。旧的单后端命令仍可使用，禁止同时占用同一身份。

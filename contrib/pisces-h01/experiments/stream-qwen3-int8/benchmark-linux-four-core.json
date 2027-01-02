@@ -1,0 +1,20 @@
+{
+  "cpu.max": "400000 100000",
+  "cpu_affinity": [
+    0,
+    1,
+    2,
+    3
+  ],
+  "load_seconds": 106.47500839099999,
+  "loop_seconds": 130.74715842499995,
+  "memory.events": "low 0\nhigh 0\nmax 0\noom 0\noom_kill 0\noom_group_kill 0",
+  "memory.max": "15032385536",
+  "memory.peak": "12200259584",
+  "memory.swap.max": "0",
+  "peak_working_set_gib": 11.308456420898438,
+  "row": 270,
+  "rows_per_second_excluding_warm_start": 2.0935431745936826,
+  "synthetic_zero_weights": false,
+  "window_rows": 256
+}
