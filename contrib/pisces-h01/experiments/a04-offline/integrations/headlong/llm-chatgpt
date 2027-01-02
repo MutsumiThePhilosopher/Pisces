@@ -1,0 +1,36 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/../.." && pwd -P)"
+pinned=5948e8eb9f56a50a0db58ffb427a06090552fd47
+support="$root/.pisces/headlong"
+upstream="$support/upstream"
+profile="$support/chatgpt-profile"
+tools="$support/tools"
+python="${PISCES_HEADLONG_WINDOWS_PYTHON:-$(command -v python.exe || true)}"
+fail() { printf 'headlong-chatgpt: %s\n' "$*" >&2; exit 1; }
+
+[[ -f "$upstream/bin/llm" ]] || fail "cannot find the pinned Headlong checkout"
+[[ "$(git -c safe.directory="$upstream" -C "$upstream" rev-parse HEAD)" == "$pinned" ]] ||
+    fail "Headlong checkout is not at $pinned"
+git -c safe.directory="$upstream" -c core.fileMode=false -C "$upstream" diff --quiet HEAD -- bin/llm ||
+    fail "Headlong bin/llm differs from the pinned source"
+[[ -x "$tools/jq" ]] || fail "cannot find the local Linux jq binary"
+[[ -n "$python" && "$python" == /* && -x "$python" ]] ||
+    fail "set PISCES_HEADLONG_WINDOWS_PYTHON to the WSL path of Windows Python"
+for arg in "$@"; do
+    [[ "$arg" != "--provider" ]] || fail "this profile uses the ChatGPT adapter"
+done
+
+mkdir -p "$profile/work" "$profile/home" "$profile/tmp"
+[[ ! -e "$profile/work/.env" && ! -e "$profile/home/.env" &&
+    ! -L "$profile/work/.env" && ! -L "$profile/home/.env" ]] ||
+    fail "the private profile must not source an .env file"
+cd -- "$profile/work"
+exec /usr/bin/env -i \
+    "PATH=$tools:/usr/bin:/bin" "HOME=$profile/home" "HEADLONG_HOME=$profile/home" \
+    "TMPDIR=$profile/tmp" "LANG=C.UTF-8" "WSL_INTEROP=${WSL_INTEROP:-}" \
+    "PISCES_HEADLONG_WINDOWS_PYTHON=$python" \
+    "PISCES_HEADLONG_TIMEOUT=55" "LLM_MAX_TIME=65" \
+    "LLM_ADAPTER=$root/integrations/headlong/chatgpt-adapter" \
+    bash "$upstream/bin/llm" --provider adapter --model chatgpt --no-stream "$@"

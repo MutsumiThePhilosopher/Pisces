@@ -1,0 +1,6 @@
+.pisces/
+assets/base/
+assets/t0/
+__pycache__/
+*.py[cod]
+.venv/

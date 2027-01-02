@@ -1,0 +1,29 @@
+{
+  "format": "stream-qwen3-rowwise-int8-v1",
+  "source": "JonasGeiping/stream-qwen3-8b",
+  "revision": "54c7451bfcccecc233fad91affa68563d1de9d66",
+  "shards": [
+    {
+      "file": "model-00001-of-00004.safetensors",
+      "bytes": 2963052720,
+      "sha256": "285b67358bdbcb88b50407b2dc28462284992061155eaa9a4d951eade9536cd7"
+    },
+    {
+      "file": "model-00002-of-00004.safetensors",
+      "bytes": 1754881240,
+      "sha256": "796e592b89ce20d672be767b62bc3957ffa7f84a394ef29b9ddbe515034f11dc"
+    },
+    {
+      "file": "model-00003-of-00004.safetensors",
+      "bytes": 1742286040,
+      "sha256": "a670f001b9edbc397523fd25ddbf0c89317d8440c3a5d7ee1a161026c2f2a0df"
+    },
+    {
+      "file": "model-00004-of-00004.safetensors",
+      "bytes": 1738095608,
+      "sha256": "815d338e5bdd9b58fda22a81ed135688bb1aff7db83bd4b4b3e3d31bbd780676"
+    }
+  ],
+  "int8_parameters": 8190427136,
+  "bf16_parameters": 496640
+}
